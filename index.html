@@ -3,34 +3,31 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#101b18">
+  <meta name="description" content="SHADOW RUN - Une aventure ninja en pixel art.">
   <title>SHADOW RUN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <main id="game">
+    <canvas id="gameCanvas" aria-label="Jeu SHADOW RUN"></canvas>
 
-  <div id="game">
-
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- MENU PRINCIPAL -->
     <section id="mainMenu" class="screen">
       <div class="menu-panel">
         <div class="eyebrow">A FOREST ADVENTURE</div>
         <h1>SHADOW <span>RUN</span></h1>
         <p class="subtitle">L'OMBRE EST TON ARME.</p>
-
         <div class="hero-preview">忍</div>
-
         <button id="playBtn" class="main-button">JOUER</button>
         <button id="shopBtn" class="secondary-button">BOUTIQUE</button>
-
         <p class="small-text">UNE AVENTURE COMMENCE DANS LA FORÊT...</p>
       </div>
     </section>
 
-    <!-- BOUTIQUE -->
     <section id="shopMenu" class="screen hidden">
       <div class="menu-panel shop-panel">
         <h2>BOUTIQUE</h2>
@@ -41,11 +38,10 @@
             <div class="item-icon">⚔️</div>
             <div>
               <strong>Katana de jade</strong>
-              <p>Une lame légendaire.</p>
+              <p>Une lame légendaire. Dégâts améliorés.</p>
               <button id="buySword">ACHETER · 50 ◆</button>
             </div>
           </div>
-
           <div class="shop-item">
             <div class="item-icon">❤️</div>
             <div>
@@ -54,7 +50,6 @@
               <button id="buyLife">ACHETER · 75 ◆</button>
             </div>
           </div>
-
           <div class="shop-item">
             <div class="item-icon">💨</div>
             <div>
@@ -70,23 +65,18 @@
       </div>
     </section>
 
-    <!-- HUD -->
     <div id="hud" class="hidden">
       <div class="hud-top">
         <div class="hud-brand">SHADOW <span>RUN</span></div>
-
         <div class="hud-stats">
           <div>❤️ <span id="health">3</span></div>
           <div>◆ <span id="coins">0</span></div>
         </div>
-
         <button id="pauseBtn" class="pause-button">Ⅱ</button>
       </div>
-
       <div class="level-name">MONDE 1 — FORÊT OUBLIÉE</div>
     </div>
 
-    <!-- PAUSE -->
     <section id="pauseMenu" class="screen hidden">
       <div class="menu-panel">
         <h2>PAUSE</h2>
@@ -96,7 +86,6 @@
       </div>
     </section>
 
-    <!-- GAME OVER -->
     <section id="gameOver" class="screen hidden">
       <div class="menu-panel">
         <h2>FIN DE L'AVENTURE</h2>
@@ -106,7 +95,6 @@
       </div>
     </section>
 
-    <!-- VICTOIRE -->
     <section id="victoryMenu" class="screen hidden">
       <div class="menu-panel">
         <h2>VICTOIRE !</h2>
@@ -116,22 +104,19 @@
       </div>
     </section>
 
-    <!-- CONTRÔLES MOBILES -->
     <div id="mobileControls" class="hidden">
       <div class="mobile-left">
-        <button data-control="left">◀</button>
-        <button data-control="right">▶</button>
+        <button data-control="left" aria-label="Gauche">◀</button>
+        <button data-control="right" aria-label="Droite">▶</button>
       </div>
-
       <div class="mobile-right">
-        <button data-control="attack">⚔</button>
-        <button data-control="jump">↑</button>
+        <button data-control="attack" aria-label="Attaquer">⚔</button>
+        <button data-control="jump" aria-label="Sauter">↑</button>
       </div>
     </div>
 
     <div id="toast"></div>
-
-  </div>
+  </main>
 
   <script src="game.js"></script>
 </body>
