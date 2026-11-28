@@ -3,121 +3,197 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <meta name="theme-color" content="#101b18">
-  <meta name="description" content="SHADOW RUN - Une aventure ninja en pixel art.">
-  <title>SHADOW RUN</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#58cc02">
+  <meta name="description" content="Apprends le chinois en t'amusant avec Mandarin Go !">
+  <title>MANDARIN GO - Apprends le chinois</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <main id="game">
-    <canvas id="gameCanvas" aria-label="Jeu SHADOW RUN"></canvas>
 
-    <section id="mainMenu" class="screen">
-      <div class="menu-panel">
-        <div class="eyebrow">A FOREST ADVENTURE</div>
-        <h1>SHADOW <span>RUN</span></h1>
-        <p class="subtitle">L'OMBRE EST TON ARME.</p>
-        <div class="hero-preview">忍</div>
-        <button id="playBtn" class="main-button">JOUER</button>
-        <button id="shopBtn" class="secondary-button">BOUTIQUE</button>
-        <p class="small-text">UNE AVENTURE COMMENCE DANS LA FORÊT...</p>
+  <header class="topbar">
+    <a class="brand" href="#" onclick="showHome(); return false;">
+      <span class="brand-icon">🐼</span>
+      <span>MANDARIN<span class="brand-go">GO</span></span>
+    </a>
+
+    <div class="stats">
+      <div class="stat">🔥 <span id="streak">0</span></div>
+      <div class="stat">💎 <span id="gems">0</span></div>
+      <div class="stat">⚡ <span id="xp">0</span> XP</div>
+    </div>
+  </header>
+
+  <main id="app">
+
+    <section id="home-screen" class="screen active">
+      <div class="welcome-card">
+        <div>
+          <span class="eyebrow">TON AVENTURE COMMENCE !</span>
+          <h1>你好 !</h1>
+          <p>Prêt à apprendre le chinois ?</p>
+          <button class="primary-btn" onclick="startLesson()">
+            Commencer à apprendre →
+          </button>
+        </div>
+        <div class="mascot">🐼</div>
       </div>
-    </section>
 
-    <section id="shopMenu" class="screen hidden">
-      <div class="menu-panel shop-panel">
-        <h2>BOUTIQUE</h2>
-        <p class="shop-balance">TES PIÈCES : <span id="shopCoins">0</span> ◆</p>
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">TON PARCOURS</span>
+          <h2>Les premières étapes</h2>
+        </div>
+        <span class="progress-label" id="progress-label">0% terminé</span>
+      </div>
 
-        <div class="shop-items">
-          <div class="shop-item">
-            <div class="item-icon">⚔️</div>
-            <div>
-              <strong>Katana de jade</strong>
-              <p>Une lame légendaire. Dégâts améliorés.</p>
-              <button id="buySword">ACHETER · 50 ◆</button>
-            </div>
-          </div>
-          <div class="shop-item">
-            <div class="item-icon">❤️</div>
-            <div>
-              <strong>Vie supplémentaire</strong>
-              <p>Commencer avec 4 vies.</p>
-              <button id="buyLife">ACHETER · 75 ◆</button>
-            </div>
-          </div>
-          <div class="shop-item">
-            <div class="item-icon">💨</div>
-            <div>
-              <strong>Vitesse améliorée</strong>
-              <p>Courir plus rapidement.</p>
-              <button id="buySpeed">ACHETER · 100 ◆</button>
-            </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="world-card">
+        <div class="world-header">
+          <div class="world-number">1</div>
+          <div>
+            <span class="eyebrow">MONDE 1</span>
+            <h2>Les premiers mots</h2>
+            <p>Découvre tes premiers mots chinois.</p>
           </div>
         </div>
 
-        <button id="closeShop" class="secondary-button">RETOUR</button>
-        <p id="shopMessage"></p>
-      </div>
-    </section>
-
-    <div id="hud" class="hidden">
-      <div class="hud-top">
-        <div class="hud-brand">SHADOW <span>RUN</span></div>
-        <div class="hud-stats">
-          <div>❤️ <span id="health">3</span></div>
-          <div>◆ <span id="coins">0</span></div>
+        <div class="lesson-path">
+          <button class="lesson-node completed-node" onclick="startLesson()">
+            <span>👋</span>
+            <small>1</small>
+          </button>
+          <div class="path-line"></div>
+          <button class="lesson-node" onclick="startLesson()">
+            <span>🗣️</span>
+            <small>2</small>
+          </button>
+          <div class="path-line"></div>
+          <button class="lesson-node" onclick="startLesson()">
+            <span>🎯</span>
+            <small>3</small>
+          </button>
         </div>
-        <button id="pauseBtn" class="pause-button">Ⅱ</button>
-      </div>
-      <div class="level-name">MONDE 1 — FORÊT OUBLIÉE</div>
-    </div>
 
-    <section id="pauseMenu" class="screen hidden">
-      <div class="menu-panel">
-        <h2>PAUSE</h2>
-        <button id="resumeBtn" class="main-button">REPRENDRE</button>
-        <button id="restartBtn" class="secondary-button">RECOMMENCER</button>
-        <button id="quitBtn" class="secondary-button">MENU PRINCIPAL</button>
+        <p class="path-caption">Premiers mots · Salutations · Révision</p>
+      </div>
+
+      <div class="daily-card">
+        <div class="daily-icon">🎯</div>
+        <div>
+          <h3>Objectif quotidien</h3>
+          <p>Gagne 20 XP aujourd'hui pour progresser !</p>
+          <div class="daily-progress">
+            <div id="daily-fill"></div>
+          </div>
+        </div>
+        <strong id="daily-count">0/20</strong>
       </div>
     </section>
 
-    <section id="gameOver" class="screen hidden">
-      <div class="menu-panel">
-        <h2>FIN DE L'AVENTURE</h2>
-        <p>Le ninja doit reprendre des forces...</p>
-        <button id="retryBtn" class="main-button">RÉESSAYER</button>
-        <button id="gameOverMenuBtn" class="secondary-button">MENU</button>
+    <section id="lesson-screen" class="screen">
+      <div class="lesson-top">
+        <button class="back-btn" onclick="showHome()">✕</button>
+        <div class="lesson-progress">
+          <div id="lesson-progress-fill"></div>
+        </div>
+        <span id="lesson-counter">1/5</span>
+      </div>
+
+      <div class="lesson-content">
+        <span class="eyebrow">PREMIÈRE LEÇON</span>
+        <h1 id="word-title">你好</h1>
+        <div class="character-card">
+          <div id="chinese-word" class="chinese-word">你好</div>
+          <button class="sound-btn" onclick="speakCurrentWord()">🔊 Écouter</button>
+        </div>
+        <h2 id="word-translation">Bonjour</h2>
+        <p id="word-pinyin" class="pinyin">Nǐ hǎo</p>
+        <p id="word-explanation" class="explanation">
+          Une façon courante de dire bonjour en chinois.
+        </p>
+      </div>
+
+      <button class="primary-btn lesson-next" onclick="nextWord()">
+        J'ai compris →
+      </button>
+    </section>
+
+    <section id="quiz-screen" class="screen">
+      <div class="lesson-top">
+        <button class="back-btn" onclick="showHome()">✕</button>
+        <div class="lesson-progress">
+          <div id="quiz-progress-fill"></div>
+        </div>
+        <span id="quiz-counter">1/5</span>
+      </div>
+
+      <div class="quiz-content">
+        <span class="eyebrow">PETIT TEST</span>
+        <h1>Que signifie ce mot ?</h1>
+        <div class="quiz-word" id="quiz-word">你好</div>
+        <p class="pinyin" id="quiz-pinyin">Nǐ hǎo</p>
+        <div id="quiz-options" class="quiz-options"></div>
+        <div id="quiz-feedback" class="quiz-feedback"></div>
+      </div>
+
+      <button class="primary-btn quiz-next" id="quiz-next" onclick="nextQuestion()" disabled>
+        Continuer →
+      </button>
+    </section>
+
+    <section id="result-screen" class="screen">
+      <div class="result-card">
+        <div class="result-mascot">🏆</div>
+        <span class="eyebrow">LEÇON TERMINÉE</span>
+        <h1>Bravo !</h1>
+        <p>Tu viens de faire tes premiers pas en chinois.</p>
+        <div class="result-stats">
+          <div><strong id="result-xp">+20</strong><span>XP gagnés</span></div>
+          <div><strong id="result-correct">5/5</strong><span>Bonnes réponses</span></div>
+        </div>
+        <button class="primary-btn" onclick="showHome()">Continuer mon aventure →</button>
       </div>
     </section>
 
-    <section id="victoryMenu" class="screen hidden">
-      <div class="menu-panel">
-        <h2>VICTOIRE !</h2>
-        <p>Tu as traversé la forêt oubliée.</p>
-        <p>Pièces récupérées : <strong id="finalCoins">0</strong></p>
-        <button id="victoryMenuBtn" class="main-button">RETOUR AU MENU</button>
-      </div>
+    <section id="vocabulary-screen" class="screen">
+      <span class="eyebrow">TON DICTIONNAIRE</span>
+      <h1>Mes mots chinois 📚</h1>
+      <p class="subtitle">Retrouve les mots découverts pendant tes leçons.</p>
+      <div id="vocabulary-list" class="vocabulary-list"></div>
     </section>
 
-    <div id="mobileControls" class="hidden">
-      <div class="mobile-left">
-        <button data-control="left" aria-label="Gauche">◀</button>
-        <button data-control="right" aria-label="Droite">▶</button>
+    <section id="profile-screen" class="screen">
+      <div class="profile-mascot">🐼</div>
+      <h1>Mon profil</h1>
+      <p class="subtitle">Chaque jour est une nouvelle occasion d'apprendre !</p>
+      <div class="profile-stats">
+        <div><strong id="profile-xp">0</strong><span>XP total</span></div>
+        <div><strong id="profile-streak">0</strong><span>Jours de série</span></div>
+        <div><strong id="profile-lessons">0</strong><span>Leçons terminées</span></div>
       </div>
-      <div class="mobile-right">
-        <button data-control="attack" aria-label="Attaquer">⚔</button>
-        <button data-control="jump" aria-label="Sauter">↑</button>
-      </div>
-    </div>
+      <button class="secondary-btn" onclick="resetProgress()">Réinitialiser ma progression</button>
+    </section>
 
-    <div id="toast"></div>
   </main>
 
-  <script src="game.js"></script>
+  <nav class="bottom-nav">
+    <button class="nav-item active" data-screen="home-screen" onclick="showHome()">
+      <span>🏠</span><small>Accueil</small>
+    </button>
+    <button class="nav-item" data-screen="vocabulary-screen" onclick="showVocabulary()">
+      <span>📚</span><small>Mots</small>
+    </button>
+    <button class="nav-item" data-screen="profile-screen" onclick="showProfile()">
+      <span>👤</span><small>Profil</small>
+    </button>
+  </nav>
+
+  <script src="./app.js"></script>
 </body>
 </html>
