@@ -1,1393 +1,1099 @@
 
-"use strict";
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
 
-/* ==========================================
-   SHADOW RUN — THE LAST DIMENSION
-   VERSION 2.0
-   ========================================== */
+// --------------------------------------------------
+// SHADOW RUN — THE LAST DIMENSION
+// --------------------------------------------------
 
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas.getContext("2d");
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080d20);
+scene.fog = new THREE.FogExp2(0x080d20, 0.014);
 
-const $ = (id) => document.getElementById(id);
+const camera = new THREE.PerspectiveCamera(
+  65,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  250
+);
 
-const screens = {
-  main: $("mainMenu"),
-  settings: $("settingsMenu"),
-  pause: $("pauseMenu"),
-  gameover: $("gameOverMenu"),
-  victory: $("victoryMenu")
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: 'high-performance'
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+document.body.appendChild(renderer.domElement);
+
+// --------------------------------------------------
+// LUMIÈRES
+// --------------------------------------------------
+
+scene.add(new THREE.HemisphereLight(0x9abaff, 0x101020, 2));
+
+const moonLight = new THREE.DirectionalLight(0xc5d8ff, 3);
+moonLight.position.set(-12, 25, 12);
+moonLight.castShadow = true;
+moonLight.shadow.mapSize.set(2048, 2048);
+moonLight.shadow.camera.left = -35;
+moonLight.shadow.camera.right = 35;
+moonLight.shadow.camera.top = 35;
+moonLight.shadow.camera.bottom = -35;
+scene.add(moonLight);
+
+const cyanLight = new THREE.PointLight(0x00dfff, 35, 35);
+cyanLight.position.set(0, 7, -8);
+scene.add(cyanLight);
+
+const purpleLight = new THREE.PointLight(0x9b35ff, 30, 30);
+purpleLight.position.set(8, 5, -20);
+scene.add(purpleLight);
+
+// --------------------------------------------------
+// MATÉRIAUX
+// --------------------------------------------------
+
+const materials = {
+  ground: new THREE.MeshStandardMaterial({
+    color: 0x182338,
+    roughness: 0.85,
+    metalness: 0.25
+  }),
+  platform: new THREE.MeshStandardMaterial({
+    color: 0x263957,
+    roughness: 0.45,
+    metalness: 0.65
+  }),
+  dark: new THREE.MeshStandardMaterial({
+    color: 0x10182c,
+    metalness: 0.7,
+    roughness: 0.35
+  }),
+  cyan: new THREE.MeshStandardMaterial({
+    color: 0x00dfff,
+    emissive: 0x00bde8,
+    emissiveIntensity: 2
+  }),
+  purple: new THREE.MeshStandardMaterial({
+    color: 0x922dff,
+    emissive: 0x6715dd,
+    emissiveIntensity: 2
+  }),
+  red: new THREE.MeshStandardMaterial({
+    color: 0xff244e,
+    emissive: 0xff003c,
+    emissiveIntensity: 1.7
+  })
 };
 
-const hud = $("gameHUD");
-const mobileControls = $("mobileControls");
-const notification = $("notification");
+// --------------------------------------------------
+// OBJETS DU MONDE
+// --------------------------------------------------
 
-let W = innerWidth;
-let H = innerHeight;
-let dpr = Math.min(devicePixelRatio || 1, 2);
+const platforms = [];
+const crystals = [];
+const enemies = [];
+const decorations = [];
 
-let state = "menu";
-let lastTime = 0;
-let elapsed = 0;
-let cameraX = 0;
-let currentLevel = 0;
-let score = 0;
-let totalCrystals = 0;
-let collected = 0;
-let notificationTimer = 0;
-let soundEnabled = true;
-let audioContext = null;
-let quality = "high";
+function addBox(x, y, z, sx, sy, sz, material, target = scene) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(sx, sy, sz),
+    material
+  );
 
-const keys = {};
-const particles = [];
-const stars = [];
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  target.add(mesh);
 
-const input = {
-  left: false,
-  right: false,
-  jump: false,
-  dash: false
-};
+  return mesh;
+}
 
-/* ==========================================
-   DIMENSIONS
-   ========================================== */
+function addPlatform(x, y, z, sx, sz) {
+  const platform = addBox(
+    x, y - 0.35, z,
+    sx, 0.7, sz,
+    materials.platform
+  );
 
-const LEVELS = [
-  {
-    name: "NEON CITY",
-    subtitle: "LA VILLE OUBLIÉE",
-    sky1: "#09091f",
-    sky2: "#30105a",
-    accent: "#b65cff",
-    accent2: "#38e8ff",
-    length: 3300,
-    startY: 0,
-    platforms: [
-      [0, 570, 600, 80],
-      [700, 510, 220, 22],
-      [1020, 445, 200, 22],
-      [1300, 510, 240, 22],
-      [1620, 445, 200, 22],
-      [1920, 520, 250, 22],
-      [2240, 455, 200, 22],
-      [2540, 510, 220, 22],
-      [2820, 570, 480, 80]
-    ],
-    crystals: [
-      [300, 490], [760, 430], [1090, 365],
-      [1380, 430], [1690, 365], [2010, 440],
-      [2320, 375], [2610, 430], [2980, 490]
-    ],
-    enemies: [
-      [820, 478, 45, 28],
-      [1450, 478, 45, 28],
-      [2050, 488, 45, 28],
-      [2670, 478, 45, 28]
-    ]
-  },
-  {
-    name: "SKY KINGDOM",
-    subtitle: "LE ROYAUME CÉLESTE",
-    sky1: "#071b37",
-    sky2: "#155e91",
-    accent: "#42d9ff",
-    accent2: "#b5f7ff",
-    length: 3500,
-    startY: 0,
-    platforms: [
-      [0, 570, 450, 80],
-      [530, 490, 190, 22],
-      [800, 415, 180, 22],
-      [1060, 350, 190, 22],
-      [1340, 440, 220, 22],
-      [1660, 500, 180, 22],
-      [1920, 420, 190, 22],
-      [2200, 350, 220, 22],
-      [2510, 440, 190, 22],
-      [2780, 500, 190, 22],
-      [3070, 570, 430, 80]
-    ],
-    crystals: [
-      [590, 420], [860, 345], [1120, 280],
-      [1410, 370], [1710, 430], [1980, 350],
-      [2270, 280], [2570, 370], [2840, 430],
-      [3200, 490]
-    ],
-    enemies: [
-      [610, 458, 40, 25],
-      [1390, 408, 40, 25],
-      [1970, 388, 40, 25],
-      [2840, 468, 40, 25]
-    ]
-  },
-  {
-    name: "LOST DIMENSION",
-    subtitle: "LA DIMENSION PERDUE",
-    sky1: "#18091c",
-    sky2: "#641a42",
-    accent: "#ff55b9",
-    accent2: "#ffad75",
-    length: 3700,
-    startY: 0,
-    platforms: [
-      [0, 570, 400, 80],
-      [480, 500, 170, 22],
-      [730, 430, 170, 22],
-      [980, 360, 170, 22],
-      [1230, 450, 180, 22],
-      [1500, 510, 180, 22],
-      [1780, 430, 180, 22],
-      [2050, 350, 180, 22],
-      [2320, 440, 180, 22],
-      [2600, 500, 180, 22],
-      [2880, 410, 200, 22],
-      [3180, 570, 520, 80]
-    ],
-    crystals: [
-      [530, 430], [780, 360], [1030, 290],
-      [1290, 380], [1560, 440], [1840, 360],
-      [2110, 280], [2380, 370], [2660, 430],
-      [2940, 340], [3300, 490]
-    ],
-    enemies: [
-      [540, 468, 40, 25],
-      [1290, 418, 40, 25],
-      [1840, 398, 40, 25],
-      [2660, 468, 40, 25],
-      [3250, 538, 40, 25]
-    ]
-  },
-  {
-    name: "FINAL FRONTIER",
-    subtitle: "LA DERNIÈRE DIMENSION",
-    sky1: "#080e20",
-    sky2: "#243c75",
-    accent: "#f7d76b",
-    accent2: "#8df5ff",
-    length: 4000,
-    startY: 0,
-    platforms: [
-      [0, 570, 360, 80],
-      [440, 490, 160, 22],
-      [680, 410, 160, 22],
-      [920, 330, 160, 22],
-      [1160, 430, 170, 22],
-      [1410, 500, 170, 22],
-      [1670, 420, 160, 22],
-      [1910, 330, 180, 22],
-      [2170, 410, 180, 22],
-      [2440, 490, 170, 22],
-      [2700, 400, 180, 22],
-      [2980, 320, 190, 22],
-      [3260, 430, 180, 22],
-      [3540, 570, 460, 80]
-    ],
-    crystals: [
-      [480, 420], [720, 340], [960, 260],
-      [1200, 360], [1450, 430], [1710, 350],
-      [1960, 260], [2220, 340], [2490, 420],
-      [2750, 330], [3030, 240], [3310, 360],
-      [3620, 490]
-    ],
-    enemies: [
-      [500, 458, 40, 25],
-      [1200, 398, 40, 25],
-      [1720, 388, 40, 25],
-      [2480, 458, 40, 25],
-      [3300, 398, 40, 25]
-    ]
-  }
+  const top = addBox(
+    x, y + 0.025, z,
+    sx, 0.08, sz,
+    materials.cyan
+  );
+
+  platforms.push({
+    x, y, z, sx, sz,
+    mesh: platform,
+    topMesh: top
+  });
+}
+
+// Sol de départ et parcours
+addPlatform(0, 0, 3, 14, 14);
+addPlatform(0, 1.2, -6, 6, 5);
+addPlatform(-4, 2.2, -12, 4, 4);
+addPlatform(2, 3.2, -18, 4, 4);
+addPlatform(5, 2.1, -24, 4, 4);
+addPlatform(0, 0, -31, 10, 7);
+
+// --------------------------------------------------
+// VILLE FUTURISTE
+// --------------------------------------------------
+
+const buildingMaterials = [
+  new THREE.MeshStandardMaterial({
+    color: 0x101a35,
+    metalness: 0.7,
+    roughness: 0.4
+  }),
+  new THREE.MeshStandardMaterial({
+    color: 0x202440,
+    metalness: 0.6,
+    roughness: 0.5
+  }),
+  new THREE.MeshStandardMaterial({
+    color: 0x151d2b,
+    metalness: 0.8,
+    roughness: 0.3
+  })
 ];
 
-/* ==========================================
-   PLAYER
-   ========================================== */
+function createCity() {
+  for (let i = 0; i < 38; i++) {
+    const side = i % 2 === 0 ? -1 : 1;
+    const z = 12 - Math.floor(i / 2) * 5;
+    const x = side * (13 + Math.random() * 9);
+    const height = 8 + Math.random() * 23;
+    const width = 4 + Math.random() * 5;
 
-function makePlayer() {
-  return {
-    x: 90,
-    y: 430,
-    w: 30,
-    h: 48,
-    vx: 0,
-    vy: 0,
-    speed: 5.2,
-    jumpPower: 12.5,
-    grounded: false,
-    jumps: 0,
-    facing: 1,
-    dashTimer: 0,
-    dashCooldown: 0,
-    invincible: 0,
-    checkpointX: 90,
-    checkpointY: 430,
-    animation: 0
-  };
-}
+    const building = addBox(
+      x, height / 2 - 1, z,
+      width, height, 4 + Math.random() * 4,
+      buildingMaterials[i % buildingMaterials.length]
+    );
 
-let player = makePlayer();
-let platforms = [];
-let crystals = [];
-let enemies = [];
-let portal = null;
-let checkpoint = null;
+    building.castShadow = true;
 
-/* ==========================================
-   RESIZE
-   ========================================== */
+    // Bandes lumineuses sur les façades
+    const lightMaterial = i % 2 === 0
+      ? materials.cyan
+      : materials.purple;
 
-function resizeCanvas() {
-  W = innerWidth;
-  H = innerHeight;
-  dpr = Math.min(devicePixelRatio || 1, 2);
+    for (let row = 0; row < 4; row++) {
+      const strip = addBox(
+        x,
+        2 + row * (height / 5),
+        z - 2.05,
+        width * 0.65,
+        0.07,
+        0.06,
+        lightMaterial
+      );
 
-  canvas.width = Math.floor(W * dpr);
-  canvas.height = Math.floor(H * dpr);
-  canvas.style.width = W + "px";
-  canvas.style.height = H + "px";
-
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  stars.length = 0;
-  for (let i = 0; i < 100; i++) {
-    stars.push({
-      x: Math.random() * W,
-      y: Math.random() * H,
-      size: Math.random() * 2 + 0.3,
-      alpha: Math.random() * 0.7 + 0.2
-    });
-  }
-}
-
-addEventListener("resize", resizeCanvas);
-resizeCanvas();
-
-/* ==========================================
-   LEVEL CREATION
-   ========================================== */
-
-function buildLevel(index) {
-  currentLevel = index;
-  const level = LEVELS[index];
-
-  platforms = level.platforms.map((p, i) => ({
-    x: p[0],
-    y: p[1],
-    w: p[2],
-    h: p[3],
-    originalY: p[1],
-    moving: i > 0 && i % 4 === 2,
-    phase: i * 1.7
-  }));
-
-  crystals = level.crystals.map((c, i) => ({
-    x: c[0],
-    y: c[1],
-    r: 10,
-    collected: false,
-    phase: i * 1.3
-  }));
-
-  enemies = level.enemies.map((e, i) => ({
-    x: e[0],
-    y: e[1],
-    startX: e[0],
-    w: e[2],
-    h: e[3],
-    range: 65,
-    speed: 1.1 + (i % 2) * 0.35,
-    direction: i % 2 ? -1 : 1,
-    phase: i * 2
-  }));
-
-  portal = {
-    x: level.length - 150,
-    y: 445,
-    w: 55,
-    h: 125,
-    phase: 0
-  };
-
-  checkpoint = {
-    x: Math.floor(level.length * 0.53),
-    y: 400,
-    activated: false
-  };
-
-  player = makePlayer();
-  cameraX = 0;
-  particles.length = 0;
-  totalCrystals = level.crystals.length;
-
-  updateHUD();
-}
-
-/* ==========================================
-   GAME STATE
-   ========================================== */
-
-function showScreen(name) {
-  Object.values(screens).forEach(s => s.classList.remove("active"));
-
-  if (screens[name]) {
-    screens[name].classList.add("active");
-  }
-}
-
-function startGame() {
-  score = 0;
-  collected = 0;
-  elapsed = 0;
-
-  buildLevel(0);
-  state = "playing";
-
-  showScreen(null);
-  hud.classList.remove("hidden");
-  mobileControls.classList.remove("hidden");
-
-  notify("DIMENSION 01 : " + LEVELS[0].name);
-  playSound(520, 0.12);
-}
-
-function restartGame() {
-  collected = 0;
-  score = 0;
-  buildLevel(currentLevel);
-
-  state = "playing";
-  showScreen(null);
-  hud.classList.remove("hidden");
-  mobileControls.classList.remove("hidden");
-
-  notify("MISSION RELANCÉE");
-}
-
-function pauseGame() {
-  if (state !== "playing") return;
-
-  state = "paused";
-  showScreen("pause");
-  mobileControls.classList.add("hidden");
-}
-
-function resumeGame() {
-  if (state !== "paused") return;
-
-  state = "playing";
-  showScreen(null);
-  mobileControls.classList.remove("hidden");
-}
-
-function goToMenu() {
-  state = "menu";
-  showScreen("main");
-  hud.classList.add("hidden");
-  mobileControls.classList.add("hidden");
-}
-
-function gameOver() {
-  state = "gameover";
-  showScreen("gameover");
-  hud.classList.add("hidden");
-  mobileControls.classList.add("hidden");
-  playSound(130, 0.35);
-}
-
-function victory() {
-  state = "victory";
-  showScreen("victory");
-  hud.classList.add("hidden");
-  mobileControls.classList.add("hidden");
-
-  $("finalScore").textContent = score.toLocaleString("fr-FR");
-  playSound(850, 0.25);
-  setTimeout(() => playSound(1100, 0.3), 180);
-
-  const best = Number(localStorage.getItem("shadowRunBest") || 0);
-  if (score > best) {
-    localStorage.setItem("shadowRunBest", score);
-    notify("NOUVEAU RECORD !");
-  }
-}
-
-/* ==========================================
-   SOUND
-   ========================================== */
-
-function playSound(frequency = 440, duration = 0.12) {
-  if (!soundEnabled) return;
-
-  try {
-    audioContext = audioContext || new (
-      window.AudioContext || window.webkitAudioContext
-    )();
-
-    if (audioContext.state === "suspended") {
-      audioContext.resume();
+      decorations.push(strip);
     }
+  }
 
-    const oscillator = audioContext.createOscillator();
-    const gain = audioContext.createGain();
+  // Piliers et lumières le long du parcours
+  for (let i = 0; i < 12; i++) {
+    const z = 8 - i * 4;
 
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(
-      frequency,
-      audioContext.currentTime
+    addBox(-8, 2, z, 0.35, 4, 0.35, materials.dark);
+    addBox(8, 2, z, 0.35, 4, 0.35, materials.dark);
+
+    const lamp = addBox(
+      -8, 4.1, z,
+      0.7, 0.12, 0.7,
+      materials.cyan
     );
 
-    gain.gain.setValueAtTime(0.08, audioContext.currentTime);
-    gain.gain.exponentialRampToValueAtTime(
-      0.001,
-      audioContext.currentTime + duration
+    const lamp2 = addBox(
+      8, 4.1, z,
+      0.7, 0.12, 0.7,
+      materials.purple
     );
 
-    oscillator.connect(gain);
-    gain.connect(audioContext.destination);
-
-    oscillator.start();
-    oscillator.stop(audioContext.currentTime + duration);
-  } catch (error) {
-    // Le jeu continue même si le son n'est pas disponible.
+    decorations.push(lamp, lamp2);
   }
 }
 
-/* ==========================================
-   NOTIFICATIONS
-   ========================================== */
+createCity();
 
-function notify(message) {
-  notification.textContent = message;
-  notification.classList.add("show");
-  notificationTimer = 2;
+// Sol visuel sous le parcours
+addBox(0, -1.5, -12, 150, 0.5, 150, materials.dark);
+
+// Grille lumineuse au sol
+const grid = new THREE.GridHelper(120, 60, 0x087d9f, 0x23304c);
+grid.position.y = -1.22;
+grid.position.z = -10;
+scene.add(grid);
+
+// --------------------------------------------------
+// PERSONNAGE 3D
+// --------------------------------------------------
+
+const player = {
+  x: 0,
+  y: 0,
+  z: 7,
+  vx: 0,
+  vy: 0,
+  vz: 0,
+  grounded: false,
+  jumping: false,
+  dashTimer: 0,
+  invincible: 0,
+  lives: 3,
+  crystals: 0,
+  score: 0
+};
+
+const character = new THREE.Group();
+scene.add(character);
+
+const suitMaterial = new THREE.MeshStandardMaterial({
+  color: 0x171d36,
+  metalness: 0.8,
+  roughness: 0.25
+});
+
+const armorMaterial = new THREE.MeshStandardMaterial({
+  color: 0x333d5d,
+  metalness: 0.85,
+  roughness: 0.2
+});
+
+const glowMaterial = new THREE.MeshStandardMaterial({
+  color: 0x00eaff,
+  emissive: 0x00cfff,
+  emissiveIntensity: 2.5
+});
+
+const skinMaterial = new THREE.MeshStandardMaterial({
+  color: 0xb9c7d9,
+  metalness: 0.2,
+  roughness: 0.6
+});
+
+function makePart(parent, geometry, material, x, y, z) {
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
 
-/* ==========================================
-   INPUTS
-   ========================================== */
+// Torse
+makePart(
+  character,
+  new THREE.BoxGeometry(0.75, 0.9, 0.42),
+  suitMaterial,
+  0, 1.25, 0
+);
 
-addEventListener("keydown", (e) => {
-  keys[e.code] = true;
+// Armure du torse
+makePart(
+  character,
+  new THREE.BoxGeometry(0.48, 0.55, 0.1),
+  armorMaterial,
+  0, 1.28, -0.24
+);
 
-  if ([
-    "ArrowLeft", "ArrowRight", "ArrowUp",
-    "Space", "ShiftLeft", "ShiftRight"
-  ].includes(e.code)) {
-    e.preventDefault();
-  }
+// Tête
+const head = makePart(
+  character,
+  new THREE.SphereGeometry(0.29, 24, 24),
+  armorMaterial,
+  0, 1.95, 0
+);
 
-  if (e.code === "Escape") {
-    if (state === "playing") pauseGame();
-    else if (state === "paused") resumeGame();
-  }
+// Visière
+makePart(
+  character,
+  new THREE.BoxGeometry(0.42, 0.09, 0.1),
+  glowMaterial,
+  0, 2, -0.24
+);
 
-  if (
-    ["Space", "ArrowUp", "KeyW"].includes(e.code) &&
-    !e.repeat
-  ) {
+// Épaules
+for (const side of [-1, 1]) {
+  makePart(
+    character,
+    new THREE.SphereGeometry(0.23, 16, 16),
+    armorMaterial,
+    side * 0.48, 1.55, 0
+  );
+}
+
+// Membres articulés
+const leftArm = new THREE.Group();
+const rightArm = new THREE.Group();
+const leftLeg = new THREE.Group();
+const rightLeg = new THREE.Group();
+
+character.add(leftArm, rightArm, leftLeg, rightLeg);
+
+leftArm.position.set(-0.49, 1.52, 0);
+rightArm.position.set(0.49, 1.52, 0);
+leftLeg.position.set(-0.2, 0.83, 0);
+rightLeg.position.set(0.2, 0.83, 0);
+
+for (const arm of [leftArm, rightArm]) {
+  makePart(
+    arm,
+    new THREE.CapsuleGeometry(0.12, 0.48, 5, 10),
+    suitMaterial,
+    0, -0.34, 0
+  );
+
+  makePart(
+    arm,
+    new THREE.SphereGeometry(0.13, 12, 12),
+    glowMaterial,
+    0, -0.65, 0
+  );
+}
+
+for (const leg of [leftLeg, rightLeg]) {
+  makePart(
+    leg,
+    new THREE.CapsuleGeometry(0.14, 0.53, 5, 10),
+    suitMaterial,
+    0, -0.37, 0
+  );
+
+  makePart(
+    leg,
+    new THREE.BoxGeometry(0.27, 0.16, 0.42),
+    armorMaterial,
+    0, -0.7, -0.09
+  );
+}
+
+// Lumière autour du personnage
+const playerLight = new THREE.PointLight(0x00dfff, 2, 5);
+playerLight.position.set(0, 1.5, 0);
+character.add(playerLight);
+
+// --------------------------------------------------
+// CRISTAUX À COLLECTER
+// --------------------------------------------------
+
+function createCrystal(x, y, z) {
+  const crystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.42, 0),
+    new THREE.MeshStandardMaterial({
+      color: 0x00eaff,
+      emissive: 0x00bde8,
+      emissiveIntensity: 2.5,
+      metalness: 0.5,
+      roughness: 0.15
+    })
+  );
+
+  crystal.position.set(x, y, z);
+  crystal.castShadow = true;
+  scene.add(crystal);
+
+  crystals.push({
+    mesh: crystal,
+    x, y, z,
+    collected: false
+  });
+}
+
+createCrystal(0, 1.1, 3);
+createCrystal(1.5, 2.2, -6);
+createCrystal(-4, 3.2, -12);
+createCrystal(2, 4.2, -18);
+createCrystal(5, 3.1, -24);
+createCrystal(0, 1.2, -31);
+
+// --------------------------------------------------
+// ENNEMIS 3D
+// --------------------------------------------------
+
+function createEnemy(x, z, type = 'robot') {
+  const enemy = new THREE.Group();
+
+  const bodyMaterial = type === 'shadow'
+    ? new THREE.MeshStandardMaterial({
+        color: 0x21143b,
+        emissive: 0x420c80,
+        emissiveIntensity: 0.8
+      })
+    : new THREE.MeshStandardMaterial({
+        color: 0x343d50,
+        metalness: 0.9,
+        roughness: 0.25
+      });
+
+  makePart(
+    enemy,
+    new THREE.BoxGeometry(0.8, 1.1, 0.65),
+    bodyMaterial,
+    0, 0.75, 0
+  );
+
+  makePart(
+    enemy,
+    new THREE.SphereGeometry(0.35, 20, 20),
+    bodyMaterial,
+    0, 1.55, 0
+  );
+
+  const eyes = new THREE.Mesh(
+    new THREE.BoxGeometry(0.42, 0.1, 0.08),
+    materials.red
+  );
+
+  eyes.position.set(0, 1.6, -0.32);
+  enemy.add(eyes);
+
+  const armLeft = makePart(
+    enemy,
+    new THREE.BoxGeometry(0.18, 0.7, 0.2),
+    materials.dark,
+    -0.53, 0.7, 0
+  );
+
+  const armRight = makePart(
+    enemy,
+    new THREE.BoxGeometry(0.18, 0.7, 0.2),
+    materials.dark,
+    0.53, 0.7, 0
+  );
+
+  enemy.position.set(x, 0, z);
+  scene.add(enemy);
+
+  enemies.push({
+    mesh: enemy,
+    x,
+    z,
+    startX: x,
+    direction: 1,
+    speed: type === 'shadow' ? 2.2 : 1.3,
+    type,
+    armLeft,
+    armRight,
+    phase: Math.random() * 5,
+    active: true
+  });
+}
+
+createEnemy(-1.5, -5, 'robot');
+createEnemy(-4, -11, 'shadow');
+createEnemy(2, -17, 'robot');
+createEnemy(5, -23, 'shadow');
+
+// --------------------------------------------------
+// PORTAIL FINAL
+// --------------------------------------------------
+
+const portal = new THREE.Group();
+portal.position.set(0, 1.7, -31);
+
+const portalRing = new THREE.Mesh(
+  new THREE.TorusGeometry(1.45, 0.14, 16, 80),
+  materials.purple
+);
+
+portal.add(portalRing);
+
+const portalCenter = new THREE.Mesh(
+  new THREE.CircleGeometry(1.25, 48),
+  new THREE.MeshBasicMaterial({
+    color: 0x3d0b72,
+    transparent: true,
+    opacity: 0.5,
+    side: THREE.DoubleSide
+  })
+);
+
+portal.add(portalCenter);
+scene.add(portal);
+
+const portalLight = new THREE.PointLight(0x9b35ff, 30, 12);
+portal.add(portalLight);
+
+// --------------------------------------------------
+// COMMANDES
+// --------------------------------------------------
+
+const keys = {};
+
+window.addEventListener('keydown', (event) => {
+  keys[event.code] = true;
+
+  if (event.code === 'Space') {
+    event.preventDefault();
     jump();
   }
 
-  if (
-    ["ShiftLeft", "ShiftRight", "KeyX"].includes(e.code) &&
-    !e.repeat
-  ) {
+  if (event.code === 'ShiftLeft' || event.code === 'ShiftRight') {
     dash();
   }
+
+  if (event.code === 'Escape') {
+    togglePause();
+  }
 });
 
-addEventListener("keyup", (e) => {
-  keys[e.code] = false;
+window.addEventListener('keyup', (event) => {
+  keys[event.code] = false;
 });
 
-function bindHold(id, property) {
-  const button = $(id);
-  if (!button) return;
+document.querySelectorAll('[data-key]').forEach(button => {
+  const code = button.dataset.key;
 
-  const start = (e) => {
-    e.preventDefault();
-    input[property] = true;
-  };
+  button.addEventListener('pointerdown', event => {
+    event.preventDefault();
+    keys[code] = true;
 
-  const end = (e) => {
-    e.preventDefault();
-    input[property] = false;
-  };
+    if (code === 'Space') jump();
+    if (code === 'ShiftLeft') dash();
+  });
 
-  button.addEventListener("pointerdown", start);
-  button.addEventListener("pointerup", end);
-  button.addEventListener("pointerleave", end);
-  button.addEventListener("pointercancel", end);
-  button.addEventListener("contextmenu", e => e.preventDefault());
-}
-
-bindHold("leftButton", "left");
-bindHold("rightButton", "right");
-
-const jumpButton = $("jumpButton");
-jumpButton.addEventListener("pointerdown", e => {
-  e.preventDefault();
-  jump();
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(name => {
+    button.addEventListener(name, () => {
+      keys[code] = false;
+    });
+  });
 });
-
-const dashButton = $("dashButton");
-dashButton.addEventListener("pointerdown", e => {
-  e.preventDefault();
-  dash();
-});
-
-/* ==========================================
-   PLAYER ACTIONS
-   ========================================== */
 
 function jump() {
-  if (state !== "playing") return;
+  if (!running || paused || !player.grounded) return;
 
-  if (player.jumps < 2) {
-    player.vy = player.jumps === 0
-      ? -player.jumpPower
-      : -player.jumpPower * 0.88;
-
-    player.grounded = false;
-    player.jumps++;
-
-    createBurst(
-      player.x + player.w / 2,
-      player.y + player.h,
-      10,
-      LEVELS[currentLevel].accent2
-    );
-
-    playSound(player.jumps === 1 ? 440 : 650, 0.1);
-  }
+  player.vy = 9.5;
+  player.grounded = false;
+  player.jumping = true;
 }
 
 function dash() {
-  if (state !== "playing") return;
-  if (player.dashCooldown > 0) return;
+  if (!running || paused || player.dashTimer > 0) return;
 
-  player.dashTimer = 0.16;
-  player.dashCooldown = 0.85;
-  player.vx = player.facing * 17;
-  player.vy *= 0.25;
+  let dx = 0;
+  let dz = 0;
 
-  createBurst(
-    player.x + player.w / 2,
-    player.y + player.h / 2,
-    16,
-    LEVELS[currentLevel].accent2
-  );
+  if (keys.KeyA || keys.ArrowLeft || keys.KeyQ) dx -= 1;
+  if (keys.KeyD || keys.ArrowRight) dx += 1;
+  if (keys.KeyW || keys.ArrowUp || keys.KeyZ) dz -= 1;
+  if (keys.KeyS || keys.ArrowDown) dz += 1;
 
-  playSound(720, 0.13);
+  if (dx === 0 && dz === 0) dz = -1;
+
+  const length = Math.hypot(dx, dz) || 1;
+
+  player.vx = (dx / length) * 15;
+  player.vz = (dz / length) * 15;
+  player.dashTimer = 0.2;
 }
 
-/* ==========================================
-   PHYSICS
-   ========================================== */
+// --------------------------------------------------
+// ÉTAT DU JEU
+// --------------------------------------------------
 
-function updatePlayer(dt) {
-  const level = LEVELS[currentLevel];
+let running = false;
+let paused = false;
+let gameEnded = false;
+let elapsed = 0;
+let messageUntil = 0;
+let lastTime = 0;
+let animationTime = 0;
 
-  const left = keys.ArrowLeft || keys.KeyA || input.left;
-  const right = keys.ArrowRight || keys.KeyD || input.right;
+const menu = document.getElementById('menu');
+const gameOverScreen = document.getElementById('gameOver');
+const pauseScreen = document.getElementById('pauseScreen');
+const hud = document.getElementById('hud');
+const mobileControls = document.getElementById('mobileControls');
+const message = document.getElementById('message');
 
-  if (left) {
-    player.vx = -player.speed;
-    player.facing = -1;
-  } else if (right) {
-    player.vx = player.speed;
-    player.facing = 1;
-  } else if (player.dashTimer <= 0) {
-    player.vx *= 0.78;
-    if (Math.abs(player.vx) < 0.15) player.vx = 0;
+function showMessage(text) {
+  message.textContent = text;
+  messageUntil = elapsed + 2;
+}
+
+function updateHUD() {
+  document.getElementById('crystals').textContent = player.crystals;
+  document.getElementById('lives').textContent = player.lives;
+}
+
+// --------------------------------------------------
+// RÉINITIALISATION
+// --------------------------------------------------
+
+function resetGame() {
+  player.x = 0;
+  player.y = 0;
+  player.z = 7;
+  player.vx = 0;
+  player.vy = 0;
+  player.vz = 0;
+  player.grounded = false;
+  player.jumping = false;
+  player.dashTimer = 0;
+  player.invincible = 0;
+  player.lives = 3;
+  player.crystals = 0;
+  player.score = 0;
+
+  character.position.set(0, 0, 7);
+  character.rotation.set(0, 0, 0);
+
+  crystals.forEach(crystal => {
+    crystal.collected = false;
+    crystal.mesh.visible = true;
+  });
+
+  enemies.forEach(enemy => {
+    enemy.active = true;
+    enemy.mesh.visible = true;
+    enemy.mesh.position.set(enemy.startX, 0, enemy.z);
+  });
+
+  elapsed = 0;
+  gameEnded = false;
+  updateHUD();
+}
+
+// --------------------------------------------------
+// DÉMARRAGE ET MENUS
+// --------------------------------------------------
+
+function startGame() {
+  resetGame();
+
+  running = true;
+  paused = false;
+
+  menu.classList.add('hidden');
+  gameOverScreen.classList.add('hidden');
+  pauseScreen.classList.add('hidden');
+  hud.classList.remove('hidden');
+
+  if ('ontouchstart' in window) {
+    mobileControls.classList.remove('hidden');
   }
 
-  if (player.dashTimer > 0) {
+  showMessage('BIENVENUE DANS LA DERNIÈRE DIMENSION');
+}
+
+function togglePause() {
+  if (!running || gameEnded) return;
+
+  paused = !paused;
+  pauseScreen.classList.toggle('hidden', !paused);
+}
+
+function endGame() {
+  running = false;
+  gameEnded = true;
+
+  hud.classList.add('hidden');
+  mobileControls.classList.add('hidden');
+  gameOverScreen.classList.remove('hidden');
+
+  document.getElementById('endScore').textContent =
+    'Cristaux récupérés : ' + player.crystals;
+}
+
+document.getElementById('play').addEventListener('click', startGame);
+document.getElementById('retry').addEventListener('click', startGame);
+document.getElementById('restart').addEventListener('click', startGame);
+
+document.getElementById('pause').addEventListener('click', togglePause);
+
+document.getElementById('resume').addEventListener('click', togglePause);
+
+document.getElementById('backMenu').addEventListener('click', () => {
+  running = false;
+  paused = false;
+  gameOverScreen.classList.add('hidden');
+  menu.classList.remove('hidden');
+});
+
+document.getElementById('backMenu')?.addEventListener('click', () => {
+  hud.classList.add('hidden');
+  mobileControls.classList.add('hidden');
+});
+
+document.getElementById('pauseScreen').addEventListener('click', event => {
+  if (event.target === pauseScreen) togglePause();
+});
+
+// --------------------------------------------------
+// PHYSIQUE DU PERSONNAGE
+// --------------------------------------------------
+
+const clock = new THREE.Clock();
+
+function updatePlayer(dt) {
+  const forward = keys.KeyW || keys.ArrowUp || keys.KeyZ;
+  const backward = keys.KeyS || keys.ArrowDown;
+  const left = keys.KeyA || keys.ArrowLeft || keys.KeyQ;
+  const right = keys.KeyD || keys.ArrowRight;
+
+  let dx = 0;
+  let dz = 0;
+
+  if (left) dx -= 1;
+  if (right) dx += 1;
+  if (forward) dz -= 1;
+  if (backward) dz += 1;
+
+  const moving = dx !== 0 || dz !== 0;
+  const length = Math.hypot(dx, dz) || 1;
+
+  dx /= length;
+  dz /= length;
+
+  if (player.dashTimer <= 0) {
+    const acceleration = 24;
+    const maxSpeed = 6.5;
+
+    player.vx += dx * acceleration * dt;
+    player.vz += dz * acceleration * dt;
+
+    if (!moving) {
+      player.vx *= Math.pow(0.04, dt);
+      player.vz *= Math.pow(0.04, dt);
+    }
+
+    const speed = Math.hypot(player.vx, player.vz);
+
+    if (speed > maxSpeed) {
+      player.vx = (player.vx / speed) * maxSpeed;
+      player.vz = (player.vz / speed) * maxSpeed;
+    }
+  } else {
     player.dashTimer -= dt;
   }
 
-  if (player.dashCooldown > 0) {
-    player.dashCooldown -= dt;
+  player.x += player.vx * dt;
+  player.z += player.vz * dt;
+
+  player.vy -= 23 * dt;
+  const previousY = player.y;
+  player.y += player.vy * dt;
+
+  player.grounded = false;
+
+  // Collision avec les plateformes
+  for (const p of platforms) {
+    const insideX = Math.abs(player.x - p.x) < p.sx / 2 - 0.25;
+    const insideZ = Math.abs(player.z - p.z) < p.sz / 2 - 0.25;
+
+    if (
+      insideX &&
+      insideZ &&
+      player.vy <= 0 &&
+      previousY >= p.y - 0.08 &&
+      player.y <= p.y
+    ) {
+      player.y = p.y;
+      player.vy = 0;
+      player.grounded = true;
+      player.jumping = false;
+    }
   }
+
+  // Limites du parcours
+  player.x = THREE.MathUtils.clamp(player.x, -6.5, 6.5);
 
   if (player.invincible > 0) {
     player.invincible -= dt;
   }
 
-  player.animation += dt * (Math.abs(player.vx) > 0.5 ? 13 : 3);
+  character.position.set(player.x, player.y, player.z);
 
-  player.vy += 0.62;
-  player.vy = Math.min(player.vy, 17);
-
-  const previousBottom = player.y + player.h;
-
-  player.x += player.vx;
-  player.x = Math.max(0, Math.min(player.x, level.length - player.w));
-
-  player.y += player.vy;
-  player.grounded = false;
-
-  if (player.vy >= 0) {
-    for (const p of platforms) {
-      const currentBottom = player.y + player.h;
-
-      if (
-        player.x + player.w > p.x + 3 &&
-        player.x < p.x + p.w - 3 &&
-        previousBottom <= p.y + 10 &&
-        currentBottom >= p.y &&
-        player.y < p.y
-      ) {
-        player.y = p.y - player.h;
-        player.vy = 0;
-        player.grounded = true;
-        player.jumps = 0;
-      }
-    }
+  // Orientation du personnage
+  if (Math.hypot(player.vx, player.vz) > 0.3) {
+    character.rotation.y = Math.atan2(player.vx, -player.vz);
   }
 
-  if (player.y > H + 250) {
-    gameOver();
-    return;
-  }
-
-  const targetCamera = player.x - W * 0.35;
-  cameraX += (targetCamera - cameraX) * 0.09;
-  cameraX = Math.max(0, Math.min(cameraX, level.length - W));
-
-  if (cameraX < 0) cameraX = 0;
-}
-
-/* ==========================================
-   WORLD UPDATE
-   ========================================== */
-
-function updateWorld(dt) {
-  elapsed += dt;
-
-  for (const p of platforms) {
-    if (p.moving) {
-      p.y = p.originalY + Math.sin(elapsed * 1.8 + p.phase) * 28;
-    }
-  }
-
-  for (const enemy of enemies) {
-    enemy.x += enemy.direction * enemy.speed;
-
-    if (
-      enemy.x > enemy.startX + enemy.range ||
-      enemy.x < enemy.startX - enemy.range
-    ) {
-      enemy.direction *= -1;
-    }
-  }
-
-  for (const c of crystals) {
-    c.phase += dt * 3;
-
-    if (c.collected) continue;
-
-    const dx = player.x + player.w / 2 - c.x;
-    const dy = player.y + player.h / 2 - c.y;
-
-    if (Math.hypot(dx, dy) < 27) {
-      c.collected = true;
-      collected++;
-      score += 100;
-
-      createBurst(c.x, c.y, 15, LEVELS[currentLevel].accent2);
-      playSound(950, 0.12);
-      notify("+100 CRISTAUX");
-
-      updateHUD();
-    }
-  }
-
-  portal.phase += dt * 2;
-
-  if (
-    !checkpoint.activated &&
-    player.x > checkpoint.x
-  ) {
-    checkpoint.activated = true;
-    player.checkpointX = checkpoint.x;
-    player.checkpointY = 350;
-    score += 200;
-
-    notify("CHECKPOINT ACTIVÉ");
-    playSound(600, 0.2);
-  }
-
-  for (const enemy of enemies) {
-    if (
-      player.invincible <= 0 &&
-      player.x + player.w > enemy.x &&
-      player.x < enemy.x + enemy.w &&
-      player.y + player.h > enemy.y &&
-      player.y < enemy.y + enemy.h
-    ) {
-      player.invincible = 1.2;
-      player.vy = -8;
-      player.vx = -player.facing * 5;
-
-      createBurst(
-        player.x + player.w / 2,
-        player.y + player.h / 2,
-        18,
-        "#ff4f83"
-      );
-
-      playSound(180, 0.18);
-    }
-  }
-
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-
-    p.x += p.vx;
-    p.y += p.vy;
-    p.vy += 0.05;
-    p.life -= dt;
-
-    if (p.life <= 0) particles.splice(i, 1);
-  }
-
-  if (
-    player.x + player.w > portal.x &&
-    player.x < portal.x + portal.w &&
-    player.y + player.h > portal.y &&
-    player.y < portal.y + portal.h
-  ) {
-    nextLevel();
-  }
-
-  if (notificationTimer > 0) {
-    notificationTimer -= dt;
-
-    if (notificationTimer <= 0) {
-      notification.classList.remove("show");
-    }
-  }
-
-  updateHUD();
-}
-
-function nextLevel() {
-  score += 500;
-
-  if (currentLevel < LEVELS.length - 1) {
-    const next = currentLevel + 1;
-    buildLevel(next);
-
-    notify("DIMENSION " + String(next + 1).padStart(2, "0"));
-    playSound(750, 0.3);
-  } else {
-    victory();
-  }
-}
-
-function updateHUD() {
-  $("levelDisplay").textContent =
-    String(currentLevel + 1).padStart(2, "0");
-
-  $("crystalDisplay").textContent = collected;
-  $("scoreDisplay").textContent = score.toLocaleString("fr-FR");
-
-  const progress = Math.min(
-    100,
-    (player.x / LEVELS[currentLevel].length) * 100
-  );
-
-  $("progressBar").style.width = progress + "%";
-}
-
-/* ==========================================
-   PARTICLES
-   ========================================== */
-
-function createBurst(x, y, count, color) {
-  for (let i = 0; i < count; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const speed = Math.random() * 4 + 1;
-
-    particles.push({
-      x,
-      y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      life: Math.random() * 0.7 + 0.25,
-      maxLife: 1,
-      size: Math.random() * 4 + 2,
-      color
-    });
-  }
-}
-
-/* ==========================================
-   BACKGROUND
-   ========================================== */
-
-function drawBackground() {
-  const level = LEVELS[currentLevel];
-  const gradient = ctx.createLinearGradient(0, 0, 0, H);
-
-  gradient.addColorStop(0, level.sky1);
-  gradient.addColorStop(1, level.sky2);
-
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, W, H);
-
-  const glow = ctx.createRadialGradient(
-    W * 0.5, H * 0.45, 10,
-    W * 0.5, H * 0.45, H * 0.8
-  );
-
-  glow.addColorStop(0, level.accent + "30");
-  glow.addColorStop(1, "transparent");
-
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
-
-  // Étoiles
-  for (const star of stars) {
-    ctx.globalAlpha = star.alpha * (0.7 + Math.sin(elapsed * 2 + star.x) * 0.3);
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(
-      (star.x - cameraX * 0.12 + W * 5) % W,
-      star.y,
-      star.size,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
-  // Silhouettes de bâtiments
-  drawCity();
-}
-
-function drawCity() {
-  const level = LEVELS[currentLevel];
-  const offset = cameraX * 0.25;
-
-  for (let i = 0; i < 18; i++) {
-    const bw = 45 + (i * 17 % 65);
-    const bh = 100 + (i * 43 % 210);
-    const x = ((i * 135 - offset) % (W + 200) + W + 200) % (W + 200) - 100;
-
-    ctx.fillStyle = "rgba(8,7,26,.42)";
-    ctx.fillRect(x, H - bh, bw, bh);
-
-    ctx.fillStyle = level.accent + "55";
-
-    for (let wy = H - bh + 15; wy < H - 12; wy += 25) {
-      for (let wx = x + 10; wx < x + bw - 8; wx += 18) {
-        if ((Math.floor(wx + wy) % 3) !== 0) {
-          ctx.fillRect(wx, wy, 4, 7);
-        }
-      }
-    }
-  }
-}
-
-/* ==========================================
-   DRAW PLATFORMS
-   ========================================== */
-
-function drawPlatforms() {
-  const level = LEVELS[currentLevel];
-
-  for (const p of platforms) {
-    const x = p.x - cameraX;
-
-    if (x + p.w < -50 || x > W + 50) continue;
-
-    const gradient = ctx.createLinearGradient(
-      x, p.y, x, p.y + p.h
-    );
-
-    gradient.addColorStop(0, level.accent);
-    gradient.addColorStop(0.12, "#241747");
-    gradient.addColorStop(1, "#080817");
-
-    ctx.save();
-
-    ctx.shadowColor = level.accent;
-    ctx.shadowBlur = 17;
-
-    ctx.fillStyle = gradient;
-    ctx.fillRect(x, p.y, p.w, p.h);
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = level.accent2;
-    ctx.fillRect(x, p.y, p.w, 3);
-
-    ctx.fillStyle = "rgba(255,255,255,.08)";
-    ctx.fillRect(x + 5, p.y + 8, p.w - 10, 2);
-
-    ctx.restore();
-  }
-}
-
-/* ==========================================
-   DRAW CRYSTALS
-   ========================================== */
-
-function drawCrystals() {
-  for (const c of crystals) {
-    if (c.collected) continue;
-
-    const x = c.x - cameraX;
-    const y = c.y + Math.sin(c.phase) * 5;
-
-    if (x < -40 || x > W + 40) continue;
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.sin(c.phase) * 0.15);
-
-    ctx.shadowColor = LEVELS[currentLevel].accent2;
-    ctx.shadowBlur = 22;
-
-    ctx.fillStyle = LEVELS[currentLevel].accent2;
-    ctx.beginPath();
-    ctx.moveTo(0, -13);
-    ctx.lineTo(9, -3);
-    ctx.lineTo(0, 13);
-    ctx.lineTo(-9, -3);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.moveTo(0, -8);
-    ctx.lineTo(3, -2);
-    ctx.lineTo(0, 5);
-    ctx.lineTo(-3, -2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-}
-
-/* ==========================================
-   DRAW ENEMIES
-   ========================================== */
-
-function drawEnemies() {
-  for (const e of enemies) {
-    const x = e.x - cameraX;
-
-    if (x < -60 || x > W + 60) continue;
-
-    ctx.save();
-    ctx.shadowColor = "#ff397c";
-    ctx.shadowBlur = 18;
-
-    ctx.fillStyle = "#32102e";
-    ctx.beginPath();
-    ctx.roundRect(x, e.y, e.w, e.h, 8);
-    ctx.fill();
-
-    ctx.fillStyle = "#ff397c";
-    ctx.fillRect(x + 7, e.y + 8, e.w - 14, 5);
-
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(x + 11, e.y + 9, 4, 3);
-    ctx.fillRect(x + e.w - 15, e.y + 9, 4, 3);
-
-    ctx.restore();
-  }
-}
-
-/* ==========================================
-   DRAW CHECKPOINT
-   ========================================== */
-
-function drawCheckpoint() {
-  const x = checkpoint.x - cameraX;
-
-  if (x < -50 || x > W + 50) return;
-
-  ctx.save();
-
-  ctx.strokeStyle = checkpoint.activated
-    ? "#45f5ff"
-    : "#9b78c9";
-
-  ctx.lineWidth = 3;
-  ctx.shadowColor = ctx.strokeStyle;
-  ctx.shadowBlur = 16;
-
-  ctx.beginPath();
-  ctx.moveTo(x, 570);
-  ctx.lineTo(x, 485);
-  ctx.stroke();
-
-  ctx.fillStyle = checkpoint.activated ? "#45f5ff" : "#9b78c9";
-  ctx.beginPath();
-  ctx.moveTo(x, 485);
-  ctx.lineTo(x + 27, 496);
-  ctx.lineTo(x, 507);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.restore();
-}
-
-/* ==========================================
-   DRAW PORTAL
-   ========================================== */
-
-function drawPortal() {
-  const x = portal.x - cameraX;
-  const y = portal.y + Math.sin(portal.phase) * 5;
-  const color = LEVELS[currentLevel].accent2;
-
-  if (x < -100 || x > W + 100) return;
-
-  ctx.save();
-  ctx.translate(x + portal.w / 2, y + portal.h / 2);
-
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 35;
-
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 4;
-
-  ctx.beginPath();
-  ctx.ellipse(
-    0, 0,
-    25 + Math.sin(portal.phase * 2) * 3,
-    58,
-    0, 0, Math.PI * 2
-  );
-  ctx.stroke();
-
-  ctx.globalAlpha = 0.55;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 18, 50, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.globalAlpha = 1;
-  ctx.restore();
-}
-
-/* ==========================================
-   DRAW PLAYER
-   ========================================== */
-
-function drawPlayer() {
-  const x = player.x - cameraX;
-  const y = player.y;
-
-  if (player.invincible > 0 && Math.floor(elapsed * 15) % 2 === 0) {
-    return;
-  }
-
-  ctx.save();
+  // Animation des membres
+  const speed = Math.hypot(player.vx, player.vz);
+  const walking = player.grounded && speed > 0.5;
 
   if (player.dashTimer > 0) {
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = LEVELS[currentLevel].accent2;
-
-    for (let i = 1; i <= 3; i++) {
-      ctx.fillRect(
-        x - player.facing * i * 13,
-        y + 5,
-        player.w,
-        player.h - 10
-      );
-    }
-
-    ctx.globalAlpha = 1;
-  }
-
-  ctx.shadowColor = LEVELS[currentLevel].accent;
-  ctx.shadowBlur = 20;
-
-  const bodyGradient = ctx.createLinearGradient(
-    x, y, x + player.w, y + player.h
-  );
-
-  bodyGradient.addColorStop(0, "#e5d7ff");
-  bodyGradient.addColorStop(0.35, "#9a62f4");
-  bodyGradient.addColorStop(1, "#39216e");
-
-  ctx.fillStyle = bodyGradient;
-
-  ctx.beginPath();
-  ctx.roundRect(x + 3, y + 12, player.w - 6, 34, 7);
-  ctx.fill();
-
-  // Tête
-  ctx.fillStyle = "#d6c6ff";
-  ctx.beginPath();
-  ctx.arc(x + 15, y + 9, 9, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Visière
-  ctx.fillStyle = LEVELS[currentLevel].accent2;
-  ctx.shadowColor = LEVELS[currentLevel].accent2;
-  ctx.shadowBlur = 12;
-  ctx.fillRect(
-    player.facing === 1 ? x + 14 : x + 3,
-    y + 6,
-    11,
-    4
-  );
-
-  // Jambes animées
-  const legSwing = Math.sin(player.animation) * (
-    Math.abs(player.vx) > 0.5 ? 5 : 1
-  );
-
-  ctx.shadowBlur = 8;
-  ctx.fillStyle = "#24134c";
-
-  ctx.fillRect(x + 6, y + 40, 7, 9 + legSwing);
-  ctx.fillRect(x + 17, y + 40, 7, 9 - legSwing);
-
-  // Lumière sur le torse
-  ctx.fillStyle = "#ffffff";
-  ctx.globalAlpha = 0.8;
-  ctx.fillRect(x + 9, y + 18, 3, 12);
-
-  ctx.restore();
-}
-
-/* ==========================================
-   DRAW PARTICLES
-   ========================================== */
-
-function drawParticles() {
-  for (const p of particles) {
-    ctx.save();
-
-    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-    ctx.fillStyle = p.color;
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 10;
-
-    ctx.beginPath();
-    ctx.arc(
-      p.x - cameraX,
-      p.y,
-      p.size,
-      0,
-      Math.PI * 2
-    );
-    ctx.fill();
-
-    ctx.restore();
-  }
-}
-
-/* ==========================================
-   LEVEL TITLE
-   ========================================== */
-
-function drawLevelTitle() {
-  if (state !== "playing" || elapsed > 4) return;
-
-  const alpha = Math.min(1, (4 - elapsed) / 1.5);
-
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.textAlign = "center";
-
-  ctx.font = "bold 12px Orbitron, sans-serif";
-  ctx.fillStyle = LEVELS[currentLevel].accent2;
-  ctx.fillText(
-    "DIMENSION " + String(currentLevel + 1).padStart(2, "0"),
-    W / 2,
-    H * 0.28
-  );
-
-  ctx.font = "bold 30px Orbitron, sans-serif";
-  ctx.fillStyle = "#ffffff";
-  ctx.shadowColor = LEVELS[currentLevel].accent;
-  ctx.shadowBlur = 20;
-  ctx.fillText(LEVELS[currentLevel].name, W / 2, H * 0.34);
-
-  ctx.restore();
-}
-
-/* ==========================================
-   RENDER
-   ========================================== */
-
-function render() {
-  ctx.clearRect(0, 0, W, H);
-
-  drawBackground();
-
-  if (state === "playing" || state === "paused") {
-    drawPlatforms();
-    drawCheckpoint();
-    drawCrystals();
-    drawEnemies();
-    drawPortal();
-    drawParticles();
-    drawPlayer();
-    drawLevelTitle();
+    character.rotation.x = -0.25;
+    leftArm.rotation.x = -1.2;
+    rightArm.rotation.x = -1.2;
+    leftLeg.rotation.x = 0.5;
+    rightLeg.rotation.x = -0.5;
+  } else if (!player.grounded) {
+    character.rotation.x = 0.1;
+    leftArm.rotation.x = -1.4;
+    rightArm.rotation.x = -1.4;
+    leftLeg.rotation.x = 0.65;
+    rightLeg.rotation.x = 0.65;
+  } else if (walking) {
+    const swing = Math.sin(elapsed * 11) * 0.65;
+    leftLeg.rotation.x = swing;
+    rightLeg.rotation.x = -swing;
+    leftArm.rotation.x = -swing * 0.8;
+    rightArm.rotation.x = swing * 0.8;
+    character.rotation.x = 0;
   } else {
-    // Aperçu animé dans le menu
-    drawMenuScene();
+    const breathe = Math.sin(elapsed * 2.5) * 0.035;
+    character.rotation.x = 0;
+    character.position.y += breathe;
+    leftArm.rotation.x *= 0.8;
+    rightArm.rotation.x *= 0.8;
+    leftLeg.rotation.x *= 0.8;
+    rightLeg.rotation.x *= 0.8;
+  }
+
+  // Chute
+  if (player.y < -8) {
+    loseLife();
   }
 }
 
-function drawMenuScene() {
-  const time = performance.now() * 0.001;
+// --------------------------------------------------
+// ENNEMIS : PATROUILLE ET POURSUITE
+// --------------------------------------------------
 
-  ctx.save();
+function updateEnemies(dt) {
+  for (const enemy of enemies) {
+    if (!enemy.active) continue;
 
-  // Plateformes décoratives
-  for (let i = 0; i < 7; i++) {
-    const x = W * 0.12 + i * W * 0.15;
-    const y = H * 0.76 + Math.sin(time + i) * 15;
+    const mesh = enemy.mesh;
+    const distance = Math.hypot(
+      player.x - mesh.position.x,
+      player.z - mesh.position.z
+    );
 
-    ctx.shadowColor = "#a855f7";
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = "rgba(100,50,180,.5)";
+    // Poursuite quand le joueur est proche
+    if (distance < 7) {
+      const dx = player.x - mesh.position.x;
+      const dz = player.z - mesh.position.z;
+      const length = Math.hypot(dx, dz) || 1;
 
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 75, y - 10);
-    ctx.lineTo(x + 100, y + 5);
-    ctx.lineTo(x + 20, y + 18);
-    ctx.closePath();
-    ctx.fill();
+      mesh.position.x += (dx / length) * enemy.speed * dt;
+      mesh.position.z += (dz / length) * enemy.speed * dt;
+
+      mesh.rotation.y = Math.atan2(dx, -dz);
+    } else {
+      mesh.position.x += enemy.direction * enemy.speed * 0.55 * dt;
+
+      if (Math.abs(mesh.position.x - enemy.startX) > 2.2) {
+        enemy.direction *= -1;
+      }
+    }
+
+    enemy.phase += dt * 7;
+
+    enemy.armLeft.rotation.x = Math.sin(enemy.phase) * 0.4;
+    enemy.armRight.rotation.x = -Math.sin(enemy.phase) * 0.4;
+    mesh.position.y = Math.abs(Math.sin(enemy.phase)) * 0.08;
+
+    // Contact avec le joueur
+    if (
+      distance < 1.05 &&
+      Math.abs(player.y - mesh.position.y) < 1.5 &&
+      player.invincible <= 0
+    ) {
+      loseLife();
+
+      player.vx = (player.x - mesh.position.x) * 4;
+      player.vz = (player.z - mesh.position.z) * 4;
+      player.vy = 5;
+    }
   }
-
-  // Portail décoratif
-  ctx.translate(W * 0.5, H * 0.69);
-  ctx.strokeStyle = "#b65cff";
-  ctx.shadowColor = "#b65cff";
-  ctx.shadowBlur = 30;
-  ctx.lineWidth = 4;
-
-  ctx.beginPath();
-  ctx.ellipse(
-    0, 0,
-    36 + Math.sin(time * 2) * 5,
-    75,
-    0, 0, Math.PI * 2
-  );
-  ctx.stroke();
-
-  ctx.restore();
 }
 
-/* ==========================================
-   MAIN LOOP
-   ========================================== */
+// --------------------------------------------------
+// CRISTAUX ET PORTAIL
+// --------------------------------------------------
 
-function update(dt) {
-  if (notificationTimer > 0 && state !== "playing") {
-    notificationTimer -= dt;
+function updateCollectibles(dt) {
+  for (const crystal of crystals) {
+    if (crystal.collected) continue;
 
-    if (notificationTimer <= 0) {
-      notification.classList.remove("show");
+    crystal.mesh.rotation.y += dt * 2;
+    crystal.mesh.rotation.x += dt * 0.8;
+    crystal.mesh.position.y =
+      crystal.y + Math.sin(elapsed * 2 + crystal.z) * 0.12;
+
+    const distance = Math.hypot(
+      player.x - crystal.x,
+      player.y + 1 - crystal.y,
+      player.z - crystal.z
+    );
+
+    if (distance < 1.1) {
+      crystal.collected = true;
+      crystal.mesh.visible = false;
+
+      player.crystals++;
+      player.score += 100;
+      updateHUD();
+      showMessage('+100 CRISTAUX');
     }
   }
 
-  if (state !== "playing") return;
+  portal.rotation.y = Math.sin(elapsed * 0.8) * 0.15;
+  portalRing.rotation.z += dt * 0.5;
 
-  updatePlayer(dt);
-  if (state !== "playing") return;
+  const portalDistance = Math.hypot(
+    player.x - portal.position.x,
+    player.z - portal.position.z
+  );
 
-  updateWorld(dt);
-}
-
-function gameLoop(timestamp) {
-  const dt = Math.min((timestamp - lastTime) / 1000 || 0, 0.035);
-  lastTime = timestamp;
-
-  update(dt);
-  render();
-
-  requestAnimationFrame(gameLoop);
-}
-
-requestAnimationFrame(gameLoop);
-
-/* ==========================================
-   BUTTONS
-   ========================================== */
-
-$("playButton").addEventListener("click", startGame);
-
-$("settingsButton").addEventListener("click", () => {
-  showScreen("settings");
-});
-
-$("backButton").addEventListener("click", () => {
-  showScreen("main");
-});
-
-$("pauseButton").addEventListener("click", pauseGame);
-$("resumeButton").addEventListener("click", resumeGame);
-$("restartButton").addEventListener("click", restartGame);
-$("menuButton").addEventListener("click", goToMenu);
-
-$("retryButton").addEventListener("click", restartGame);
-$("gameOverMenuButton").addEventListener("click", goToMenu);
-$("victoryMenuButton").addEventListener("click", goToMenu);
-
-/* ==========================================
-   SETTINGS
-   ========================================== */
-
-$("volumeSlider").addEventListener("input", (e) => {
-  soundEnabled = Number(e.target.value) > 0;
-});
-
-$("qualitySelect").addEventListener("change", (e) => {
-  quality = e.target.value;
-  notify("QUALITÉ : " + quality.toUpperCase());
-});
-
-const savedVolume = localStorage.getItem("shadowRunVolume");
-
-if (savedVolume !== null) {
-  $("volumeSlider").value = savedVolume;
-  soundEnabled = Number(savedVolume) > 0;
-}
-
-$("volumeSlider").addEventListener("change", (e) => {
-  localStorage.setItem("shadowRunVolume", e.target.value);
-});
-
-/* ==========================================
-   TOUCH SAFETY
-   ========================================== */
-
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden && state === "playing") {
-    pauseGame();
+  if (portalDistance < 2 && player.z < -28) {
+    showMessage('DIMENSION TERMINÉE !');
+    running = false;
+    gameEnded = true;
+    hud.classList.add('hidden');
+    mobileControls.classList.add('hidden');
+    pauseScreen.classList.add('hidden');
+    menu.classList.remove('hidden');
+    document.querySelector('#menu h1').innerHTML =
+      'DIMENSION <span>TERMINÉE</span>';
+    document.querySelector('#menu .subtitle').textContent =
+      'CRISTAUX RÉCUPÉRÉS : ' + player.crystals;
+    document.getElementById('play').textContent = 'REJOUER';
   }
+}
+
+// --------------------------------------------------
+// PERTE DE VIE
+// --------------------------------------------------
+
+function loseLife() {
+  if (player.invincible > 0 || gameEnded) return;
+
+  player.lives--;
+  player.invincible = 1.5;
+
+  updateHUD();
+
+  if (player.lives <= 0) {
+    endGame();
+    return;
+  }
+
+  showMessage('ATTENTION ! IL TE RESTE ' + player.lives + ' VIE(S)');
+}
+
+// --------------------------------------------------
+// CAMÉRA À LA TROISIÈME PERSONNE
+// --------------------------------------------------
+
+const cameraOffset = new THREE.Vector3(0, 5.2, 9.5);
+const cameraTarget = new THREE.Vector3();
+
+function updateCamera(dt) {
+  const desired = new THREE.Vector3(
+    player.x + cameraOffset.x,
+    player.y + cameraOffset.y,
+    player.z + cameraOffset.z
+  );
+
+  camera.position.lerp(desired, 1 - Math.pow(0.001, dt));
+
+  cameraTarget.set(player.x, player.y + 1.1, player.z - 2.5);
+  camera.lookAt(cameraTarget);
+}
+
+// --------------------------------------------------
+// PARTICULES ET AMBIANCE
+// --------------------------------------------------
+
+const starsGeometry = new THREE.BufferGeometry();
+const starPositions = [];
+
+for (let i = 0; i < 500; i++) {
+  starPositions.push(
+    (Math.random() - 0.5) * 100,
+    Math.random() * 45,
+    -Math.random() * 90
+  );
+}
+
+starsGeometry.setAttribute(
+  'position',
+  new THREE.Float32BufferAttribute(starPositions, 3)
+);
+
+const stars = new THREE.Points(
+  starsGeometry,
+  new THREE.PointsMaterial({
+    color: 0x9bdfff,
+    size: 0.12,
+    transparent: true,
+    opacity: 0.8
+  })
+);
+
+scene.add(stars);
+
+// --------------------------------------------------
+// BOUCLE PRINCIPALE
+// --------------------------------------------------
+
+function animate(time) {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(clock.getDelta(), 0.04);
+
+  if (running && !paused && !gameEnded) {
+    elapsed += dt;
+
+    updatePlayer(dt);
+    updateEnemies(dt);
+    updateCollectibles(dt);
+    updateCamera(dt);
+
+    if (messageUntil < elapsed) {
+      message.textContent = '';
+    }
+
+    // Clignotement après une collision
+    character.visible =
+      player.invincible <= 0 ||
+      Math.floor(elapsed * 12) % 2 === 0;
+  } else {
+    // Caméra de présentation dans le menu
+    if (!running && !gameEnded) {
+      animationTime += dt;
+      camera.position.x = Math.sin(animationTime * 0.15) * 2;
+      camera.position.y = 7;
+      camera.position.z = 15;
+      camera.lookAt(0, 2, -10);
+    }
+  }
+
+  // Animation permanente du décor
+  cyanLight.intensity = 30 + Math.sin(time * 0.0015) * 8;
+  purpleLight.intensity = 25 + Math.cos(time * 0.0012) * 8;
+
+  renderer.render(scene, camera);
+}
+
+requestAnimationFrame(animate);
+
+// --------------------------------------------------
+// ADAPTATION AUX ÉCRANS
+// --------------------------------------------------
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.7));
 });
 
-addEventListener("blur", () => {
-  input.left = false;
-  input.right = false;
-  keys.ArrowLeft = false;
-  keys.ArrowRight = false;
-});
-
-/* ==========================================
-   INITIALIZATION
-   ========================================== */
-
-showScreen("main");
-hud.classList.add("hidden");
-mobileControls.classList.add("hidden");
-
-console.log("SHADOW RUN 2.0 — GAME ENGINE INITIALIZED");
+// Fin du chargement
+document.getElementById('loading').classList.add('hidden');
+menu.classList.remove('hidden');
