@@ -773,3 +773,41 @@ main {
     padding: 10px 5px;
   }
 }
+/* Animations des réponses */
+@keyframes correctPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+@keyframes wrongShake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+.answer-correct {
+  background: #d8f8df !important;
+  border-color: #42bd65 !important;
+  animation: correctPop 0.4s ease;
+}
+
+.answer-wrong {
+  background: #ffe0e0 !important;
+  border-color: #ed6262 !important;
+  animation: wrongShake 0.4s ease;
+}
+
+.answer-feedback {
+  font-weight: 800;
+  margin-top: 12px;
+  animation: correctPop 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .answer-correct,
+  .answer-wrong,
+  .answer-feedback {
+    animation: none;
+  }
+}
