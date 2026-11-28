@@ -509,6 +509,47 @@ function resetProgress() {
   }
 }
 
+/* ==================================
+   ANIMATIONS AU DÉFILEMENT
+================================== */
+
+const scrollObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add("scroll-visible");
+    } else {
+      entry.target.classList.remove("scroll-visible");
+    }
+  });
+}, {
+  threshold: 0.15
+});
+
+function observeScrollElements() {
+  const elements = document.querySelectorAll(
+    ".theme-card, .daily-card, .character-card, " +
+    ".quiz-word, .vocab-item, .result-card, .theme-detail-card"
+  );
+
+  elements.forEach(element => {
+    if (!element.classList.contains("scroll-reveal")) {
+      element.classList.add("scroll-reveal");
+      scrollObserver.observe(element);
+    }
+  });
+}
+
+const pageObserver = new MutationObserver(() => {
+  observeScrollElements();
+});
+
+pageObserver.observe(document.body, {
+  childList: true,
+  subtree: true
+});
+
+observeScrollElements();
+
 // LANCEMENT
 
 document.getElementById("enter-btn").addEventListener("click", () => {
