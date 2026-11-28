@@ -5,66 +5,133 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#101b18">
-  <title>SHADOW RUN — The Forbidden Forest</title>
+  <title>SHADOW RUN</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="game">
-    <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-    <header id="hud" class="hidden">
-      <div class="hud-brand">SHADOW <span>RUN</span></div>
-      <div class="hud-stats">
-        <div class="stat">♥ <strong id="health">3</strong></div>
-        <div class="stat">◆ <strong id="coins">0</strong></div>
-      </div>
-      <button id="pauseButton" class="small-button" aria-label="Pause">Ⅱ</button>
-    </header>
+  <div id="game">
 
-    <section id="mainMenu" class="overlay">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- MENU PRINCIPAL -->
+    <section id="mainMenu" class="screen">
       <div class="menu-panel">
-        <p class="eyebrow">THE FORBIDDEN FOREST</p>
-        <h1>SHADOW<br><span>RUN</span></h1>
-        <p class="tagline">La forêt n'a pas révélé tous ses secrets.</p>
-        <button id="playButton" class="primary-button">COMMENCER L'AVENTURE</button>
-        <p class="controls-hint">DÉPLACEMENT : A / D ou ← / → · SAUT : ESPACE · ATTAQUE : J · DASH : K</p>
+        <div class="eyebrow">A FOREST ADVENTURE</div>
+        <h1>SHADOW <span>RUN</span></h1>
+        <p class="subtitle">L'OMBRE EST TON ARME.</p>
+
+        <div class="hero-preview">忍</div>
+
+        <button id="playBtn" class="main-button">JOUER</button>
+        <button id="shopBtn" class="secondary-button">BOUTIQUE</button>
+
+        <p class="small-text">UNE AVENTURE COMMENCE DANS LA FORÊT...</p>
       </div>
     </section>
 
-    <section id="pauseMenu" class="overlay hidden">
-      <div class="menu-panel compact">
-        <p class="eyebrow">PRENDS TON TEMPS</p>
+    <!-- BOUTIQUE -->
+    <section id="shopMenu" class="screen hidden">
+      <div class="menu-panel shop-panel">
+        <h2>BOUTIQUE</h2>
+        <p class="shop-balance">TES PIÈCES : <span id="shopCoins">0</span> ◆</p>
+
+        <div class="shop-items">
+          <div class="shop-item">
+            <div class="item-icon">⚔️</div>
+            <div>
+              <strong>Katana de jade</strong>
+              <p>Une lame légendaire.</p>
+              <button id="buySword">ACHETER · 50 ◆</button>
+            </div>
+          </div>
+
+          <div class="shop-item">
+            <div class="item-icon">❤️</div>
+            <div>
+              <strong>Vie supplémentaire</strong>
+              <p>Commencer avec 4 vies.</p>
+              <button id="buyLife">ACHETER · 75 ◆</button>
+            </div>
+          </div>
+
+          <div class="shop-item">
+            <div class="item-icon">💨</div>
+            <div>
+              <strong>Vitesse améliorée</strong>
+              <p>Courir plus rapidement.</p>
+              <button id="buySpeed">ACHETER · 100 ◆</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="closeShop" class="secondary-button">RETOUR</button>
+        <p id="shopMessage"></p>
+      </div>
+    </section>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-brand">SHADOW <span>RUN</span></div>
+
+        <div class="hud-stats">
+          <div>❤️ <span id="health">3</span></div>
+          <div>◆ <span id="coins">0</span></div>
+        </div>
+
+        <button id="pauseBtn" class="pause-button">Ⅱ</button>
+      </div>
+
+      <div class="level-name">MONDE 1 — FORÊT OUBLIÉE</div>
+    </div>
+
+    <!-- PAUSE -->
+    <section id="pauseMenu" class="screen hidden">
+      <div class="menu-panel">
         <h2>PAUSE</h2>
-        <button id="resumeButton" class="primary-button">REPRENDRE</button>
-        <button id="restartButton" class="secondary-button">RECOMMENCER</button>
-        <button id="quitButton" class="secondary-button">MENU PRINCIPAL</button>
+        <button id="resumeBtn" class="main-button">REPRENDRE</button>
+        <button id="restartBtn" class="secondary-button">RECOMMENCER</button>
+        <button id="quitBtn" class="secondary-button">MENU PRINCIPAL</button>
       </div>
     </section>
 
-    <section id="endMenu" class="overlay hidden">
-      <div class="menu-panel compact">
-        <p class="eyebrow" id="endEyebrow">AVENTURE TERMINÉE</p>
-        <h2 id="endTitle">VICTOIRE</h2>
-        <p id="endDescription">Tu as traversé la forêt.</p>
-        <button id="againButton" class="primary-button">REJOUER</button>
-        <button id="endMenuButton" class="secondary-button">MENU PRINCIPAL</button>
+    <!-- GAME OVER -->
+    <section id="gameOver" class="screen hidden">
+      <div class="menu-panel">
+        <h2>FIN DE L'AVENTURE</h2>
+        <p>Le ninja doit reprendre des forces...</p>
+        <button id="retryBtn" class="main-button">RÉESSAYER</button>
+        <button id="gameOverMenuBtn" class="secondary-button">MENU</button>
       </div>
     </section>
 
-    <div id="toast" class="toast"></div>
+    <!-- VICTOIRE -->
+    <section id="victoryMenu" class="screen hidden">
+      <div class="menu-panel">
+        <h2>VICTOIRE !</h2>
+        <p>Tu as traversé la forêt oubliée.</p>
+        <p>Pièces récupérées : <strong id="finalCoins">0</strong></p>
+        <button id="victoryMenuBtn" class="main-button">RETOUR AU MENU</button>
+      </div>
+    </section>
 
+    <!-- CONTRÔLES MOBILES -->
     <div id="mobileControls" class="hidden">
       <div class="mobile-left">
-        <button data-control="left" aria-label="Gauche">◀</button>
-        <button data-control="right" aria-label="Droite">▶</button>
+        <button data-control="left">◀</button>
+        <button data-control="right">▶</button>
       </div>
+
       <div class="mobile-right">
-        <button data-control="dash">DASH</button>
         <button data-control="attack">⚔</button>
-        <button data-control="jump">SAUT</button>
+        <button data-control="jump">↑</button>
       </div>
     </div>
-  </main>
+
+    <div id="toast"></div>
+
+  </div>
 
   <script src="game.js"></script>
 </body>
