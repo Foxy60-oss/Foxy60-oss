@@ -315,7 +315,23 @@ function initEvents(){
   });
   $("brand-home").addEventListener("click",e=>{e.preventDefault();showHome();});
   $("top-profile").addEventListener("click",showProfile);
-  document.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>showScreen(b.dataset.go)));
+  
+document.querySelectorAll("[data-go]").forEach(b => {
+  b.addEventListener("click", () => {
+    const target = b.dataset.go;
+
+    if (target === "home-screen") {
+      showHome();
+    } else if (target === "profile-screen") {
+      showProfile();
+    } else if (target === "vocabulary-screen") {
+      showVocabulary();
+    } else {
+      showScreen(target);
+    }
+  });
+});
+
   document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>b.dataset.screen==="home-screen"?showHome():b.dataset.screen==="profile-screen"?showProfile():showVocabulary()));
   $("lesson-next").addEventListener("click",nextWord);
   $("sound-current").addEventListener("click",()=>speak(currentTheme.words[wordIndex][0]));
