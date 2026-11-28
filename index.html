@@ -1,189 +1,202 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#58cc02">
-  <meta name="description" content="Apprends le chinois avec Mandarin Go !">
-  <title>MANDARIN GO</title>
+  <meta name="theme-color" content="#081426">
+  <meta name="description" content="MANDARIN GO — Apprends le chinois en jouant.">
+  <title>MANDARIN GO — Apprends le chinois</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
 
-  <!-- INTRO ANIMÉE -->
   <section id="intro" class="intro">
-    <div class="intro-particles">中　文　你　好　学　习</div>
+    <div class="intro-orbit orbit-one"></div>
+    <div class="intro-orbit orbit-two"></div>
+    <div class="intro-particles" aria-hidden="true">中　文　你　好　学　习</div>
     <div class="intro-content">
       <div class="intro-panda">🐼</div>
+      <p class="intro-kicker">TON COMPAGNON POUR APPRENDRE</p>
       <h1>MANDARIN <span>GO</span></h1>
       <p class="intro-chinese">你好！欢迎来到 Mandarin Go</p>
-      <p class="intro-subtitle">Apprends le chinois en t'amusant.</p>
-      <button id="enter-btn" class="primary-btn">Entrer dans l'aventure →</button>
+      <p class="intro-subtitle">Apprends le chinois. Joue. Progresse. Recommence.</p>
+      <button id="enter-btn" class="primary-btn">Entrer dans l'aventure <span>→</span></button>
+      <div class="intro-trust"><span>✦</span> Débutant · 6 univers · À ton rythme</div>
     </div>
     <div class="intro-footer">TON VOYAGE EN CHINOIS COMMENCE ICI</div>
   </section>
 
-  <!-- APPLICATION -->
   <div id="application" class="application hidden">
-
     <header class="topbar">
-      <a class="brand" href="#" onclick="showHome(); return false;">
-        🐼 MANDARIN<span>GO</span>
+      <a class="brand" href="#" id="brand-home" aria-label="Retour à l'accueil">
+        <span class="brand-mark">🐼</span><span>MANDARIN<span class="brand-blue">GO</span></span>
       </a>
-      <div class="stats">
-        <div class="stat">🔥 <span id="streak">0</span></div>
-        <div class="stat">💎 <span id="gems">0</span></div>
-        <div class="stat">⚡ <span id="xp">0</span> XP</div>
+      <div class="topbar-right">
+        <div class="stats">
+          <div class="stat"><span>🔥</span><b id="streak">0</b></div>
+          <div class="stat"><span>💎</span><b id="gems">0</b></div>
+          <div class="stat xp-stat"><span>⚡</span><b id="xp">0</b><small>XP</small></div>
+        </div>
+        <button class="profile-chip" id="top-profile" aria-label="Ouvrir mon profil"><span id="top-avatar">🐼</span><span id="top-name">Explorateur</span></button>
       </div>
     </header>
 
     <main>
-
-      <!-- ACCUEIL -->
       <section id="home-screen" class="screen active">
-        <div class="welcome-card">
-          <div>
-            <span class="eyebrow">BIENVENUE DANS TON AVENTURE</span>
-            <h1>你好 !</h1>
-            <p>Choisis un thème et commence à apprendre.</p>
+        <div class="hero-card reveal">
+          <div class="hero-copy">
+            <span class="eyebrow">TON ESPACE D'APPRENTISSAGE</span>
+            <h1>你好, <span id="welcome-name">explorateur</span> !</h1>
+            <p>Un petit pas aujourd'hui, un grand progrès demain.</p>
+            <div class="level-line"><span id="level-name">Niveau 1 · Curieux</span><span id="level-progress-label">0 / 100 XP</span></div>
+            <div class="level-track"><div id="level-progress"></div></div>
           </div>
-          <div class="mascot">🐼</div>
+          <div class="hero-mascot-wrap">
+            <div class="hero-spark spark-a">✦</div><div class="hero-spark spark-b">✧</div>
+            <div id="home-mascot" class="hero-mascot">🐼</div>
+            <span class="mascot-caption">On y va !</span>
+          </div>
         </div>
 
-        <div class="section-heading">
-          <div>
-            <span class="eyebrow">APPRENTISSAGE</span>
-            <h2>Choisis ton thème</h2>
-          </div>
+        <div class="dashboard-grid">
+          <article class="daily-card reveal">
+            <div class="daily-top"><div class="daily-icon">🎯</div><span class="pill">MISSION DU JOUR</span></div>
+            <h3>Le défi des 20 XP</h3>
+            <p>Apprends un peu de chinois aujourd'hui. Chaque leçon compte !</p>
+            <div class="daily-progress"><div id="daily-fill"></div></div>
+            <div class="daily-bottom"><span id="daily-count">0/20 XP</span><span id="daily-message">À toi de jouer !</span></div>
+          </article>
+          <article class="streak-card reveal">
+            <div class="streak-icon">🔥</div><div><span class="eyebrow">RÉGULARITÉ</span><strong><span id="home-streak">0</span> jours</strong><p>Ta série d'apprentissage</p></div>
+          </article>
         </div>
 
+        <div class="section-heading reveal">
+          <div><span class="eyebrow">EXPLORE ET DÉCOUVRE</span><h2>Choisis ton univers <span>✦</span></h2></div>
+          <span class="section-note">6 parcours</span>
+        </div>
         <div id="themes-grid" class="themes-grid"></div>
 
-        <div class="daily-card">
-          <div class="daily-icon">🎯</div>
-          <div class="daily-content">
-            <h3>Ton objectif quotidien</h3>
-            <p>Gagne 20 XP pour atteindre ton objectif !</p>
-            <div class="daily-progress">
-              <div id="daily-fill"></div>
-            </div>
-          </div>
-          <strong id="daily-count">0/20</strong>
-        </div>
+        <section class="challenge-banner reveal">
+          <div class="challenge-art">🧠</div>
+          <div class="challenge-copy"><span class="eyebrow">ENTRAÎNEMENT BONUS</span><h3>Le défi mémoire</h3><p>Retrouve les bonnes associations et entraîne ton cerveau.</p></div>
+          <button class="round-arrow" id="home-memory">→</button>
+        </section>
+
+        <section class="badges-section reveal">
+          <div class="section-heading compact"><div><span class="eyebrow">TES RÉUSSITES</span><h2>Collection de badges</h2></div><span id="badge-count" class="section-note">0 débloqué</span></div>
+          <div id="badges-list" class="badges-list"></div>
+        </section>
       </section>
 
-      <!-- DÉTAIL D'UN THÈME -->
       <section id="theme-screen" class="screen">
-        <button class="back-btn" onclick="showHome()">← Retour</button>
+        <button class="back-btn" data-go="home-screen">← Accueil</button>
         <div id="theme-detail"></div>
       </section>
 
-      <!-- LEÇON -->
       <section id="lesson-screen" class="screen">
         <div class="lesson-top">
-          <button class="back-btn" onclick="showHome()">✕</button>
-          <div class="lesson-progress">
-            <div id="lesson-progress-fill"></div>
-          </div>
+          <button class="icon-btn" data-go="home-screen" aria-label="Quitter la leçon">✕</button>
+          <div class="lesson-progress"><div id="lesson-progress-fill"></div></div>
           <span id="lesson-counter">1/5</span>
         </div>
-
         <div class="lesson-content">
           <span class="eyebrow" id="lesson-theme-label">LEÇON</span>
           <h1>Découvre ce mot !</h1>
+          <div class="lesson-mascot-row"><span id="lesson-mascot" class="lesson-mascot">🐼</span><span id="lesson-mascot-message">Répète après moi !</span></div>
           <div class="character-card">
             <div id="chinese-word" class="chinese-word">你好</div>
-            <button class="sound-btn" onclick="speakCurrentWord()">🔊 Écouter</button>
+            <button class="sound-btn" id="sound-current">🔊 Écouter la prononciation</button>
           </div>
           <h2 id="word-translation">Bonjour</h2>
           <p id="word-pinyin" class="pinyin">Nǐ hǎo</p>
           <p id="word-explanation" class="explanation"></p>
         </div>
-
-        <button class="primary-btn lesson-next" onclick="nextWord()">
-          J'ai compris →
-        </button>
+        <button class="primary-btn lesson-next" id="lesson-next">J'ai compris <span>→</span></button>
       </section>
 
-      <!-- QUIZ -->
       <section id="quiz-screen" class="screen">
         <div class="lesson-top">
-          <button class="back-btn" onclick="showHome()">✕</button>
-          <div class="lesson-progress">
-            <div id="quiz-progress-fill"></div>
-          </div>
+          <button class="icon-btn" data-go="home-screen" aria-label="Quitter le quiz">✕</button>
+          <div class="lesson-progress"><div id="quiz-progress-fill"></div></div>
           <span id="quiz-counter">1/5</span>
         </div>
-
         <div class="quiz-content">
           <span class="eyebrow">À TOI DE JOUER !</span>
           <h1>Que signifie ce mot ?</h1>
+          <div class="quiz-mascot-line"><span id="quiz-mascot">🐼</span><span id="quiz-mascot-message">Tu peux le faire !</span></div>
           <div class="quiz-word" id="quiz-word">你好</div>
           <p class="pinyin" id="quiz-pinyin">Nǐ hǎo</p>
           <div id="quiz-options" class="quiz-options"></div>
-          <div id="quiz-feedback" class="quiz-feedback"></div>
+          <div id="quiz-feedback" class="quiz-feedback" aria-live="polite"></div>
         </div>
-
-        <button class="primary-btn quiz-next" id="quiz-next" onclick="nextQuestion()" disabled>
-          Continuer →
-        </button>
+        <button class="primary-btn quiz-next" id="quiz-next" disabled>Continuer <span>→</span></button>
       </section>
 
-      <!-- RÉSULTATS -->
+      <section id="memory-screen" class="screen">
+        <button class="back-btn" data-go="home-screen">← Accueil</button>
+        <div class="memory-heading"><span class="eyebrow">MINI-JEU BONUS</span><h1>Défi mémoire 🧠</h1><p>Associe chaque mot chinois à sa traduction.</p></div>
+        <div id="memory-board" class="memory-board"></div>
+        <div class="memory-footer"><span id="memory-progress">0 / 4 associations</span><button id="memory-new" class="secondary-btn">Nouvelle partie</button></div>
+      </section>
+
       <section id="result-screen" class="screen">
         <div class="result-card">
-          <div class="result-mascot">🏆</div>
-          <span class="eyebrow">THÈME TERMINÉ</span>
-          <h1>Félicitations !</h1>
-          <p>Tu progresses dans ton apprentissage du chinois.</p>
+          <div id="result-mascot" class="result-mascot">🐼</div>
+          <span class="eyebrow">MISSION ACCOMPLIE</span>
+          <h1 id="result-title">Bravo !</h1>
+          <p id="result-message">Tu progresses dans ton apprentissage du chinois.</p>
           <div class="result-stats">
             <div><strong id="result-xp">+20</strong><span>XP gagnés</span></div>
             <div><strong id="result-correct">5/5</strong><span>Bonnes réponses</span></div>
           </div>
-          <button class="primary-btn" onclick="showHome()">Retour aux thèmes →</button>
+          <div id="result-new-badge" class="result-badge hidden">🏅 Nouveau badge débloqué !</div>
+          <button class="primary-btn" id="result-home">Retour aux univers <span>→</span></button>
         </div>
       </section>
 
-      <!-- DICTIONNAIRE -->
       <section id="vocabulary-screen" class="screen">
-        <span class="eyebrow">TON DICTIONNAIRE</span>
-        <h1>Mes mots chinois 📚</h1>
-        <p class="subtitle">Tous les mots que tu as découverts.</p>
+        <div class="page-heading"><span class="eyebrow">TON DICTIONNAIRE PERSONNEL</span><h1>Mes mots chinois 📚</h1><p class="subtitle">Tous les mots que tu as découverts.</p></div>
+        <div class="vocab-tools"><span id="vocab-count">0 mot appris</span><input id="vocab-search" type="search" placeholder="Rechercher un mot..." aria-label="Rechercher un mot"></div>
         <div id="vocabulary-list" class="vocabulary-list"></div>
       </section>
 
-      <!-- PROFIL -->
       <section id="profile-screen" class="screen">
-        <div class="profile-mascot">🐼</div>
-        <h1>Mon profil</h1>
-        <p class="subtitle">Continue à apprendre chaque jour !</p>
+        <div class="page-heading"><span class="eyebrow">TON ESPACE PERSONNEL</span><h1>Mon profil ✨</h1><p class="subtitle">Personnalise ton aventure et suis tes progrès.</p></div>
+        <div class="profile-panel">
+          <div class="profile-avatar-large" id="profile-avatar-large">🐼</div>
+          <div class="profile-edit"><label for="profile-name">Ton prénom ou pseudo</label><input id="profile-name" maxlength="18" placeholder="Explorateur"><button id="save-profile" class="primary-btn small-btn">Enregistrer</button></div>
+        </div>
+        <div class="customize-panel">
+          <h3>Choisis ton avatar</h3><div id="avatar-choices" class="choice-row"></div>
+          <h3>Choisis ton compagnon</h3><div id="companion-choices" class="choice-row"></div>
+        </div>
         <div class="profile-stats">
           <div><strong id="profile-xp">0</strong><span>XP total</span></div>
           <div><strong id="profile-streak">0</strong><span>Jours de série</span></div>
           <div><strong id="profile-lessons">0</strong><span>Leçons terminées</span></div>
         </div>
-        <button class="secondary-btn" onclick="resetProgress()">Réinitialiser ma progression</button>
+        <div class="profile-level"><div><span class="eyebrow">TON NIVEAU</span><strong id="profile-level">Niveau 1 · Curieux</strong></div><span id="profile-level-xp">0 XP</span></div>
+        <button class="secondary-btn reset-btn" id="reset-progress">Réinitialiser ma progression</button>
       </section>
-
     </main>
 
     <nav class="bottom-nav">
-      <button class="nav-item active" data-screen="home-screen" onclick="showHome()">
-        <span>🏠</span><small>Accueil</small>
-      </button>
-      <button class="nav-item" data-screen="vocabulary-screen" onclick="showVocabulary()">
-        <span>📚</span><small>Mots</small>
-      </button>
-      <button class="nav-item" data-screen="profile-screen" onclick="showProfile()">
-        <span>👤</span><small>Profil</small>
-      </button>
+      <button class="nav-item active" data-screen="home-screen"><span>⌂</span><small>Accueil</small></button>
+      <button class="nav-item" data-screen="vocabulary-screen"><span>▤</span><small>Mes mots</small></button>
+      <button class="nav-item" data-screen="profile-screen"><span>◉</span><small>Profil</small></button>
     </nav>
 
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
   </div>
-
   <script src="./app.js"></script>
 </body>
 </html>
