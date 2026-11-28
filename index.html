@@ -4,144 +4,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080713">
-  <title>SHADOW RUN — THE LAST DIMENSION</title>
+  <title>SHADOW RUN — The Last Dimension</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-  <div id="game-container">
-
-    <canvas id="gameCanvas"></canvas>
-
-    <!-- MENU PRINCIPAL -->
-    <section id="mainMenu" class="screen active">
-      <div class="menu-background"></div>
-      <div class="menu-content">
-        <p class="eyebrow">A NEW DIMENSION AWAITS</p>
-        <h1 class="game-logo">
-          SHADOW <span>RUN</span>
-        </h1>
-        <p class="subtitle">THE LAST DIMENSION</p>
-
-        <div class="menu-line"></div>
-
-        <p class="menu-description">
-          Traverse les dimensions.<br>
-          Survis aux épreuves. Découvre la vérité.
-        </p>
-
-        <button id="playButton" class="main-button">
-          <span>JOUER</span>
-          <span class="button-arrow">→</span>
-        </button>
-
-        <button id="settingsButton" class="secondary-button">
-          PARAMÈTRES
-        </button>
-
-        <p class="version">VERSION 2.0 · 2026</p>
-      </div>
-      <div class="scroll-indicator">SCROLL TO EXPLORE</div>
-    </section>
-
-    <!-- PARAMÈTRES -->
-    <section id="settingsMenu" class="screen">
-      <div class="panel">
-        <p class="eyebrow">CONFIGURATION</p>
-        <h2>PARAMÈTRES</h2>
-
-        <label for="volumeSlider">Volume sonore</label>
-        <input id="volumeSlider" type="range" min="0" max="100" value="60">
-
-        <label for="qualitySelect">Qualité graphique</label>
-        <select id="qualitySelect">
-          <option value="high">Élevée</option>
-          <option value="medium">Moyenne</option>
-          <option value="low">Faible</option>
-        </select>
-
-        <button id="backButton" class="main-button">RETOUR</button>
-      </div>
-    </section>
-
-    <!-- INTERFACE DE JEU -->
-    <div id="gameHUD" class="game-hud hidden">
-      <div class="hud-top">
-        <div class="hud-card">
-          <span class="hud-label">DIMENSION</span>
-          <strong id="levelDisplay">01</strong>
-        </div>
-
-        <div class="hud-card">
-          <span class="hud-label">CRISTAUX</span>
-          <strong id="crystalDisplay">0</strong>
-        </div>
-
-        <div class="hud-card">
-          <span class="hud-label">SCORE</span>
-          <strong id="scoreDisplay">0000</strong>
-        </div>
-
-        <button id="pauseButton" class="icon-button">Ⅱ</button>
-      </div>
-
-      <div class="progress-container">
-        <div id="progressBar"></div>
-      </div>
-    </div>
-
-    <!-- PAUSE -->
-    <section id="pauseMenu" class="screen">
-      <div class="panel">
-        <p class="eyebrow">MISSION SUSPENDUE</p>
-        <h2>PAUSE</h2>
-        <button id="resumeButton" class="main-button">REPRENDRE</button>
-        <button id="restartButton" class="secondary-button">RECOMMENCER</button>
-        <button id="menuButton" class="secondary-button">MENU PRINCIPAL</button>
-      </div>
-    </section>
-
-    <!-- GAME OVER -->
-    <section id="gameOverMenu" class="screen">
-      <div class="panel">
-        <p class="eyebrow">FIN DE TRANSMISSION</p>
-        <h2>GAME OVER</h2>
-        <p>Cette dimension t'a vaincu.</p>
-        <button id="retryButton" class="main-button">RÉESSAYER</button>
-        <button id="gameOverMenuButton" class="secondary-button">MENU PRINCIPAL</button>
-      </div>
-    </section>
-
-    <!-- VICTOIRE -->
-    <section id="victoryMenu" class="screen">
-      <div class="panel">
-        <p class="eyebrow">MISSION ACCOMPLIE</p>
-        <h2>VICTOIRE</h2>
-        <p>Tu as traversé toutes les dimensions.</p>
-        <div class="final-score">
-          SCORE FINAL <strong id="finalScore">0</strong>
-        </div>
-        <button id="victoryMenuButton" class="main-button">RETOUR AU MENU</button>
-      </div>
-    </section>
-
-    <!-- COMMANDES MOBILES -->
-    <div id="mobileControls" class="mobile-controls hidden">
-      <div class="mobile-left">
-        <button id="leftButton" class="control-button">←</button>
-        <button id="rightButton" class="control-button">→</button>
-      </div>
-      <div class="mobile-right">
-        <button id="dashButton" class="control-button dash-control">⚡</button>
-        <button id="jumpButton" class="control-button jump-control">↑</button>
-      </div>
-    </div>
-
-    <div id="notification" class="notification"></div>
-
+  <div id="loading" class="screen">
+    <h1>SHADOW RUN</h1>
+    <p>CHARGEMENT DE LA DIMENSION...</p>
   </div>
 
-  <script src="game.js"></script>
+  <div id="menu" class="screen hidden">
+    <div class="menu-content">
+      <p class="eyebrow">THE LAST DIMENSION</p>
+      <h1>SHADOW <span>RUN</span></h1>
+      <p class="subtitle">LE MONDE A BESOIN D'UN DERNIER COUREUR.</p>
+      <button id="play">ENTRER DANS LE MONDE</button>
+      <p class="help">ZQSD / WASD : bouger · ESPACE : sauter · SHIFT : dash</p>
+    </div>
+  </div>
+
+  <div id="gameOver" class="screen hidden">
+    <div class="menu-content">
+      <h1>MISSION <span>ÉCHOUÉE</span></h1>
+      <p id="endScore">Cristaux : 0</p>
+      <button id="retry">RÉESSAYER</button>
+      <button class="secondary" id="backMenu">MENU PRINCIPAL</button>
+    </div>
+  </div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="brand">SHADOW <span>RUN</span></div>
+      <div class="stats">
+        <div>CRISTAUX <strong id="crystals">0</strong></div>
+        <div>VIES <strong id="lives">3</strong></div>
+      </div>
+      <button id="pause">Ⅱ</button>
+    </div>
+    <div class="objective">OBJECTIF : ATTEINDRE LE PORTAIL</div>
+    <div id="message"></div>
+  </div>
+
+  <div id="pauseScreen" class="screen hidden">
+    <div class="menu-content">
+      <h1>PAUSE</h1>
+      <button id="resume">REPRENDRE</button>
+      <button class="secondary" id="restart">RECOMMENCER</button>
+    </div>
+  </div>
+
+  <div id="mobileControls" class="hidden">
+    <div class="move-controls">
+      <button data-key="KeyA">◀</button>
+      <button data-key="KeyD">▶</button>
+      <button data-key="KeyW">▲</button>
+      <button data-key="KeyS">▼</button>
+    </div>
+    <div class="action-controls">
+      <button data-key="ShiftLeft">DASH</button>
+      <button data-key="Space">SAUT</button>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
 </body>
 </html>
