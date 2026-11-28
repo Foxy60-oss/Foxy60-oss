@@ -38,3 +38,19 @@ main{max-width:1080px;margin:34px auto;padding:0 22px}.screen{display:none;anima
 @media(max-width:760px){.topbar{height:66px;padding:0 12px}.brand{font-size:12px;gap:5px}.brand-mark{font-size:21px}.topbar-right{gap:5px}.stats{gap:4px}.stat{padding:7px;font-size:10px;gap:3px}.profile-chip{padding:6px 8px}.profile-chip span:last-child{display:none}main{margin:22px auto;padding:0 14px}.hero-card{padding:23px 20px;min-height:205px}.hero-mascot-wrap{min-width:85px}.hero-mascot{font-size:75px}.hero-card h1{font-size:29px}.hero-card p{font-size:12px}.dashboard-grid{grid-template-columns:1fr}.streak-card{padding:13px 18px}.themes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.theme-card{padding:14px}.theme-emoji{font-size:30px}.theme-card h3{font-size:14px}.theme-card p{font-size:10px}.theme-status{font-size:7px}.badges-list{grid-template-columns:repeat(3,1fr)}.detail-actions{flex-direction:column}.memory-board{grid-template-columns:repeat(2,1fr)}.memory-card{min-height:82px;font-size:15px}.profile-panel{align-items:flex-start}.profile-avatar-large{width:68px;height:68px;font-size:42px}.profile-edit input{width:100%}.profile-edit .primary-btn{width:100%}.result-stats,.profile-stats{gap:7px}.result-stats div,.profile-stats div{padding:10px 5px}.result-stats strong,.profile-stats strong{font-size:20px}.bottom-nav{gap:0;justify-content:space-around}.toast{max-width:90%;white-space:normal;text-align:center}}
 @media(max-width:420px){.xp-stat{display:none}.hero-card{padding:20px 15px}.hero-mascot-wrap{min-width:65px}.hero-mascot{font-size:60px}.hero-card h1{font-size:25px}.hero-card p{max-width:230px}.level-line{font-size:10px}.theme-card{padding:12px}.theme-card h3{font-size:13px}.theme-card-bottom{font-size:9px}.challenge-banner{padding:15px;gap:10px}.challenge-art{font-size:35px}.challenge-copy p{font-size:10px}.page-heading h1{font-size:27px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+
+/* CORRECTION : garantir l'affichage des éléments */
+.screen.active .reveal {
+  opacity: 1;
+  transform: none;
+}
+
+/* Sécurité : afficher les six univers */
+.themes-grid {
+  visibility: visible;
+  min-height: 100px;
+}
+
+.theme-card {
+  visibility: visible;
+}
