@@ -381,11 +381,13 @@ function showQuestion() {
   });
 }
 
+
 function selectAnswer(button, choice, answer) {
   if (answered) return;
   answered = true;
 
   const buttons = document.querySelectorAll(".quiz-option");
+  const feedback = document.getElementById("quiz-feedback");
 
   buttons.forEach(option => {
     option.disabled = true;
@@ -395,20 +397,32 @@ function selectAnswer(button, choice, answer) {
     }
   });
 
-  const feedback = document.getElementById("quiz-feedback");
-
   if (choice === answer) {
     correctAnswers++;
-    feedback.textContent = "🎉 Excellente réponse !";
+
+    // Animation de bonne réponse
+    button.classList.add("answer-celebration");
+
+    feedback.textContent = "🎉 BRAVO ! Excellente réponse ! 🐼";
     feedback.style.color = "#46a900";
+    feedback.classList.remove("feedback-wrong");
+    feedback.classList.add("feedback-correct");
+
+    speak("太好了");
+
   } else {
-    button.classList.add("wrong");
-    feedback.textContent = "La bonne réponse était : " + answer;
+    // Animation de mauvaise réponse
+    button.classList.add("answer-shake");
+
+    feedback.textContent = "💪 Pas tout à fait ! La bonne réponse était : " + answer;
     feedback.style.color = "#e45b5b";
+    feedback.classList.remove("feedback-correct");
+    feedback.classList.add("feedback-wrong");
   }
 
   document.getElementById("quiz-next").disabled = false;
 }
+
 
 function nextQuestion() {
   questionIndex++;
