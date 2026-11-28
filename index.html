@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#080817">
+  <meta name="description" content="SHADOW RUN - The Last Dimension, un jeu de plateforme 2D futuriste.">
+  <title>SHADOW RUN — The Last Dimension</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div id="game-container">
+
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- MENU PRINCIPAL -->
+    <section id="main-menu" class="screen">
+      <div class="menu-content">
+        <div class="eyebrow">A NEW DIMENSION AWAITS</div>
+        <h1>SHADOW<span>RUN</span></h1>
+        <p class="subtitle">THE LAST DIMENSION</p>
+
+        <div class="menu-line"></div>
+
+        <button id="playBtn" class="main-button">
+          <span>JOUER</span>
+          <span>➜</span>
+        </button>
+
+        <button id="settingsBtn" class="secondary-button">
+          PARAMÈTRES
+        </button>
+
+        <button id="creditsBtn" class="secondary-button">
+          CRÉDITS
+        </button>
+
+        <div class="menu-footer">
+          AN ORIGINAL DIMENSIONAL ADVENTURE
+        </div>
+      </div>
+    </section>
+
+    <!-- PARAMÈTRES -->
+    <section id="settings-screen" class="screen hidden">
+      <div class="panel">
+        <h2>PARAMÈTRES</h2>
+
+        <label for="volumeSlider">Volume sonore</label>
+        <input id="volumeSlider" type="range" min="0" max="1" step="0.05" value="0.35">
+
+        <button id="soundBtn" class="secondary-button">SON : ACTIVÉ</button>
+        <button id="settingsBackBtn" class="main-button">RETOUR</button>
+      </div>
+    </section>
+
+    <!-- CRÉDITS -->
+    <section id="credits-screen" class="screen hidden">
+      <div class="panel">
+        <h2>CRÉDITS</h2>
+        <p>SHADOW RUN — THE LAST DIMENSION</p>
+        <p>Un jeu de plateforme 2D futuriste.</p>
+        <p>Création : SHADOW RUN STUDIO</p>
+        <button id="creditsBackBtn" class="main-button">RETOUR</button>
+      </div>
+    </section>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-card">
+          <span class="hud-label">SCORE</span>
+          <span id="score">000000</span>
+        </div>
+
+        <div class="hud-card">
+          <span class="hud-label">DIMENSION</span>
+          <span id="levelName">NEON CITY</span>
+        </div>
+
+        <div class="hud-card">
+          <span class="hud-label">CRISTAUX</span>
+          <span id="coins">0</span>
+        </div>
+
+        <button id="pauseBtn" class="pause-button">Ⅱ</button>
+      </div>
+
+      <div class="progress-track">
+        <div id="progressBar"></div>
+      </div>
+    </div>
+
+    <!-- PAUSE -->
+    <section id="pause-screen" class="screen hidden">
+      <div class="panel">
+        <h2>PAUSE</h2>
+        <button id="resumeBtn" class="main-button">REPRENDRE</button>
+        <button id="restartBtn" class="secondary-button">RECOMMENCER</button>
+        <button id="menuBtn" class="secondary-button">MENU PRINCIPAL</button>
+      </div>
+    </section>
+
+    <!-- GAME OVER -->
+    <section id="gameover-screen" class="screen hidden">
+      <div class="panel">
+        <div class="eyebrow">DIMENSION LOST</div>
+        <h2>GAME OVER</h2>
+        <p>Ton aventure n'est pas terminée.</p>
+        <p>Score : <strong id="finalScore">0</strong></p>
+        <button id="retryBtn" class="main-button">RÉESSAYER</button>
+        <button id="gameoverMenuBtn" class="secondary-button">MENU</button>
+      </div>
+    </section>
+
+    <!-- VICTOIRE -->
+    <section id="victory-screen" class="screen hidden">
+      <div class="panel">
+        <div class="eyebrow">DIMENSION RESTORED</div>
+        <h2>VICTOIRE !</h2>
+        <p>Tu as traversé toutes les dimensions.</p>
+        <p>Score final : <strong id="victoryScore">0</strong></p>
+        <button id="victoryMenuBtn" class="main-button">RETOUR AU MENU</button>
+      </div>
+    </section>
+
+    <!-- COMMANDES MOBILES -->
+    <div id="mobile-controls" class="hidden">
+      <div class="control-group">
+        <button class="touch-btn" id="leftBtn">◀</button>
+        <button class="touch-btn" id="rightBtn">▶</button>
+      </div>
+
+      <div class="control-group">
+        <button class="touch-btn slide-btn" id="slideBtn">▼</button>
+        <button class="touch-btn jump-btn" id="jumpBtn">↑</button>
+      </div>
+    </div>
+
+    <!-- NOTIFICATION -->
+    <div id="notification" class="hidden"></div>
+
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
