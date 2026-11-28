@@ -3,69 +3,69 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SHADOW RUN — The Last Dimension</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#101b18">
+  <title>SHADOW RUN — The Forbidden Forest</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="loading" class="screen">
-    <h1>SHADOW RUN</h1>
-    <p>CHARGEMENT DE LA DIMENSION...</p>
-  </div>
+  <main id="game">
+    <canvas id="gameCanvas" width="960" height="540"></canvas>
 
-  <div id="menu" class="screen hidden">
-    <div class="menu-content">
-      <p class="eyebrow">THE LAST DIMENSION</p>
-      <h1>SHADOW <span>RUN</span></h1>
-      <p class="subtitle">LE MONDE A BESOIN D'UN DERNIER COUREUR.</p>
-      <button id="play">ENTRER DANS LE MONDE</button>
-      <p class="help">ZQSD / WASD : bouger · ESPACE : sauter · SHIFT : dash</p>
-    </div>
-  </div>
-
-  <div id="gameOver" class="screen hidden">
-    <div class="menu-content">
-      <h1>MISSION <span>ÉCHOUÉE</span></h1>
-      <p id="endScore">Cristaux : 0</p>
-      <button id="retry">RÉESSAYER</button>
-      <button class="secondary" id="backMenu">MENU PRINCIPAL</button>
-    </div>
-  </div>
-
-  <div id="hud" class="hidden">
-    <div class="hud-top">
-      <div class="brand">SHADOW <span>RUN</span></div>
-      <div class="stats">
-        <div>CRISTAUX <strong id="crystals">0</strong></div>
-        <div>VIES <strong id="lives">3</strong></div>
+    <header id="hud" class="hidden">
+      <div class="hud-brand">SHADOW <span>RUN</span></div>
+      <div class="hud-stats">
+        <div class="stat">♥ <strong id="health">3</strong></div>
+        <div class="stat">◆ <strong id="coins">0</strong></div>
       </div>
-      <button id="pause">Ⅱ</button>
-    </div>
-    <div class="objective">OBJECTIF : ATTEINDRE LE PORTAIL</div>
-    <div id="message"></div>
-  </div>
+      <button id="pauseButton" class="small-button" aria-label="Pause">Ⅱ</button>
+    </header>
 
-  <div id="pauseScreen" class="screen hidden">
-    <div class="menu-content">
-      <h1>PAUSE</h1>
-      <button id="resume">REPRENDRE</button>
-      <button class="secondary" id="restart">RECOMMENCER</button>
-    </div>
-  </div>
+    <section id="mainMenu" class="overlay">
+      <div class="menu-panel">
+        <p class="eyebrow">THE FORBIDDEN FOREST</p>
+        <h1>SHADOW<br><span>RUN</span></h1>
+        <p class="tagline">La forêt n'a pas révélé tous ses secrets.</p>
+        <button id="playButton" class="primary-button">COMMENCER L'AVENTURE</button>
+        <p class="controls-hint">DÉPLACEMENT : A / D ou ← / → · SAUT : ESPACE · ATTAQUE : J · DASH : K</p>
+      </div>
+    </section>
 
-  <div id="mobileControls" class="hidden">
-    <div class="move-controls">
-      <button data-key="KeyA">◀</button>
-      <button data-key="KeyD">▶</button>
-      <button data-key="KeyW">▲</button>
-      <button data-key="KeyS">▼</button>
-    </div>
-    <div class="action-controls">
-      <button data-key="ShiftLeft">DASH</button>
-      <button data-key="Space">SAUT</button>
-    </div>
-  </div>
+    <section id="pauseMenu" class="overlay hidden">
+      <div class="menu-panel compact">
+        <p class="eyebrow">PRENDS TON TEMPS</p>
+        <h2>PAUSE</h2>
+        <button id="resumeButton" class="primary-button">REPRENDRE</button>
+        <button id="restartButton" class="secondary-button">RECOMMENCER</button>
+        <button id="quitButton" class="secondary-button">MENU PRINCIPAL</button>
+      </div>
+    </section>
 
-  <script type="module" src="game.js"></script>
+    <section id="endMenu" class="overlay hidden">
+      <div class="menu-panel compact">
+        <p class="eyebrow" id="endEyebrow">AVENTURE TERMINÉE</p>
+        <h2 id="endTitle">VICTOIRE</h2>
+        <p id="endDescription">Tu as traversé la forêt.</p>
+        <button id="againButton" class="primary-button">REJOUER</button>
+        <button id="endMenuButton" class="secondary-button">MENU PRINCIPAL</button>
+      </div>
+    </section>
+
+    <div id="toast" class="toast"></div>
+
+    <div id="mobileControls" class="hidden">
+      <div class="mobile-left">
+        <button data-control="left" aria-label="Gauche">◀</button>
+        <button data-control="right" aria-label="Droite">▶</button>
+      </div>
+      <div class="mobile-right">
+        <button data-control="dash">DASH</button>
+        <button data-control="attack">⚔</button>
+        <button data-control="jump">SAUT</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="game.js"></script>
 </body>
 </html>
