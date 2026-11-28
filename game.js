@@ -1,247 +1,430 @@
 
 "use strict";
 
-/* =========================================
+/* ==========================================
    SHADOW RUN — THE LAST DIMENSION
-   Moteur de jeu 2D
-========================================= */
+   VERSION 2.0
+   ========================================== */
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const $ = id => document.getElementById(id);
+const $ = (id) => document.getElementById(id);
 
-let W = 0;
-let H = 0;
-let DPR = 1;
+const screens = {
+  main: $("mainMenu"),
+  settings: $("settingsMenu"),
+  pause: $("pauseMenu"),
+  gameover: $("gameOverMenu"),
+  victory: $("victoryMenu")
+};
+
+const hud = $("gameHUD");
+const mobileControls = $("mobileControls");
+const notification = $("notification");
+
+let W = innerWidth;
+let H = innerHeight;
+let dpr = Math.min(devicePixelRatio || 1, 2);
 
 let state = "menu";
 let lastTime = 0;
 let elapsed = 0;
 let cameraX = 0;
-let shake = 0;
-
-let score = 0;
-let collected = 0;
 let currentLevel = 0;
-let soundEnabled = true;
-let volume = 0.35;
-let audioContext = null;
+let score = 0;
+let totalCrystals = 0;
+let collected = 0;
 let notificationTimer = 0;
+let soundEnabled = true;
+let audioContext = null;
+let quality = "high";
 
 const keys = {};
-const touch = {
+const particles = [];
+const stars = [];
+
+const input = {
   left: false,
   right: false,
-  slide: false
+  jump: false,
+  dash: false
 };
 
-let jumpQueued = false;
-let player;
-let platforms = [];
-let crystals = [];
-let enemies = [];
-let particles = [];
-let stars = [];
+/* ==========================================
+   DIMENSIONS
+   ========================================== */
 
 const LEVELS = [
   {
     name: "NEON CITY",
-    sky1: "#080817",
-    sky2: "#24205b",
-    accent: "#00eaff",
-    length: 2700,
-    speed: 330,
-    description: "LA VILLE NÉON"
-  },
-  {
-    name: "LOST FOREST",
-    sky1: "#061a1a",
-    sky2: "#123d42",
-    accent: "#58ffb0",
-    length: 3000,
-    speed: 350,
-    description: "LA FORÊT PERDUE"
-  },
-  {
-    name: "THE ABYSS",
-    sky1: "#09051d",
-    sky2: "#33114c",
-    accent: "#d16aff",
+    subtitle: "LA VILLE OUBLIÉE",
+    sky1: "#09091f",
+    sky2: "#30105a",
+    accent: "#b65cff",
+    accent2: "#38e8ff",
     length: 3300,
-    speed: 370,
-    description: "LES ABYSSES"
+    startY: 0,
+    platforms: [
+      [0, 570, 600, 80],
+      [700, 510, 220, 22],
+      [1020, 445, 200, 22],
+      [1300, 510, 240, 22],
+      [1620, 445, 200, 22],
+      [1920, 520, 250, 22],
+      [2240, 455, 200, 22],
+      [2540, 510, 220, 22],
+      [2820, 570, 480, 80]
+    ],
+    crystals: [
+      [300, 490], [760, 430], [1090, 365],
+      [1380, 430], [1690, 365], [2010, 440],
+      [2320, 375], [2610, 430], [2980, 490]
+    ],
+    enemies: [
+      [820, 478, 45, 28],
+      [1450, 478, 45, 28],
+      [2050, 488, 45, 28],
+      [2670, 478, 45, 28]
+    ]
   },
   {
-    name: "FINAL DIMENSION",
-    sky1: "#20051c",
-    sky2: "#56133f",
-    accent: "#ff55b8",
+    name: "SKY KINGDOM",
+    subtitle: "LE ROYAUME CÉLESTE",
+    sky1: "#071b37",
+    sky2: "#155e91",
+    accent: "#42d9ff",
+    accent2: "#b5f7ff",
     length: 3500,
-    speed: 390,
-    description: "DIMENSION FINALE"
+    startY: 0,
+    platforms: [
+      [0, 570, 450, 80],
+      [530, 490, 190, 22],
+      [800, 415, 180, 22],
+      [1060, 350, 190, 22],
+      [1340, 440, 220, 22],
+      [1660, 500, 180, 22],
+      [1920, 420, 190, 22],
+      [2200, 350, 220, 22],
+      [2510, 440, 190, 22],
+      [2780, 500, 190, 22],
+      [3070, 570, 430, 80]
+    ],
+    crystals: [
+      [590, 420], [860, 345], [1120, 280],
+      [1410, 370], [1710, 430], [1980, 350],
+      [2270, 280], [2570, 370], [2840, 430],
+      [3200, 490]
+    ],
+    enemies: [
+      [610, 458, 40, 25],
+      [1390, 408, 40, 25],
+      [1970, 388, 40, 25],
+      [2840, 468, 40, 25]
+    ]
+  },
+  {
+    name: "LOST DIMENSION",
+    subtitle: "LA DIMENSION PERDUE",
+    sky1: "#18091c",
+    sky2: "#641a42",
+    accent: "#ff55b9",
+    accent2: "#ffad75",
+    length: 3700,
+    startY: 0,
+    platforms: [
+      [0, 570, 400, 80],
+      [480, 500, 170, 22],
+      [730, 430, 170, 22],
+      [980, 360, 170, 22],
+      [1230, 450, 180, 22],
+      [1500, 510, 180, 22],
+      [1780, 430, 180, 22],
+      [2050, 350, 180, 22],
+      [2320, 440, 180, 22],
+      [2600, 500, 180, 22],
+      [2880, 410, 200, 22],
+      [3180, 570, 520, 80]
+    ],
+    crystals: [
+      [530, 430], [780, 360], [1030, 290],
+      [1290, 380], [1560, 440], [1840, 360],
+      [2110, 280], [2380, 370], [2660, 430],
+      [2940, 340], [3300, 490]
+    ],
+    enemies: [
+      [540, 468, 40, 25],
+      [1290, 418, 40, 25],
+      [1840, 398, 40, 25],
+      [2660, 468, 40, 25],
+      [3250, 538, 40, 25]
+    ]
+  },
+  {
+    name: "FINAL FRONTIER",
+    subtitle: "LA DERNIÈRE DIMENSION",
+    sky1: "#080e20",
+    sky2: "#243c75",
+    accent: "#f7d76b",
+    accent2: "#8df5ff",
+    length: 4000,
+    startY: 0,
+    platforms: [
+      [0, 570, 360, 80],
+      [440, 490, 160, 22],
+      [680, 410, 160, 22],
+      [920, 330, 160, 22],
+      [1160, 430, 170, 22],
+      [1410, 500, 170, 22],
+      [1670, 420, 160, 22],
+      [1910, 330, 180, 22],
+      [2170, 410, 180, 22],
+      [2440, 490, 170, 22],
+      [2700, 400, 180, 22],
+      [2980, 320, 190, 22],
+      [3260, 430, 180, 22],
+      [3540, 570, 460, 80]
+    ],
+    crystals: [
+      [480, 420], [720, 340], [960, 260],
+      [1200, 360], [1450, 430], [1710, 350],
+      [1960, 260], [2220, 340], [2490, 420],
+      [2750, 330], [3030, 240], [3310, 360],
+      [3620, 490]
+    ],
+    enemies: [
+      [500, 458, 40, 25],
+      [1200, 398, 40, 25],
+      [1720, 388, 40, 25],
+      [2480, 458, 40, 25],
+      [3300, 398, 40, 25]
+    ]
   }
 ];
 
-const GRAVITY = 1800;
-const GROUND_Y_RATIO = 0.82;
-
-/* =========================================
-   INITIALISATION
-========================================= */
-
-function resize() {
-  const rect = canvas.getBoundingClientRect();
-
-  W = rect.width;
-  H = rect.height;
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-
-  canvas.width = Math.round(W * DPR);
-  canvas.height = Math.round(H * DPR);
-
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-}
-
-window.addEventListener("resize", resize);
-resize();
-
-function groundY() {
-  return H * GROUND_Y_RATIO;
-}
+/* ==========================================
+   PLAYER
+   ========================================== */
 
 function makePlayer() {
   return {
     x: 90,
-    y: groundY() - 70,
-    w: 38,
-    h: 62,
+    y: 430,
+    w: 30,
+    h: 48,
     vx: 0,
     vy: 0,
-    speed: 330,
-    jumpPower: 650,
+    speed: 5.2,
+    jumpPower: 12.5,
+    grounded: false,
     jumps: 0,
-    maxJumps: 2,
-    onGround: false,
-    sliding: false,
-    invulnerable: 0,
-    anim: 0,
-    facing: 1
+    facing: 1,
+    dashTimer: 0,
+    dashCooldown: 0,
+    invincible: 0,
+    checkpointX: 90,
+    checkpointY: 430,
+    animation: 0
   };
 }
 
-/* =========================================
-   NIVEAUX
-========================================= */
+let player = makePlayer();
+let platforms = [];
+let crystals = [];
+let enemies = [];
+let portal = null;
+let checkpoint = null;
+
+/* ==========================================
+   RESIZE
+   ========================================== */
+
+function resizeCanvas() {
+  W = innerWidth;
+  H = innerHeight;
+  dpr = Math.min(devicePixelRatio || 1, 2);
+
+  canvas.width = Math.floor(W * dpr);
+  canvas.height = Math.floor(H * dpr);
+  canvas.style.width = W + "px";
+  canvas.style.height = H + "px";
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  stars.length = 0;
+  for (let i = 0; i < 100; i++) {
+    stars.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      size: Math.random() * 2 + 0.3,
+      alpha: Math.random() * 0.7 + 0.2
+    });
+  }
+}
+
+addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+/* ==========================================
+   LEVEL CREATION
+   ========================================== */
 
 function buildLevel(index) {
   currentLevel = index;
   const level = LEVELS[index];
 
-  platforms = [];
-  crystals = [];
-  enemies = [];
-  particles = [];
+  platforms = level.platforms.map((p, i) => ({
+    x: p[0],
+    y: p[1],
+    w: p[2],
+    h: p[3],
+    originalY: p[1],
+    moving: i > 0 && i % 4 === 2,
+    phase: i * 1.7
+  }));
 
-  const base = groundY();
+  crystals = level.crystals.map((c, i) => ({
+    x: c[0],
+    y: c[1],
+    r: 10,
+    collected: false,
+    phase: i * 1.3
+  }));
 
-  // Sol principal
-  platforms.push({
-    x: 0,
-    y: base,
-    w: level.length,
-    h: H - base + 200,
-    ground: true
-  });
+  enemies = level.enemies.map((e, i) => ({
+    x: e[0],
+    y: e[1],
+    startX: e[0],
+    w: e[2],
+    h: e[3],
+    range: 65,
+    speed: 1.1 + (i % 2) * 0.35,
+    direction: i % 2 ? -1 : 1,
+    phase: i * 2
+  }));
 
-  // Plateformes générées
-  const pattern = [
-    [340, -115, 145],
-    [610, -180, 125],
-    [880, -100, 160],
-    [1160, -190, 130],
-    [1460, -125, 150],
-    [1750, -210, 135],
-    [2050, -120, 160],
-    [2350, -180, 145]
-  ];
+  portal = {
+    x: level.length - 150,
+    y: 445,
+    w: 55,
+    h: 125,
+    phase: 0
+  };
 
-  pattern.forEach((p, i) => {
-    const x = p[0];
-    const y = base + p[1];
-
-    platforms.push({
-      x,
-      y,
-      w: p[2],
-      h: 18,
-      moving: i === 3 || i === 6,
-      originalY: y,
-      phase: i * 1.7
-    });
-
-    for (let j = 0; j < 3; j++) {
-      crystals.push({
-        x: x + 25 + j * 35,
-        y: y - 45 - Math.sin(j) * 10,
-        collected: false,
-        rotation: 0
-      });
-    }
-  });
-
-  // Cristaux au sol
-  for (let x = 200; x < level.length - 250; x += 310) {
-    crystals.push({
-      x,
-      y: base - 65,
-      collected: false,
-      rotation: 0
-    });
-  }
-
-  // Ennemis
-  for (let x = 500; x < level.length - 300; x += 690) {
-    enemies.push({
-      x,
-      startX: x,
-      y: base - 42,
-      w: 35,
-      h: 42,
-      direction: 1,
-      range: 75,
-      speed: 65,
-      alive: true,
-      anim: Math.random() * 5
-    });
-  }
+  checkpoint = {
+    x: Math.floor(level.length * 0.53),
+    y: 400,
+    activated: false
+  };
 
   player = makePlayer();
   cameraX = 0;
-
-  stars = Array.from({ length: 100 }, () => ({
-    x: Math.random() * 4000,
-    y: Math.random() * H * 0.75,
-    size: Math.random() * 2 + 0.4,
-    phase: Math.random() * 6
-  }));
+  particles.length = 0;
+  totalCrystals = level.crystals.length;
 
   updateHUD();
 }
 
-/* =========================================
-   AUDIO
-========================================= */
+/* ==========================================
+   GAME STATE
+   ========================================== */
 
-function playSound(frequency = 440, duration = 0.1, type = "sine") {
-  if (!soundEnabled || volume <= 0) return;
+function showScreen(name) {
+  Object.values(screens).forEach(s => s.classList.remove("active"));
+
+  if (screens[name]) {
+    screens[name].classList.add("active");
+  }
+}
+
+function startGame() {
+  score = 0;
+  collected = 0;
+  elapsed = 0;
+
+  buildLevel(0);
+  state = "playing";
+
+  showScreen(null);
+  hud.classList.remove("hidden");
+  mobileControls.classList.remove("hidden");
+
+  notify("DIMENSION 01 : " + LEVELS[0].name);
+  playSound(520, 0.12);
+}
+
+function restartGame() {
+  collected = 0;
+  score = 0;
+  buildLevel(currentLevel);
+
+  state = "playing";
+  showScreen(null);
+  hud.classList.remove("hidden");
+  mobileControls.classList.remove("hidden");
+
+  notify("MISSION RELANCÉE");
+}
+
+function pauseGame() {
+  if (state !== "playing") return;
+
+  state = "paused";
+  showScreen("pause");
+  mobileControls.classList.add("hidden");
+}
+
+function resumeGame() {
+  if (state !== "paused") return;
+
+  state = "playing";
+  showScreen(null);
+  mobileControls.classList.remove("hidden");
+}
+
+function goToMenu() {
+  state = "menu";
+  showScreen("main");
+  hud.classList.add("hidden");
+  mobileControls.classList.add("hidden");
+}
+
+function gameOver() {
+  state = "gameover";
+  showScreen("gameover");
+  hud.classList.add("hidden");
+  mobileControls.classList.add("hidden");
+  playSound(130, 0.35);
+}
+
+function victory() {
+  state = "victory";
+  showScreen("victory");
+  hud.classList.add("hidden");
+  mobileControls.classList.add("hidden");
+
+  $("finalScore").textContent = score.toLocaleString("fr-FR");
+  playSound(850, 0.25);
+  setTimeout(() => playSound(1100, 0.3), 180);
+
+  const best = Number(localStorage.getItem("shadowRunBest") || 0);
+  if (score > best) {
+    localStorage.setItem("shadowRunBest", score);
+    notify("NOUVEAU RECORD !");
+  }
+}
+
+/* ==========================================
+   SOUND
+   ========================================== */
+
+function playSound(frequency = 440, duration = 0.12) {
+  if (!soundEnabled) return;
 
   try {
-    if (!audioContext) {
-      audioContext = new (
-        window.AudioContext || window.webkitAudioContext
-      )();
-    }
+    audioContext = audioContext || new (
+      window.AudioContext || window.webkitAudioContext
+    )();
 
     if (audioContext.state === "suspended") {
       audioContext.resume();
@@ -250,17 +433,13 @@ function playSound(frequency = 440, duration = 0.1, type = "sine") {
     const oscillator = audioContext.createOscillator();
     const gain = audioContext.createGain();
 
-    oscillator.type = type;
+    oscillator.type = "sine";
     oscillator.frequency.setValueAtTime(
       frequency,
       audioContext.currentTime
     );
 
-    gain.gain.setValueAtTime(
-      volume * 0.15,
-      audioContext.currentTime
-    );
-
+    gain.gain.setValueAtTime(0.08, audioContext.currentTime);
     gain.gain.exponentialRampToValueAtTime(
       0.001,
       audioContext.currentTime + duration
@@ -272,132 +451,350 @@ function playSound(frequency = 440, duration = 0.1, type = "sine") {
     oscillator.start();
     oscillator.stop(audioContext.currentTime + duration);
   } catch (error) {
-    console.warn("Audio indisponible :", error);
+    // Le jeu continue même si le son n'est pas disponible.
   }
 }
 
-function collectSound() {
-  playSound(880, 0.12, "sine");
-  setTimeout(() => playSound(1200, 0.08), 50);
+/* ==========================================
+   NOTIFICATIONS
+   ========================================== */
+
+function notify(message) {
+  notification.textContent = message;
+  notification.classList.add("show");
+  notificationTimer = 2;
 }
 
-/* =========================================
-   INTERFACE
-========================================= */
+/* ==========================================
+   INPUTS
+   ========================================== */
 
-function showScreen(id) {
-  document.querySelectorAll(".screen").forEach(screen => {
-    screen.classList.add("hidden");
-  });
+addEventListener("keydown", (e) => {
+  keys[e.code] = true;
 
-  if (id) $(id).classList.remove("hidden");
-}
-
-function startGame() {
-  score = 0;
-  collected = 0;
-
-  buildLevel(0);
-
-  state = "playing";
-
-  showScreen(null);
-  $("hud").classList.remove("hidden");
-
-  if (isTouchDevice()) {
-    $("mobile-controls").classList.remove("hidden");
+  if ([
+    "ArrowLeft", "ArrowRight", "ArrowUp",
+    "Space", "ShiftLeft", "ShiftRight"
+  ].includes(e.code)) {
+    e.preventDefault();
   }
 
-  showNotification("BIENVENUE DANS LA DIMENSION");
-  playSound(550, 0.3);
+  if (e.code === "Escape") {
+    if (state === "playing") pauseGame();
+    else if (state === "paused") resumeGame();
+  }
+
+  if (
+    ["Space", "ArrowUp", "KeyW"].includes(e.code) &&
+    !e.repeat
+  ) {
+    jump();
+  }
+
+  if (
+    ["ShiftLeft", "ShiftRight", "KeyX"].includes(e.code) &&
+    !e.repeat
+  ) {
+    dash();
+  }
+});
+
+addEventListener("keyup", (e) => {
+  keys[e.code] = false;
+});
+
+function bindHold(id, property) {
+  const button = $(id);
+  if (!button) return;
+
+  const start = (e) => {
+    e.preventDefault();
+    input[property] = true;
+  };
+
+  const end = (e) => {
+    e.preventDefault();
+    input[property] = false;
+  };
+
+  button.addEventListener("pointerdown", start);
+  button.addEventListener("pointerup", end);
+  button.addEventListener("pointerleave", end);
+  button.addEventListener("pointercancel", end);
+  button.addEventListener("contextmenu", e => e.preventDefault());
 }
 
-function pauseGame() {
+bindHold("leftButton", "left");
+bindHold("rightButton", "right");
+
+const jumpButton = $("jumpButton");
+jumpButton.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  jump();
+});
+
+const dashButton = $("dashButton");
+dashButton.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  dash();
+});
+
+/* ==========================================
+   PLAYER ACTIONS
+   ========================================== */
+
+function jump() {
   if (state !== "playing") return;
 
-  state = "paused";
-  showScreen("pause-screen");
+  if (player.jumps < 2) {
+    player.vy = player.jumps === 0
+      ? -player.jumpPower
+      : -player.jumpPower * 0.88;
+
+    player.grounded = false;
+    player.jumps++;
+
+    createBurst(
+      player.x + player.w / 2,
+      player.y + player.h,
+      10,
+      LEVELS[currentLevel].accent2
+    );
+
+    playSound(player.jumps === 1 ? 440 : 650, 0.1);
+  }
 }
 
-function resumeGame() {
-  if (state !== "paused") return;
+function dash() {
+  if (state !== "playing") return;
+  if (player.dashCooldown > 0) return;
 
-  state = "playing";
-  showScreen(null);
+  player.dashTimer = 0.16;
+  player.dashCooldown = 0.85;
+  player.vx = player.facing * 17;
+  player.vy *= 0.25;
+
+  createBurst(
+    player.x + player.w / 2,
+    player.y + player.h / 2,
+    16,
+    LEVELS[currentLevel].accent2
+  );
+
+  playSound(720, 0.13);
 }
 
-function restartGame() {
-  score = 0;
-  collected = 0;
-  buildLevel(currentLevel);
+/* ==========================================
+   PHYSICS
+   ========================================== */
 
-  state = "playing";
-  showScreen(null);
-  $("hud").classList.remove("hidden");
+function updatePlayer(dt) {
+  const level = LEVELS[currentLevel];
 
-  if (isTouchDevice()) {
-    $("mobile-controls").classList.remove("hidden");
+  const left = keys.ArrowLeft || keys.KeyA || input.left;
+  const right = keys.ArrowRight || keys.KeyD || input.right;
+
+  if (left) {
+    player.vx = -player.speed;
+    player.facing = -1;
+  } else if (right) {
+    player.vx = player.speed;
+    player.facing = 1;
+  } else if (player.dashTimer <= 0) {
+    player.vx *= 0.78;
+    if (Math.abs(player.vx) < 0.15) player.vx = 0;
+  }
+
+  if (player.dashTimer > 0) {
+    player.dashTimer -= dt;
+  }
+
+  if (player.dashCooldown > 0) {
+    player.dashCooldown -= dt;
+  }
+
+  if (player.invincible > 0) {
+    player.invincible -= dt;
+  }
+
+  player.animation += dt * (Math.abs(player.vx) > 0.5 ? 13 : 3);
+
+  player.vy += 0.62;
+  player.vy = Math.min(player.vy, 17);
+
+  const previousBottom = player.y + player.h;
+
+  player.x += player.vx;
+  player.x = Math.max(0, Math.min(player.x, level.length - player.w));
+
+  player.y += player.vy;
+  player.grounded = false;
+
+  if (player.vy >= 0) {
+    for (const p of platforms) {
+      const currentBottom = player.y + player.h;
+
+      if (
+        player.x + player.w > p.x + 3 &&
+        player.x < p.x + p.w - 3 &&
+        previousBottom <= p.y + 10 &&
+        currentBottom >= p.y &&
+        player.y < p.y
+      ) {
+        player.y = p.y - player.h;
+        player.vy = 0;
+        player.grounded = true;
+        player.jumps = 0;
+      }
+    }
+  }
+
+  if (player.y > H + 250) {
+    gameOver();
+    return;
+  }
+
+  const targetCamera = player.x - W * 0.35;
+  cameraX += (targetCamera - cameraX) * 0.09;
+  cameraX = Math.max(0, Math.min(cameraX, level.length - W));
+
+  if (cameraX < 0) cameraX = 0;
+}
+
+/* ==========================================
+   WORLD UPDATE
+   ========================================== */
+
+function updateWorld(dt) {
+  elapsed += dt;
+
+  for (const p of platforms) {
+    if (p.moving) {
+      p.y = p.originalY + Math.sin(elapsed * 1.8 + p.phase) * 28;
+    }
+  }
+
+  for (const enemy of enemies) {
+    enemy.x += enemy.direction * enemy.speed;
+
+    if (
+      enemy.x > enemy.startX + enemy.range ||
+      enemy.x < enemy.startX - enemy.range
+    ) {
+      enemy.direction *= -1;
+    }
+  }
+
+  for (const c of crystals) {
+    c.phase += dt * 3;
+
+    if (c.collected) continue;
+
+    const dx = player.x + player.w / 2 - c.x;
+    const dy = player.y + player.h / 2 - c.y;
+
+    if (Math.hypot(dx, dy) < 27) {
+      c.collected = true;
+      collected++;
+      score += 100;
+
+      createBurst(c.x, c.y, 15, LEVELS[currentLevel].accent2);
+      playSound(950, 0.12);
+      notify("+100 CRISTAUX");
+
+      updateHUD();
+    }
+  }
+
+  portal.phase += dt * 2;
+
+  if (
+    !checkpoint.activated &&
+    player.x > checkpoint.x
+  ) {
+    checkpoint.activated = true;
+    player.checkpointX = checkpoint.x;
+    player.checkpointY = 350;
+    score += 200;
+
+    notify("CHECKPOINT ACTIVÉ");
+    playSound(600, 0.2);
+  }
+
+  for (const enemy of enemies) {
+    if (
+      player.invincible <= 0 &&
+      player.x + player.w > enemy.x &&
+      player.x < enemy.x + enemy.w &&
+      player.y + player.h > enemy.y &&
+      player.y < enemy.y + enemy.h
+    ) {
+      player.invincible = 1.2;
+      player.vy = -8;
+      player.vx = -player.facing * 5;
+
+      createBurst(
+        player.x + player.w / 2,
+        player.y + player.h / 2,
+        18,
+        "#ff4f83"
+      );
+
+      playSound(180, 0.18);
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.05;
+    p.life -= dt;
+
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  if (
+    player.x + player.w > portal.x &&
+    player.x < portal.x + portal.w &&
+    player.y + player.h > portal.y &&
+    player.y < portal.y + portal.h
+  ) {
+    nextLevel();
+  }
+
+  if (notificationTimer > 0) {
+    notificationTimer -= dt;
+
+    if (notificationTimer <= 0) {
+      notification.classList.remove("show");
+    }
   }
 
   updateHUD();
 }
 
-function goToMenu() {
-  state = "menu";
+function nextLevel() {
+  score += 500;
 
-  showScreen("main-menu");
-  $("hud").classList.add("hidden");
-  $("mobile-controls").classList.add("hidden");
+  if (currentLevel < LEVELS.length - 1) {
+    const next = currentLevel + 1;
+    buildLevel(next);
 
-  cameraX = 0;
-}
-
-function gameOver() {
-  if (state !== "playing") return;
-
-  state = "gameover";
-
-  $("hud").classList.add("hidden");
-  $("mobile-controls").classList.add("hidden");
-
-  $("finalScore").textContent = score;
-  showScreen("gameover-screen");
-
-  playSound(150, 0.5, "sawtooth");
-}
-
-function victory() {
-  state = "victory";
-
-  $("hud").classList.add("hidden");
-  $("mobile-controls").classList.add("hidden");
-
-  const best = Math.max(
-    score,
-    Number(localStorage.getItem("shadowBest") || 0)
-  );
-
-  localStorage.setItem("shadowBest", best);
-
-  $("victoryScore").textContent = score;
-  showScreen("victory-screen");
-
-  playSound(800, 0.4);
-}
-
-function showNotification(message) {
-  const el = $("notification");
-
-  el.textContent = message;
-  el.classList.remove("hidden");
-
-  notificationTimer = 2.2;
+    notify("DIMENSION " + String(next + 1).padStart(2, "0"));
+    playSound(750, 0.3);
+  } else {
+    victory();
+  }
 }
 
 function updateHUD() {
-  $("score").textContent = String(score).padStart(6, "0");
-  $("coins").textContent = collected;
-  $("levelName").textContent = LEVELS[currentLevel].name;
+  $("levelDisplay").textContent =
+    String(currentLevel + 1).padStart(2, "0");
+
+  $("crystalDisplay").textContent = collected;
+  $("scoreDisplay").textContent = score.toLocaleString("fr-FR");
 
   const progress = Math.min(
     100,
@@ -407,330 +804,34 @@ function updateHUD() {
   $("progressBar").style.width = progress + "%";
 }
 
-/* =========================================
-   PARTICULES
-========================================= */
+/* ==========================================
+   PARTICLES
+   ========================================== */
 
-function addParticles(x, y, color, count = 10) {
+function createBurst(x, y, count, color) {
   for (let i = 0; i < count; i++) {
     const angle = Math.random() * Math.PI * 2;
-    const speed = 60 + Math.random() * 230;
+    const speed = Math.random() * 4 + 1;
 
     particles.push({
       x,
       y,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
-      life: 0.4 + Math.random() * 0.7,
-      maxLife: 1.1,
-      size: 2 + Math.random() * 5,
+      life: Math.random() * 0.7 + 0.25,
+      maxLife: 1,
+      size: Math.random() * 4 + 2,
       color
     });
   }
 }
 
-function updateParticles(dt) {
-  particles.forEach(p => {
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    p.vy += 250 * dt;
-    p.life -= dt;
-  });
-
-  particles = particles.filter(p => p.life > 0);
-}
-
-/* =========================================
-   COLLISIONS
-========================================= */
-
-function overlap(a, b) {
-  return (
-    a.x < b.x + b.w &&
-    a.x + a.w > b.x &&
-    a.y < b.y + b.h &&
-    a.y + a.h > b.y
-  );
-}
-
-function collidePlatforms() {
-  const wasFalling = player.vy >= 0;
-
-  player.onGround = false;
-
-  if (!wasFalling) return;
-
-  for (const p of platforms) {
-    if (
-      player.x + player.w > p.x &&
-      player.x < p.x + p.w &&
-      player.y + player.h >= p.y &&
-      player.y + player.h <= p.y + p.h + 20
-    ) {
-      player.y = p.y - player.h;
-      player.vy = 0;
-      player.onGround = true;
-      player.jumps = 0;
-    }
-  }
-}
-
-/* =========================================
-   SAUT ET MOUVEMENT
-========================================= */
-
-function jump() {
-  if (state !== "playing") return;
-
-  if (player.jumps < player.maxJumps) {
-    player.vy = -player.jumpPower;
-    player.jumps++;
-    player.onGround = false;
-
-    addParticles(
-      player.x + player.w / 2,
-      player.y + player.h,
-      LEVELS[currentLevel].accent,
-      8
-    );
-
-    playSound(player.jumps === 1 ? 550 : 780, 0.12);
-  }
-}
-
-function updatePlayer(dt) {
-  const speed = LEVELS[currentLevel].speed;
-
-  const left = keys["ArrowLeft"] || keys["q"] || touch.left;
-  const right = keys["ArrowRight"] || keys["d"] || touch.right;
-
-  player.sliding = (
-    keys["Shift"] || touch.slide
-  ) && player.onGround;
-
-  player.h = player.sliding ? 35 : 62;
-
-  let direction = 0;
-
-  if (left) direction -= 1;
-  if (right) direction += 1;
-
-  if (direction !== 0) {
-    player.vx = direction * speed;
-    player.facing = direction;
-  } else {
-    player.vx *= Math.pow(0.001, dt);
-  }
-
-  player.x += player.vx * dt;
-
-  player.x = Math.max(0, Math.min(
-    player.x,
-    LEVELS[currentLevel].length - player.w
-  ));
-
-  player.vy += GRAVITY * dt;
-  player.y += player.vy * dt;
-
-  collidePlatforms();
-
-  player.anim += dt * (
-    Math.abs(player.vx) > 20 ? 12 : 3
-  );
-
-  if (player.invulnerable > 0) {
-    player.invulnerable -= dt;
-  }
-
-  if (player.y > H + 150) {
-    gameOver();
-  }
-}
-
-/* =========================================
-   ENNEMIS ET CRISTAUX
-========================================= */
-
-function updateCrystals(dt) {
-  crystals.forEach(c => {
-    if (c.collected) return;
-
-    c.rotation += dt * 2;
-
-    const box = {
-      x: c.x - 12,
-      y: c.y - 12,
-      w: 24,
-      h: 24
-    };
-
-    if (overlap(player, box)) {
-      c.collected = true;
-      score += 100;
-      collected++;
-
-      addParticles(
-        c.x,
-        c.y,
-        LEVELS[currentLevel].accent,
-        12
-      );
-
-      collectSound();
-      updateHUD();
-    }
-  });
-}
-
-function updateEnemies(dt) {
-  enemies.forEach(enemy => {
-    if (!enemy.alive) return;
-
-    enemy.x += enemy.direction * enemy.speed * dt;
-    enemy.anim += dt * 5;
-
-    if (enemy.x > enemy.startX + enemy.range) {
-      enemy.direction = -1;
-    }
-
-    if (enemy.x < enemy.startX - enemy.range) {
-      enemy.direction = 1;
-    }
-
-    if (overlap(player, enemy)) {
-      if (
-        player.vy > 100 &&
-        player.y + player.h < enemy.y + 25
-      ) {
-        enemy.alive = false;
-        player.vy = -380;
-        score += 250;
-
-        addParticles(
-          enemy.x + enemy.w / 2,
-          enemy.y + enemy.h / 2,
-          "#ff38c7",
-          18
-        );
-
-        playSound(250, 0.2, "square");
-        updateHUD();
-      } else if (player.invulnerable <= 0) {
-        player.invulnerable = 1.2;
-        player.vy = -400;
-        player.x -= player.facing * 65;
-
-        shake = 12;
-
-        addParticles(
-          player.x,
-          player.y,
-          "#ff38c7",
-          15
-        );
-
-        playSound(120, 0.25, "sawtooth");
-      }
-    }
-  });
-}
-
-/* =========================================
-   PASSAGE ENTRE LES DIMENSIONS
-========================================= */
-
-function checkPortal() {
-  const end = LEVELS[currentLevel].length;
-
-  if (player.x > end - 190) {
-    if (currentLevel < LEVELS.length - 1) {
-      const next = currentLevel + 1;
-
-      showNotification(
-        "TRANSITION : " + LEVELS[next].name
-      );
-
-      score += 500;
-
-      buildLevel(next);
-      player.x = 80;
-
-      playSound(700, 0.3);
-      updateHUD();
-    } else {
-      score += 1000;
-      victory();
-    }
-  }
-}
-
-/* =========================================
-   MISE À JOUR DU JEU
-========================================= */
-
-function update(dt) {
-  elapsed += dt;
-
-  if (state !== "playing") {
-    updateParticles(dt);
-    return;
-  }
-
-  updatePlayer(dt);
-
-  if (state !== "playing") return;
-
-  updateCrystals(dt);
-  updateEnemies(dt);
-
-  // Plateformes mobiles
-  platforms.forEach(p => {
-    if (p.moving) {
-      p.y = p.originalY + Math.sin(
-        elapsed * 1.5 + p.phase
-      ) * 35;
-    }
-  });
-
-  updateParticles(dt);
-
-  // Caméra
-  cameraX += (
-    player.x - W * 0.32 - cameraX
-  ) * Math.min(1, dt * 5);
-
-  cameraX = Math.max(
-    0,
-    Math.min(
-      cameraX,
-      LEVELS[currentLevel].length - W
-    )
-  );
-
-  if (shake > 0) {
-    shake *= Math.pow(0.03, dt);
-    if (shake < 0.2) shake = 0;
-  }
-
-  checkPortal();
-  updateHUD();
-
-  if (notificationTimer > 0) {
-    notificationTimer -= dt;
-
-    if (notificationTimer <= 0) {
-      $("notification").classList.add("hidden");
-    }
-  }
-}
-
-/* =========================================
-   DESSIN DU CIEL
-========================================= */
+/* ==========================================
+   BACKGROUND
+   ========================================== */
 
 function drawBackground() {
-  const level = LEVELS[currentLevel] || LEVELS[0];
-
+  const level = LEVELS[currentLevel];
   const gradient = ctx.createLinearGradient(0, 0, 0, H);
 
   gradient.addColorStop(0, level.sky1);
@@ -739,369 +840,340 @@ function drawBackground() {
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, W, H);
 
-  // Étoiles
-  stars.forEach(s => {
-    const x = (
-      s.x - cameraX * 0.12 + 5000
-    ) % (W + 100);
-
-    const alpha = 0.3 + (
-      Math.sin(elapsed * 2 + s.phase) + 1
-    ) * 0.25;
-
-    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-    ctx.fillRect(x, s.y, s.size, s.size);
-  });
-
-  // Lueur atmosphérique
   const glow = ctx.createRadialGradient(
-    W * 0.7, H * 0.35, 10,
-    W * 0.7, H * 0.35, W * 0.6
+    W * 0.5, H * 0.45, 10,
+    W * 0.5, H * 0.45, H * 0.8
   );
 
-  glow.addColorStop(0, level.accent + "22");
+  glow.addColorStop(0, level.accent + "30");
   glow.addColorStop(1, "transparent");
 
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
-  // Bâtiments en arrière-plan
-  const buildingWidth = 100;
-  const count = Math.ceil(W / buildingWidth) + 3;
-
-  for (let i = 0; i < count; i++) {
-    const worldX = i * buildingWidth;
-    const x = worldX - (cameraX * 0.3) % (count * buildingWidth);
-    const height = 100 + (
-      Math.sin(i * 12.9) * 0.5 + 0.5
-    ) * H * 0.38;
-
-    ctx.fillStyle = "rgba(12, 13, 45, 0.85)";
-    ctx.fillRect(
-      x,
-      groundY() - height,
-      buildingWidth - 8,
-      height
+  // Étoiles
+  for (const star of stars) {
+    ctx.globalAlpha = star.alpha * (0.7 + Math.sin(elapsed * 2 + star.x) * 0.3);
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(
+      (star.x - cameraX * 0.12 + W * 5) % W,
+      star.y,
+      star.size,
+      0,
+      Math.PI * 2
     );
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
 
-    ctx.fillStyle = level.accent + "66";
+  // Silhouettes de bâtiments
+  drawCity();
+}
 
-    for (let wy = groundY() - height + 20; wy < groundY() - 10; wy += 28) {
-      for (let wx = x + 12; wx < x + buildingWidth - 15; wx += 24) {
-        if (Math.sin(wx * wy) > 0) {
-          ctx.fillRect(wx, wy, 4, 8);
+function drawCity() {
+  const level = LEVELS[currentLevel];
+  const offset = cameraX * 0.25;
+
+  for (let i = 0; i < 18; i++) {
+    const bw = 45 + (i * 17 % 65);
+    const bh = 100 + (i * 43 % 210);
+    const x = ((i * 135 - offset) % (W + 200) + W + 200) % (W + 200) - 100;
+
+    ctx.fillStyle = "rgba(8,7,26,.42)";
+    ctx.fillRect(x, H - bh, bw, bh);
+
+    ctx.fillStyle = level.accent + "55";
+
+    for (let wy = H - bh + 15; wy < H - 12; wy += 25) {
+      for (let wx = x + 10; wx < x + bw - 8; wx += 18) {
+        if ((Math.floor(wx + wy) % 3) !== 0) {
+          ctx.fillRect(wx, wy, 4, 7);
         }
       }
     }
   }
-
-  // Horizon lumineux
-  ctx.fillStyle = level.accent;
-  ctx.globalAlpha = 0.15;
-  ctx.fillRect(0, groundY(), W, 2);
-  ctx.globalAlpha = 1;
 }
 
-/* =========================================
-   DESSIN DES PLATEFORMES
-========================================= */
+/* ==========================================
+   DRAW PLATFORMS
+   ========================================== */
 
 function drawPlatforms() {
-  const accent = LEVELS[currentLevel].accent;
+  const level = LEVELS[currentLevel];
 
-  platforms.forEach(p => {
+  for (const p of platforms) {
     const x = p.x - cameraX;
 
-    if (x + p.w < -50 || x > W + 50) return;
+    if (x + p.w < -50 || x > W + 50) continue;
 
-    if (p.ground) {
-      const grad = ctx.createLinearGradient(
-        0, p.y, 0, H
-      );
+    const gradient = ctx.createLinearGradient(
+      x, p.y, x, p.y + p.h
+    );
 
-      grad.addColorStop(0, "#211e4c");
-      grad.addColorStop(1, "#080817");
+    gradient.addColorStop(0, level.accent);
+    gradient.addColorStop(0.12, "#241747");
+    gradient.addColorStop(1, "#080817");
 
-      ctx.fillStyle = grad;
-      ctx.fillRect(x, p.y, p.w, p.h);
+    ctx.save();
 
-      ctx.shadowBlur = 18;
-      ctx.shadowColor = accent;
-      ctx.fillStyle = accent;
-      ctx.fillRect(x, p.y, p.w, 3);
-      ctx.shadowBlur = 0;
+    ctx.shadowColor = level.accent;
+    ctx.shadowBlur = 17;
 
-      for (let i = 0; i < p.w; i += 60) {
-        ctx.fillStyle = accent + "33";
-        ctx.fillRect(x + i, p.y + 25, 2, 45);
-      }
-    } else {
-      ctx.fillStyle = "#25234c";
-      ctx.fillRect(x, p.y, p.w, p.h);
+    ctx.fillStyle = gradient;
+    ctx.fillRect(x, p.y, p.w, p.h);
 
-      ctx.shadowBlur = 15;
-      ctx.shadowColor = accent;
-      ctx.fillStyle = accent;
-      ctx.fillRect(x, p.y, p.w, 3);
-      ctx.shadowBlur = 0;
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = level.accent2;
+    ctx.fillRect(x, p.y, p.w, 3);
 
-      ctx.fillStyle = "#ffffff33";
-      ctx.fillRect(x + 10, p.y + 5, p.w - 20, 2);
-    }
-  });
+    ctx.fillStyle = "rgba(255,255,255,.08)";
+    ctx.fillRect(x + 5, p.y + 8, p.w - 10, 2);
+
+    ctx.restore();
+  }
 }
 
-/* =========================================
-   DESSIN DU PERSONNAGE
-========================================= */
-
-function drawPlayer() {
-  if (!player) return;
-
-  const x = player.x - cameraX;
-  const y = player.y;
-
-  if (
-    player.invulnerable > 0 &&
-    Math.floor(elapsed * 15) % 2 === 0
-  ) return;
-
-  const accent = LEVELS[currentLevel].accent;
-
-  ctx.save();
-  ctx.translate(x + player.w / 2, y + player.h / 2);
-  ctx.scale(player.facing, 1);
-
-  // Aura
-  const aura = ctx.createRadialGradient(
-    0, 0, 5, 0, 0, 48
-  );
-
-  aura.addColorStop(0, accent + "55");
-  aura.addColorStop(1, "transparent");
-
-  ctx.fillStyle = aura;
-  ctx.fillRect(-50, -50, 100, 100);
-
-  // Animation des jambes
-  const running = Math.abs(player.vx) > 20;
-  const legMove = running
-    ? Math.sin(player.anim) * 9
-    : 0;
-
-  // Cape lumineuse
-  ctx.fillStyle = "#8b35e8";
-  ctx.beginPath();
-  ctx.moveTo(-8, -8);
-  ctx.lineTo(-24 - Math.sin(elapsed * 5) * 5, 25);
-  ctx.lineTo(-7, 17);
-  ctx.closePath();
-  ctx.fill();
-
-  // Corps
-  const bodyGradient = ctx.createLinearGradient(-15, 0, 15, 0);
-  bodyGradient.addColorStop(0, "#6023c6");
-  bodyGradient.addColorStop(1, "#bc4aff");
-
-  ctx.fillStyle = bodyGradient;
-
-  ctx.beginPath();
-  ctx.roundRect(-13, -12, 26, 34, 8);
-  ctx.fill();
-
-  // Tête
-  ctx.fillStyle = "#17152f";
-  ctx.beginPath();
-  ctx.arc(0, -25, 13, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Visière
-  ctx.shadowBlur = 15;
-  ctx.shadowColor = accent;
-  ctx.fillStyle = accent;
-  ctx.fillRect(1, -28, 11, 5);
-  ctx.shadowBlur = 0;
-
-  // Jambes
-  ctx.strokeStyle = "#b77cff";
-  ctx.lineWidth = 7;
-  ctx.lineCap = "round";
-
-  ctx.beginPath();
-  ctx.moveTo(-7, 18);
-  ctx.lineTo(-9 + legMove, 29);
-  ctx.moveTo(7, 18);
-  ctx.lineTo(9 - legMove, 29);
-  ctx.stroke();
-
-  // Bras
-  ctx.strokeStyle = "#d3a6ff";
-  ctx.lineWidth = 6;
-
-  ctx.beginPath();
-  ctx.moveTo(-12, -5);
-  ctx.lineTo(-18, 8 + Math.sin(player.anim) * 3);
-  ctx.moveTo(12, -5);
-  ctx.lineTo(18, 8 - Math.sin(player.anim) * 3);
-  ctx.stroke();
-
-  // Ligne lumineuse
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-8, 3);
-  ctx.lineTo(8, 3);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-/* =========================================
-   DESSIN DES CRISTAUX
-========================================= */
+/* ==========================================
+   DRAW CRYSTALS
+   ========================================== */
 
 function drawCrystals() {
-  const accent = LEVELS[currentLevel].accent;
-
-  crystals.forEach(c => {
-    if (c.collected) return;
+  for (const c of crystals) {
+    if (c.collected) continue;
 
     const x = c.x - cameraX;
-    const y = c.y + Math.sin(elapsed * 3 + c.x) * 5;
+    const y = c.y + Math.sin(c.phase) * 5;
+
+    if (x < -40 || x > W + 40) continue;
 
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(c.rotation);
+    ctx.rotate(Math.sin(c.phase) * 0.15);
 
-    ctx.shadowBlur = 18;
-    ctx.shadowColor = accent;
+    ctx.shadowColor = LEVELS[currentLevel].accent2;
+    ctx.shadowBlur = 22;
 
-    ctx.fillStyle = accent;
-
+    ctx.fillStyle = LEVELS[currentLevel].accent2;
     ctx.beginPath();
     ctx.moveTo(0, -13);
-    ctx.lineTo(10, 0);
+    ctx.lineTo(9, -3);
     ctx.lineTo(0, 13);
-    ctx.lineTo(-10, 0);
+    ctx.lineTo(-9, -3);
     ctx.closePath();
     ctx.fill();
-
-    ctx.shadowBlur = 0;
 
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
     ctx.moveTo(0, -8);
-    ctx.lineTo(3, 0);
+    ctx.lineTo(3, -2);
     ctx.lineTo(0, 5);
-    ctx.closePath();
+    ctx.lineTo(-3, -2);
     ctx.fill();
 
     ctx.restore();
-  });
+  }
 }
 
-/* =========================================
-   DESSIN DES ENNEMIS
-========================================= */
+/* ==========================================
+   DRAW ENEMIES
+   ========================================== */
 
 function drawEnemies() {
-  enemies.forEach(e => {
-    if (!e.alive) return;
-
+  for (const e of enemies) {
     const x = e.x - cameraX;
-    const y = e.y + Math.sin(e.anim) * 4;
+
+    if (x < -60 || x > W + 60) continue;
 
     ctx.save();
-    ctx.translate(x + e.w / 2, y + e.h / 2);
+    ctx.shadowColor = "#ff397c";
+    ctx.shadowBlur = 18;
 
-    ctx.shadowBlur = 20;
-    ctx.shadowColor = "#ff38c7";
-
-    ctx.fillStyle = "#7625a9";
+    ctx.fillStyle = "#32102e";
     ctx.beginPath();
-    ctx.roundRect(-17, -19, 34, 38, 9);
+    ctx.roundRect(x, e.y, e.w, e.h, 8);
     ctx.fill();
 
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ff397c";
+    ctx.fillRect(x + 7, e.y + 8, e.w - 14, 5);
 
-    ctx.fillStyle = "#ff55d5";
-    ctx.fillRect(-10, -6, 7, 5);
-    ctx.fillRect(4, -6, 7, 5);
-
-    ctx.strokeStyle = "#ff9be7";
-    ctx.lineWidth = 3;
-
-    ctx.beginPath();
-    ctx.moveTo(-10, 12);
-    ctx.lineTo(10, 12);
-    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x + 11, e.y + 9, 4, 3);
+    ctx.fillRect(x + e.w - 15, e.y + 9, 4, 3);
 
     ctx.restore();
-  });
+  }
 }
 
-/* =========================================
-   PORTAIL FINAL
-========================================= */
+/* ==========================================
+   DRAW CHECKPOINT
+   ========================================== */
 
-function drawPortal() {
-  const end = LEVELS[currentLevel].length;
-  const x = end - cameraX - 70;
-  const y = groundY() - 100;
+function drawCheckpoint() {
+  const x = checkpoint.x - cameraX;
 
-  if (x < -150 || x > W + 150) return;
-
-  const accent = LEVELS[currentLevel].accent;
+  if (x < -50 || x > W + 50) return;
 
   ctx.save();
-  ctx.translate(x, y);
 
-  for (let i = 0; i < 3; i++) {
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 4 - i;
-    ctx.shadowBlur = 25;
-    ctx.shadowColor = accent;
+  ctx.strokeStyle = checkpoint.activated
+    ? "#45f5ff"
+    : "#9b78c9";
 
-    ctx.beginPath();
-    ctx.ellipse(
-      0, 0,
-      28 + i * 10,
-      65 + i * 8,
-      elapsed * (i % 2 ? 0.5 : -0.5),
-      0,
-      Math.PI * 2
-    );
+  ctx.lineWidth = 3;
+  ctx.shadowColor = ctx.strokeStyle;
+  ctx.shadowBlur = 16;
 
-    ctx.stroke();
-  }
+  ctx.beginPath();
+  ctx.moveTo(x, 570);
+  ctx.lineTo(x, 485);
+  ctx.stroke();
 
-  const portalGlow = ctx.createRadialGradient(
-    0, 0, 0, 0, 0, 70
-  );
-
-  portalGlow.addColorStop(0, accent + "99");
-  portalGlow.addColorStop(1, "transparent");
-
-  ctx.fillStyle = portalGlow;
-  ctx.fillRect(-80, -100, 160, 200);
+  ctx.fillStyle = checkpoint.activated ? "#45f5ff" : "#9b78c9";
+  ctx.beginPath();
+  ctx.moveTo(x, 485);
+  ctx.lineTo(x + 27, 496);
+  ctx.lineTo(x, 507);
+  ctx.closePath();
+  ctx.fill();
 
   ctx.restore();
 }
 
-/* =========================================
-   DESSIN DES PARTICULES
-========================================= */
+/* ==========================================
+   DRAW PORTAL
+   ========================================== */
+
+function drawPortal() {
+  const x = portal.x - cameraX;
+  const y = portal.y + Math.sin(portal.phase) * 5;
+  const color = LEVELS[currentLevel].accent2;
+
+  if (x < -100 || x > W + 100) return;
+
+  ctx.save();
+  ctx.translate(x + portal.w / 2, y + portal.h / 2);
+
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 35;
+
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+
+  ctx.beginPath();
+  ctx.ellipse(
+    0, 0,
+    25 + Math.sin(portal.phase * 2) * 3,
+    58,
+    0, 0, Math.PI * 2
+  );
+  ctx.stroke();
+
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 18, 50, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+/* ==========================================
+   DRAW PLAYER
+   ========================================== */
+
+function drawPlayer() {
+  const x = player.x - cameraX;
+  const y = player.y;
+
+  if (player.invincible > 0 && Math.floor(elapsed * 15) % 2 === 0) {
+    return;
+  }
+
+  ctx.save();
+
+  if (player.dashTimer > 0) {
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = LEVELS[currentLevel].accent2;
+
+    for (let i = 1; i <= 3; i++) {
+      ctx.fillRect(
+        x - player.facing * i * 13,
+        y + 5,
+        player.w,
+        player.h - 10
+      );
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.shadowColor = LEVELS[currentLevel].accent;
+  ctx.shadowBlur = 20;
+
+  const bodyGradient = ctx.createLinearGradient(
+    x, y, x + player.w, y + player.h
+  );
+
+  bodyGradient.addColorStop(0, "#e5d7ff");
+  bodyGradient.addColorStop(0.35, "#9a62f4");
+  bodyGradient.addColorStop(1, "#39216e");
+
+  ctx.fillStyle = bodyGradient;
+
+  ctx.beginPath();
+  ctx.roundRect(x + 3, y + 12, player.w - 6, 34, 7);
+  ctx.fill();
+
+  // Tête
+  ctx.fillStyle = "#d6c6ff";
+  ctx.beginPath();
+  ctx.arc(x + 15, y + 9, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Visière
+  ctx.fillStyle = LEVELS[currentLevel].accent2;
+  ctx.shadowColor = LEVELS[currentLevel].accent2;
+  ctx.shadowBlur = 12;
+  ctx.fillRect(
+    player.facing === 1 ? x + 14 : x + 3,
+    y + 6,
+    11,
+    4
+  );
+
+  // Jambes animées
+  const legSwing = Math.sin(player.animation) * (
+    Math.abs(player.vx) > 0.5 ? 5 : 1
+  );
+
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = "#24134c";
+
+  ctx.fillRect(x + 6, y + 40, 7, 9 + legSwing);
+  ctx.fillRect(x + 17, y + 40, 7, 9 - legSwing);
+
+  // Lumière sur le torse
+  ctx.fillStyle = "#ffffff";
+  ctx.globalAlpha = 0.8;
+  ctx.fillRect(x + 9, y + 18, 3, 12);
+
+  ctx.restore();
+}
+
+/* ==========================================
+   DRAW PARTICLES
+   ========================================== */
 
 function drawParticles() {
-  particles.forEach(p => {
-    ctx.globalAlpha = Math.max(
-      0,
-      p.life / p.maxLife
-    );
+  for (const p of particles) {
+    ctx.save();
 
+    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
-    ctx.shadowBlur = 12;
     ctx.shadowColor = p.color;
+    ctx.shadowBlur = 10;
 
     ctx.beginPath();
     ctx.arc(
@@ -1111,272 +1183,211 @@ function drawParticles() {
       0,
       Math.PI * 2
     );
-
     ctx.fill();
-  });
 
-  ctx.globalAlpha = 1;
-  ctx.shadowBlur = 0;
+    ctx.restore();
+  }
 }
 
-/* =========================================
-   DESSIN GLOBAL
-========================================= */
+/* ==========================================
+   LEVEL TITLE
+   ========================================== */
 
-function draw() {
-  ctx.clearRect(0, 0, W, H);
+function drawLevelTitle() {
+  if (state !== "playing" || elapsed > 4) return;
 
-  if (state === "menu") {
-    drawBackground();
-
-    // Ambiance animée du menu
-    for (let i = 0; i < 8; i++) {
-      const x = (
-        i * 170 + Math.sin(elapsed + i) * 35
-      ) % (W + 100);
-
-      const y = H * 0.65 + Math.sin(
-        elapsed * 1.4 + i
-      ) * 35;
-
-      ctx.fillStyle = "#00eaff";
-      ctx.globalAlpha = 0.25;
-
-      ctx.beginPath();
-      ctx.arc(x, y, 2 + Math.sin(elapsed * 2 + i), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.globalAlpha = 1;
-    return;
-  }
-
-  drawBackground();
+  const alpha = Math.min(1, (4 - elapsed) / 1.5);
 
   ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.textAlign = "center";
 
-  const offsetX = shake
-    ? (Math.random() - 0.5) * shake
-    : 0;
+  ctx.font = "bold 12px Orbitron, sans-serif";
+  ctx.fillStyle = LEVELS[currentLevel].accent2;
+  ctx.fillText(
+    "DIMENSION " + String(currentLevel + 1).padStart(2, "0"),
+    W / 2,
+    H * 0.28
+  );
 
-  ctx.translate(offsetX, 0);
-
-  drawPlatforms();
-  drawPortal();
-  drawCrystals();
-  drawEnemies();
-  drawPlayer();
-  drawParticles();
+  ctx.font = "bold 30px Orbitron, sans-serif";
+  ctx.fillStyle = "#ffffff";
+  ctx.shadowColor = LEVELS[currentLevel].accent;
+  ctx.shadowBlur = 20;
+  ctx.fillText(LEVELS[currentLevel].name, W / 2, H * 0.34);
 
   ctx.restore();
 }
 
-/* =========================================
-   BOUCLE PRINCIPALE
-========================================= */
+/* ==========================================
+   RENDER
+   ========================================== */
 
-function gameLoop(timestamp) {
-  const dt = Math.min(
-    (timestamp - lastTime) / 1000 || 0,
-    0.033
-  );
+function render() {
+  ctx.clearRect(0, 0, W, H);
 
-  lastTime = timestamp;
+  drawBackground();
 
-  elapsed += 0;
-
-  if (state === "playing") {
-    if (jumpQueued) {
-      jump();
-      jumpQueued = false;
-    }
-
-    update(dt);
+  if (state === "playing" || state === "paused") {
+    drawPlatforms();
+    drawCheckpoint();
+    drawCrystals();
+    drawEnemies();
+    drawPortal();
+    drawParticles();
+    drawPlayer();
+    drawLevelTitle();
   } else {
-    elapsed += dt;
-    updateParticles(dt);
+    // Aperçu animé dans le menu
+    drawMenuScene();
+  }
+}
 
-    if (notificationTimer > 0) {
-      notificationTimer -= dt;
+function drawMenuScene() {
+  const time = performance.now() * 0.001;
 
-      if (notificationTimer <= 0) {
-        $("notification").classList.add("hidden");
-      }
+  ctx.save();
+
+  // Plateformes décoratives
+  for (let i = 0; i < 7; i++) {
+    const x = W * 0.12 + i * W * 0.15;
+    const y = H * 0.76 + Math.sin(time + i) * 15;
+
+    ctx.shadowColor = "#a855f7";
+    ctx.shadowBlur = 20;
+    ctx.fillStyle = "rgba(100,50,180,.5)";
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 75, y - 10);
+    ctx.lineTo(x + 100, y + 5);
+    ctx.lineTo(x + 20, y + 18);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Portail décoratif
+  ctx.translate(W * 0.5, H * 0.69);
+  ctx.strokeStyle = "#b65cff";
+  ctx.shadowColor = "#b65cff";
+  ctx.shadowBlur = 30;
+  ctx.lineWidth = 4;
+
+  ctx.beginPath();
+  ctx.ellipse(
+    0, 0,
+    36 + Math.sin(time * 2) * 5,
+    75,
+    0, 0, Math.PI * 2
+  );
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+/* ==========================================
+   MAIN LOOP
+   ========================================== */
+
+function update(dt) {
+  if (notificationTimer > 0 && state !== "playing") {
+    notificationTimer -= dt;
+
+    if (notificationTimer <= 0) {
+      notification.classList.remove("show");
     }
   }
 
-  draw();
+  if (state !== "playing") return;
+
+  updatePlayer(dt);
+  if (state !== "playing") return;
+
+  updateWorld(dt);
+}
+
+function gameLoop(timestamp) {
+  const dt = Math.min((timestamp - lastTime) / 1000 || 0, 0.035);
+  lastTime = timestamp;
+
+  update(dt);
+  render();
 
   requestAnimationFrame(gameLoop);
 }
 
-/* =========================================
-   CLAVIER
-========================================= */
+requestAnimationFrame(gameLoop);
 
-window.addEventListener("keydown", event => {
-  const key = event.key.toLowerCase();
+/* ==========================================
+   BUTTONS
+   ========================================== */
 
-  if (
-    ["arrowup", "arrowdown", "arrowleft", "arrowright", " "]
-      .includes(key)
-  ) {
-    event.preventDefault();
-  }
+$("playButton").addEventListener("click", startGame);
 
-  keys[key] = true;
-
-  if (
-    (key === " " || key === "arrowup" || key === "z" || key === "w") &&
-    !event.repeat
-  ) {
-    jumpQueued = true;
-  }
-
-  if (key === "escape") {
-    if (state === "playing") pauseGame();
-    else if (state === "paused") resumeGame();
-  }
+$("settingsButton").addEventListener("click", () => {
+  showScreen("settings");
 });
 
-window.addEventListener("keyup", event => {
-  keys[event.key.toLowerCase()] = false;
+$("backButton").addEventListener("click", () => {
+  showScreen("main");
 });
 
-window.addEventListener("blur", () => {
-  Object.keys(keys).forEach(key => keys[key] = false);
+$("pauseButton").addEventListener("click", pauseGame);
+$("resumeButton").addEventListener("click", resumeGame);
+$("restartButton").addEventListener("click", restartGame);
+$("menuButton").addEventListener("click", goToMenu);
 
-  touch.left = false;
-  touch.right = false;
-  touch.slide = false;
+$("retryButton").addEventListener("click", restartGame);
+$("gameOverMenuButton").addEventListener("click", goToMenu);
+$("victoryMenuButton").addEventListener("click", goToMenu);
 
-  if (state === "playing") pauseGame();
+/* ==========================================
+   SETTINGS
+   ========================================== */
+
+$("volumeSlider").addEventListener("input", (e) => {
+  soundEnabled = Number(e.target.value) > 0;
 });
 
-/* =========================================
-   COMMANDES TACTILES
-========================================= */
-
-function isTouchDevice() {
-  return (
-    navigator.maxTouchPoints > 0 ||
-    window.matchMedia("(pointer: coarse)").matches
-  );
-}
-
-function bindTouchButton(id, action) {
-  const button = $(id);
-
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    action(true);
-  });
-
-  const release = event => {
-    event.preventDefault();
-    action(false);
-  };
-
-  button.addEventListener("pointerup", release);
-  button.addEventListener("pointercancel", release);
-  button.addEventListener("lostpointercapture", () => {
-    action(false);
-  });
-}
-
-bindTouchButton("leftBtn", value => {
-  touch.left = value;
+$("qualitySelect").addEventListener("change", (e) => {
+  quality = e.target.value;
+  notify("QUALITÉ : " + quality.toUpperCase());
 });
 
-bindTouchButton("rightBtn", value => {
-  touch.right = value;
-});
-
-bindTouchButton("slideBtn", value => {
-  touch.slide = value;
-});
-
-bindTouchButton("jumpBtn", value => {
-  if (value) jumpQueued = true;
-});
-
-/* =========================================
-   BOUTONS DE L'INTERFACE
-========================================= */
-
-$("playBtn").addEventListener("click", startGame);
-
-$("settingsBtn").addEventListener("click", () => {
-  showScreen("settings-screen");
-});
-
-$("creditsBtn").addEventListener("click", () => {
-  showScreen("credits-screen");
-});
-
-$("settingsBackBtn").addEventListener("click", () => {
-  showScreen("main-menu");
-});
-
-$("creditsBackBtn").addEventListener("click", () => {
-  showScreen("main-menu");
-});
-
-$("pauseBtn").addEventListener("click", pauseGame);
-
-$("resumeBtn").addEventListener("click", resumeGame);
-
-$("restartBtn").addEventListener("click", restartGame);
-
-$("menuBtn").addEventListener("click", goToMenu);
-
-$("retryBtn").addEventListener("click", restartGame);
-
-$("gameoverMenuBtn").addEventListener("click", goToMenu);
-
-$("victoryMenuBtn").addEventListener("click", goToMenu);
-
-/* =========================================
-   PARAMÈTRES AUDIO
-========================================= */
-
-$("volumeSlider").addEventListener("input", event => {
-  volume = Number(event.target.value);
-
-  localStorage.setItem("shadowVolume", volume);
-});
-
-const savedVolume = localStorage.getItem("shadowVolume");
+const savedVolume = localStorage.getItem("shadowRunVolume");
 
 if (savedVolume !== null) {
-  volume = Number(savedVolume);
-  $("volumeSlider").value = volume;
+  $("volumeSlider").value = savedVolume;
+  soundEnabled = Number(savedVolume) > 0;
 }
 
-$("soundBtn").addEventListener("click", () => {
-  soundEnabled = !soundEnabled;
-
-  $("soundBtn").textContent = soundEnabled
-    ? "SON : ACTIVÉ"
-    : "SON : DÉSACTIVÉ";
-
-  if (soundEnabled) playSound(600, 0.1);
+$("volumeSlider").addEventListener("change", (e) => {
+  localStorage.setItem("shadowRunVolume", e.target.value);
 });
 
-/* =========================================
-   SAUVEGARDE DU MEILLEUR SCORE
-========================================= */
+/* ==========================================
+   TOUCH SAFETY
+   ========================================== */
 
-const previousBest = Number(
-  localStorage.getItem("shadowBest") || 0
-);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && state === "playing") {
+    pauseGame();
+  }
+});
 
-console.log("SHADOW RUN prêt.");
-console.log("Meilleur score :", previousBest);
+addEventListener("blur", () => {
+  input.left = false;
+  input.right = false;
+  keys.ArrowLeft = false;
+  keys.ArrowRight = false;
+});
 
-/* =========================================
-   DÉMARRAGE
-========================================= */
+/* ==========================================
+   INITIALIZATION
+   ========================================== */
 
-requestAnimationFrame(gameLoop);
+showScreen("main");
+hud.classList.add("hidden");
+mobileControls.classList.add("hidden");
+
+console.log("SHADOW RUN 2.0 — GAME ENGINE INITIALIZED");
