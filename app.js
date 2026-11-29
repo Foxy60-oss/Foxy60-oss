@@ -195,6 +195,28 @@ async function loadCloudProgress(){
 }
 
 /* -------------------- AUTHENTIFICATION -------------------- */
+
+function createAuthInterface(){
+  const style=document.createElement("style");
+  style.textContent=`
+    #auth-gate{position:fixed;inset:0;z-index:10000;background:#071326;
+      display:none;align-items:center;justify-content:center;padding:22px;
+      overflow:auto;font-family:Nunito,sans-serif;color:#eef5ff}
+    #auth-gate.visible{display:flex}
+    .auth-box{width:min(440px,100%);background:#102541;border:1px solid #294666;
+      border-radius:25px;padding:30px;box-shadow:0 25px 80px #0007}
+    .auth-logo{text-align:center;font-size:48px;margin-bottom:8px}
+    .auth-box h2{text-align:center;margin:5px 0 8px;font-size:27px}
+    .auth-sub{text-align:center;color:#a8bdd5;margin:0 0 22px}
+    .auth-tabs{display:flex;gap:8px;margin-bottom:20px}
+    .auth-tabs button{flex:1;padding:11px;border:1px solid #355477;border-radius:12px;
+      color:#dceaff;background:#183454;font-weight:800;cursor:pointer}
+    .auth-tabs button.active{background:#398bfa;border-color:#398bfa;color:white}
+    .auth-box label{display:block;font-weight:800;margin:13px 0 6px}
+    .auth-box input{width:100%;padding:13px 14px;border:1px solid #365577;
+      border-radius:12px;background:#091b30;color:white;font:inherit;box-sizing:border-box}
+    .auth-submit{width:100%;border:0;border-radius:13px;padding:14px;margin-top:20px;
+      background:#398bfa;color:white;font:900 16px Nunito;cursor:pointer}
     .auth-switch{width:100%;margin-top:13px;background:none;border:0;color:#9fcaff;
       cursor:pointer;font:700 14px Nunito}
     .auth-error{min-height:20px;color:#ff9e9e;font-size:13px;margin-top:12px}
@@ -276,9 +298,6 @@ async function loadCloudProgress(){
   classToggle.addEventListener("click",()=>{
     showClass=!showClass;
     classWrap.classList.toggle("auth-hidden",!showClass);
-    classToggle.textContent=showClass?"Masquer le code de classe":"J'ai un code de classe";
-  });
-
   $("auth-form").addEventListener("submit",async e=>{
     e.preventDefault();
     const email=$("auth-email").value.trim();
@@ -415,7 +434,7 @@ function ensureCreatorScreen(){
     <div class="page-heading">
       <span class="eyebrow">ADMINISTRATION GÉNÉRALE</span>
       <h1>Centre de contrôle 👑</h1>
-            <p class="subtitle">Gère les comptes, les classes et le suivi global de MANDARIN GO.</p>
+      <p class="subtitle">Gère les comptes, les classes et le suivi global de MANDARIN GO.</p>
     </div>
     <div class="creator-stats" id="creator-stats">
       <div class="teacher-panel"><strong id="creator-students-count">—</strong><p>Comptes</p></div>
@@ -626,7 +645,9 @@ async function createClass(){
   const code="MG"+Math.random().toString(36).slice(2,8).toUpperCase();
 
   const {error}=await db.from("classes").insert({
-    name,
+    classToggle.textContent=showClass?"Masquer le code de classe":"J'ai un code de classe";
+  });
+       name,
     join_code:code,
     teacher_id:currentUser.id
   });
@@ -975,7 +996,6 @@ function startQuiz(){
 function shuffle(array){
   return [...array].sort(()=>Math.random()-.5);
 }
-
 function showQuestion(){
   const word=currentTheme.words[questionIndex];
   const options=shuffle([
@@ -1264,7 +1284,7 @@ function openTheme(id){
   detail.appendChild(card);
   $("start-theme").addEventListener("click",startLesson);
   $("start-theme-memory").addEventListener("click",()=>startMemory(currentTheme));
-     detail.querySelectorAll(".preview-audio").forEach(b=>{
+  detail.querySelectorAll(".preview-audio").forEach(b=>{
     b.addEventListener("click",()=>speak(b.dataset.word));
   });
   showScreen("theme-screen");
@@ -1326,7 +1346,7 @@ function shuffle(array){
 }
 
 function startQuiz(){
-  questionIndex=0;
+     questionIndex=0;
   correctAnswers=0;
   showQuestion();
   showScreen("quiz-screen");
@@ -1483,7 +1503,7 @@ function renderVocabularyOnly(){
 
   $("vocab-count").textContent=`${all.length} mot${all.length>1?"s":""} appris`;
   list.innerHTML="";
-     if(!filtered.length){
+  if(!filtered.length){
     list.innerHTML=`<div class="empty-state"><span>📖</span><strong>Aucun mot trouvé</strong><p>Essaie une autre recherche.</p></div>`;
     return;
   }
@@ -1662,7 +1682,6 @@ function observeReveals(){
 
   document.querySelectorAll(".reveal:not(.visible)").forEach(e=>revealObserver.observe(e));
 }
-
 /* -------------------- ÉVÉNEMENTS -------------------- */
 
 function initEvents(){
@@ -1763,24 +1782,3 @@ async function startApp(){
 }
 
 startApp();
-function createAuthInterface(){
-  const style=document.createElement("style");
-  style.textContent=`
-    #auth-gate{position:fixed;inset:0;z-index:10000;background:#071326;
-      display:none;align-items:center;justify-content:center;padding:22px;
-      overflow:auto;font-family:Nunito,sans-serif;color:#eef5ff}
-    #auth-gate.visible{display:flex}
-    .auth-box{width:min(440px,100%);background:#102541;border:1px solid #294666;
-      border-radius:25px;padding:30px;box-shadow:0 25px 80px #0007}
-    .auth-logo{text-align:center;font-size:48px;margin-bottom:8px}
-    .auth-box h2{text-align:center;margin:5px 0 8px;font-size:27px}
-    .auth-sub{text-align:center;color:#a8bdd5;margin:0 0 22px}
-    .auth-tabs{display:flex;gap:8px;margin-bottom:20px}
-    .auth-tabs button{flex:1;padding:11px;border:1px solid #355477;border-radius:12px;
-      color:#dceaff;background:#183454;font-weight:800;cursor:pointer}
-    .auth-tabs button.active{background:#398bfa;border-color:#398bfa;color:white}
-    .auth-box label{display:block;font-weight:800;margin:13px 0 6px}
-    .auth-box input{width:100%;padding:13px 14px;border:1px solid #365577;
-      border-radius:12px;background:#091b30;color:white;font:inherit;box-sizing:border-box}
-    .auth-submit{width:100%;border:0;border-radius:13px;padding:14px;margin-top:20px;
-      background:#398bfa;color:white;font:900 16px Nunito;cursor:pointer}
