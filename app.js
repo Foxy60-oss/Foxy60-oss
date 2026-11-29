@@ -30,10 +30,27 @@ const COMPANIONS = ["🐼","🐉","🦊","🐰","🐸","🐧"];
 const LEVELS = ["Curieux","Explorateur","Apprenti","Passionné","Maître du mandarin","Légende"];
 
 function loadData(){
+  let saved = {};
+
   try {
-    const saved = JSON.parse(localStorage.getItem("mandarinGoData"));
-    return {...defaultData,...(saved && typeof saved==="object" ? saved : {})};
-  } catch { return {...defaultData}; }
+    saved = JSON.parse(localStorage.getItem("mandarinGoData") || "{}");
+  } catch(error) {
+    console.warn("Anciennes données illisibles :", error);
+  }
+
+  const data = {
+    ...defaultData,
+    ...saved
+  };
+
+  if (!Array.isArray(data.lessons)) data.lessons = [];
+  if (!Array.isArray(data.badges)) data.badges = [];
+
+  if (typeof data.xp !== "number") data.xp = 0;
+  if (typeof data.gems !== "number") data.gems = 0;
+  if (typeof data.streak !== "number") data.streak = 0;
+
+  return data;
 }
 let data = loadData();
 let currentTheme = null, wordIndex = 0, questionIndex = 0, correctAnswers = 0, answered = false, earnedXP = 0;
