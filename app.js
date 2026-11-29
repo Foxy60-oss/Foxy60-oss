@@ -1859,8 +1859,6 @@ async function startApp(){
     }
   });
 
-  });
-
   if(window.location.hash.includes("type=recovery")){
     $("auth-tabs").classList.add("auth-hidden");
     $("auth-form").classList.add("auth-hidden");
