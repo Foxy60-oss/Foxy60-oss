@@ -385,6 +385,6 @@ function renderVocabularyOnly(){
 }
 
 checkDay();updateUI();initEvents();renderThemes();renderBadges();
-if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {   window.addEventListener("load", async () => {     try {       const registration = await navigator.serviceWorker.register(         "./service-worker.js",         { updateViaCache: "none" }       );        // Vérifie les mises à jour à chaque ouverture       await registration.update();      } catch (error) {       console.warn("Mise à jour de MANDARIN GO :", error);     }   }); } && location.protocol.startsWith("http")){
   window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(err=>console.warn("Service worker :",err)));
 }
