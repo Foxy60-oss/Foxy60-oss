@@ -742,7 +742,6 @@ async function createClass(){
 
 async function loadTeacherClasses(){
   const target=$("teacher-classes");
-  if(!target) return;
   target.textContent="Chargement...";
 
   const {data:classes,error}=await db.from("classes")
@@ -750,114 +749,69 @@ async function loadTeacherClasses(){
     .eq("teacher_id",currentUser.id)
     .order("created_at",{ascending:false});
 
-  if(error){target.textContent="Erreur : "+error.message;return;}
+  if(error){target.textContent="Impossible de charger les classes : "+error.message;return;}
+  if(!classes.length){target.textContent="Tu n'as pas encore créé de classe.";return;}
+
   target.innerHTML="";
 
-  if(!classes.length){
-    target.textContent="Tu n'as pas encore créé de classe.";
-    return;
-  }
-
-  classes.forEach(classroom=>{
+  for(const classroom of classes){
     const card=document.createElement("div");
     card.className="teacher-class";
+
     const title=document.createElement("h3");
     title.textContent=classroom.name;
+
     const code=document.createElement("p");
     code.textContent="Code de classe : "+classroom.join_code;
+
     const copy=document.createElement("button");
     copy.textContent="Copier le code";
-    copy.addEventListener("click",async()=>{
-      try{
-        await navigator.clipboard.writeText(classroom.join_code);
-        showToast("Code copié !");
-      }catch(e){showToast("Copie impossible sur ce navigateur.");}
+    copy.addEventListener("click",()=>{
+      navigator.clipboard?.writeText(classroom.join_code);
+      showToast("Code copié !");
     });
-    card.append(title,code,copy);
+
+    const roster=document.createElement("div");
+    roster.textContent="Chargement des élèves...";
+
+    card.append(title,code,copy,roster);
     target.appendChild(card);
-  });
+
+    const {data:members,error:memberError}=await db.from("class_members")
+      .select("student_id")
+      .eq("class_id",classroom.id);
+
+    if(memberError){roster.textContent="Impossible de charger les élèves.";continue;}
+    if(!members.length){roster.textContent="Aucun élève pour le moment.";continue;}
+
+    roster.innerHTML="<h4>Élèves inscrits</h4>";
+
+    for(const member of members){
+      const {data:student}=await db.from("profiles")
+        .select("display_name")
+        .eq("id",member.student_id)
+        .single();
+
+      const {data:progress}=await db.from("student_progress")
+        .select("data")
+        .eq("student_id",member.student_id)
+        .maybeSingle();
+
+      const row=document.createElement("div");
+      row.className="teacher-student";
+      const studentName=document.createElement("span");
+      studentName.textContent=student?.display_name||"Élève";
+      const xp=document.createElement("strong");
+      xp.textContent=(progress?.data?.xp||0)+" XP";
+      row.append(studentName,xp);
+      roster.appendChild(row);
+    }
+  }
 }
 
 function showTeacherDashboard(){
   if(currentRole!=="teacher") return;
   ensureTeacherScreen();
-  document.querySelectorAll(".screen").forEach(screen=>screen.classList.remove("active"));
-  document.querySelectorAll(".nav-item").forEach(button=>button.classList.remove("active"));
-  $("teacher-screen").classList.add("active");
-  window.scrollTo({top:0,behavior:"smooth"});
-  loadTeacherClasses();
-}
-async function loadTeacherClasses(){
-  const target=$("teacher-classes");
-  target.textContent="Chargement...";
-
-  const {data:classes,error}=await db.from("classes")
-    .select("id,name,join_code,created_at")
-    .eq("teacher_id",currentUser.id)
-    .order("created_at",{ascending:false});
-
-  if(error){target.textContent="Impossible de charger les classes : "+error.message;return;}
-  if(!classes.length){target.textContent="Tu n'as pas encore créé de classe.";return;}
-
-  target.innerHTML="";
-
-  for(const classroom of classes){
-    const card=document.createElement("div");
-    card.className="teacher-class";
-
-    const title=document.createElement("h3");
-    title.textContent=classroom.name;
-
-    const code=document.createElement("p");
-    code.textContent="Code de classe : "+classroom.join_code;
-
-    const copy=document.createElement("button");
-    copy.textContent="Copier le code";
-    copy.addEventListener("click",()=>{
-      navigator.clipboard?.writeText(classroom.join_code);
-      showToast("Code copié !");
-    });
-
-    const roster=document.createElement("div");
-    roster.textContent="Chargement des élèves...";
-
-    card.append(title,code,copy,roster);
-    target.appendChild(card);
-
-    const {data:members,error:memberError}=await db.from("class_members")
-      .select("student_id")
-      .eq("class_id",classroom.id);
-
-    if(memberError){roster.textContent="Impossible de charger les élèves.";continue;}
-    if(!members.length){roster.textContent="Aucun élève pour le moment.";continue;}
-
-    roster.innerHTML="<h4>Élèves inscrits</h4>";
-
-    for(const member of members){
-      const {data:student}=await db.from("profiles")
-        .select("display_name")
-        .eq("id",member.student_id)
-        .single();
-
-      const {data:progress}=await db.from("student_progress")
-        .select("data")
-        .eq("student_id",member.student_id)
-        .maybeSingle();
-
-      const row=document.createElement("div");
-      row.className="teacher-student";
-      const studentName=document.createElement("span");
-      studentName.textContent=student?.display_name||"Élève";
-      const xp=document.createElement("strong");
-      xp.textContent=(progress?.data?.xp||0)+" XP";
-      row.append(studentName,xp);
-      roster.appendChild(row);
-    }
-  }
-}
-
-function showTeacherDashboard(){
-  ensureTeacherScreen();
   document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
   $("teacher-screen").classList.add("active");
@@ -866,348 +820,6 @@ function showTeacherDashboard(){
 }
 
 /* -------------------- JEU ET APPRENTISSAGE -------------------- */
-
-function localDay(date=new Date()){
-  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
-}
-
-function checkDay(){
-  const today=localDay();
-  if(data.lastDay!==today){
-    const yesterday=new Date();
-    yesterday.setDate(yesterday.getDate()-1);
-    data.streak=data.lastDay===localDay(yesterday)?data.streak+1:1;
-    data.dailyXP=0;
-    data.lastDay=today;
-    saveData();
-  }
-}
-
-function levelInfo(){
-  const level=Math.floor(data.xp/100);
-  return {
-    number:level+1,
-    name:LEVELS[Math.min(level,LEVELS.length-1)],
-    progress:data.xp%100
-  };
-}
-
-function updateUI(){
-  ["xp","gems","streak"].forEach(id=>{
-    if($(id)) $(id).textContent=data[id];
-  });
-
-  if($("daily-fill")) $("daily-fill").style.width=Math.min(100,data.dailyXP/20*100)+"%";
-  if($("daily-count")) $("daily-count").textContent=Math.min(20,data.dailyXP)+"/20 XP";
-  if($("daily-message")) $("daily-message").textContent=data.dailyXP>=20?"Objectif atteint ! 🎉":"Encore un petit effort !";
-  if($("home-streak")) $("home-streak").textContent=data.streak;
-  if($("profile-xp")) $("profile-xp").textContent=data.xp;
-  if($("profile-streak")) $("profile-streak").textContent=data.streak;
-  if($("profile-lessons")) $("profile-lessons").textContent=data.lessons.length;
-  if($("top-avatar")) $("top-avatar").textContent=data.avatar;
-  if($("top-name")) $("top-name").textContent=data.name;
-  if($("welcome-name")) $("welcome-name").textContent=data.name;
-  if($("home-mascot")) $("home-mascot").textContent=data.companion;
-  if($("profile-avatar-large")) $("profile-avatar-large").textContent=data.avatar;
-
-  const level=levelInfo();
-  if($("level-name")) $("level-name").textContent=`Niveau ${level.number} · ${level.name}`;
-  if($("level-progress-label")) $("level-progress-label").textContent=`${level.progress} / 100 XP`;
-  if($("level-progress")) $("level-progress").style.width=level.progress+"%";
-  if($("profile-level")) $("profile-level").textContent=`Niveau ${level.number} · ${level.name}`;
-  if($("profile-level-xp")) $("profile-level-xp").textContent=`${level.progress} / 100 XP`;
-}
-
-function addXP(amount){
-  checkDay();
-  const oldLevel=levelInfo().number;
-  data.xp+=amount;
-  data.dailyXP+=amount;
-  saveData();
-  updateUI();
-  if(levelInfo().number>oldLevel){
-    showToast("Nouveau niveau débloqué ! ✨");
-    celebrate();
-  }
-}
-
-function showToast(message){
-  const toast=$("toast");
-  if(!toast) return;
-  toast.textContent=message;
-  toast.classList.add("show");
-  clearTimeout(showToast.timer);
-  showToast.timer=setTimeout(()=>toast.classList.remove("show"),2600);
-}
-
-function showScreen(id){
-  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
-  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
-  window.scrollTo({top:0,behavior:"smooth"});
-  observeReveals();
-}
-
-function showHome(){
-  renderThemes();
-  renderBadges();
-  updateUI();
-  showScreen("home-screen");
-}
-
-function mascotMood(mood,message){
-  const faces={
-    happy:"🐼✨",sad:"🐼💭",thinking:"🐼🤔",
-    celebrate:"🐼🎉",neutral:data.companion
-  };
-  ["lesson-mascot","quiz-mascot","home-mascot","result-mascot"].forEach(id=>{
-    if($(id)) $(id).textContent=faces[mood]||data.companion;
-  });
-  if(message){
-    if($("lesson-mascot-message")) $("lesson-mascot-message").textContent=message;
-    if($("quiz-mascot-message")) $("quiz-mascot-message").textContent=message;
-  }
-}
-
-function renderThemes(){
-  const grid=$("themes-grid");
-  grid.innerHTML="";
-
-  themes.forEach((theme,index)=>{
-    const learned=theme.words.filter(w=>data.learned.includes(w[0])).length;
-    const complete=data.lessons.includes(theme.id);
-    const card=document.createElement("button");
-    card.className="theme-card reveal";
-    card.style.setProperty("--card-delay",`${index*65}ms`);
-    card.innerHTML=`
-      <div class="theme-card-top"><span class="theme-emoji">${theme.emoji}</span>
-      <span class="theme-status">${complete?"✓ TERMINÉ":`${learned}/5 MOTS`}</span></div>
-      <h3>${theme.title}</h3><p>${theme.description}</p>
-      <div class="theme-progress"><div style="width:${complete?100:learned/5*100}%"></div></div>
-      <div class="theme-card-bottom"><span>${complete?"Revoir le parcours":"Découvrir le thème"}</span><span>→</span></div>`;
-    card.addEventListener("click",()=>openTheme(theme.id));
-    grid.appendChild(card);
-  });
-  observeReveals();
-}
-
-function openTheme(id){
-  currentTheme=themes.find(t=>t.id===id);
-  if(!currentTheme) return;
-
-  const detail=$("theme-detail");
-  detail.innerHTML="";
-
-  const words=currentTheme.words.map(w=>`
-    <div class="preview-word">
-      <strong>${w[0]}</strong><span>${w[2]}</span>
-      <button class="preview-audio" data-word="${w[0]}" aria-label="Écouter ${w[0]}">🔊</button>
-    </div>`).join("");
-
-  const card=document.createElement("article");
-  card.className="theme-detail-card";
-  card.innerHTML=`
-    <div class="detail-hero">
-      <span class="detail-emoji">${currentTheme.emoji}</span>
-      <span class="pill">PARCOURS DÉBUTANT</span>
-      <h1>${currentTheme.title}</h1><p>${currentTheme.description}</p>
-      <div class="detail-meta"><span>📖 5 mots</span><span>⚡ Jusqu'à 20 XP</span><span>🎧 Audio chinois</span></div>
-    </div>
-    <div class="detail-section">
-      <div class="section-heading compact"><div><span class="eyebrow">CE QUE TU VAS APPRENDRE</span><h2>Les mots du parcours</h2></div></div>
-      <div class="theme-word-preview">${words}</div>
-      <div class="detail-actions">
-        <button class="primary-btn" id="start-theme">Commencer la leçon <span>→</span></button>
-        <button class="secondary-btn" id="start-theme-memory">Défi mémoire 🧠</button>
-      </div>
-    </div>`;
-
-  detail.appendChild(card);
-  $("start-theme").addEventListener("click",startLesson);
-  $("start-theme-memory").addEventListener("click",()=>startMemory(currentTheme));
-  detail.querySelectorAll(".preview-audio").forEach(b=>{
-    b.addEventListener("click",()=>speak(b.dataset.word));
-  });
-  showScreen("theme-screen");
-}
-
-function startLesson(){
-  if(!currentTheme) return;
-  wordIndex=0;
-  questionIndex=0;
-  correctAnswers=0;
-  earnedXP=0;
-  showWord();
-  mascotMood("happy","Répète après moi !");
-  showScreen("lesson-screen");
-}
-
-function showWord(){
-  const word=currentTheme.words[wordIndex];
-  $("lesson-theme-label").textContent=currentTheme.title.toUpperCase();
-  $("lesson-progress").style.width=((wordIndex+1)/currentTheme.words.length*100)+"%";
-  $("lesson-count").textContent=`Mot ${wordIndex+1} / ${currentTheme.words.length}`;
-  $("lesson-chinese").textContent=word[0];
-  $("lesson-pinyin").textContent=word[1];
-  $("lesson-translation").textContent=word[2];
-  $("lesson-explanation").textContent=word[3];
-  $("lesson-next").textContent=wordIndex===currentTheme.words.length-1?"Passer au quiz →":"Mot suivant →";
-  $("lesson-next").disabled=false;
-  speak(word[0]);
-}
-
-function nextWord(){
-  data.learned=[...new Set([...data.learned,currentTheme.words[wordIndex][0]])];
-  saveData();
-  wordIndex++;
-  if(wordIndex<currentTheme.words.length){
-    showWord();
-  }else{
-    startQuiz();
-  }
-}
-
-function startQuiz(){
-  questionIndex=0;
-  correctAnswers=0;
-  answered=false;
-  showQuestion();
-  showScreen("quiz-screen");
-}
-
-function shuffle(array){
-  return [...array].sort(()=>Math.random()-.5);
-}
-function showQuestion(){
-  const word=currentTheme.words[questionIndex];
-  const options=shuffle([
-    word[2],
-    ...shuffle(currentTheme.words.filter(w=>w!==word).map(w=>w[2])).slice(0,3)
-  ]);
-  $("quiz-progress").style.width=((questionIndex+1)/currentTheme.words.length*100)+"%";
-  $("quiz-count").textContent=`Question ${questionIndex+1} / ${currentTheme.words.length}`;
-  $("quiz-chinese").textContent=word[0];
-  $("quiz-pinyin").textContent=word[1];
-  $("quiz-options").innerHTML="";
-  $("quiz-feedback").textContent="";
-  $("quiz-next").classList.add("hidden");
-  answered=false;
-  options.forEach(option=>{
-    const button=document.createElement("button");
-    button.className="quiz-option";
-    button.textContent=option;
-    button.addEventListener("click",()=>answerQuestion(button,option,word[2]));
-    $("quiz-options").appendChild(button);
-  });
-}
-
-function answerQuestion(button,answer,correct){
-  if(answered) return;
-  answered=true;
-  const buttons=[...$("quiz-options").children];
-  buttons.forEach(b=>b.disabled=true);
-  if(answer===correct){
-    button.classList.add("correct");
-    $("quiz-feedback").textContent="Bonne réponse ! 🎉";
-    correctAnswers++;
-    earnedXP+=4;
-    mascotMood("celebrate","Excellent travail !");
-  }else{
-    button.classList.add("wrong");
-    buttons.find(b=>b.textContent===correct)?.classList.add("correct");
-    $("quiz-feedback").textContent="Pas tout à fait. La bonne réponse est : "+correct;
-    mascotMood("sad","Continue, tu vas y arriver !");
-  }
-  $("quiz-next").classList.remove("hidden");
-}
-
-function nextQuestion(){
-  questionIndex++;
-  if(questionIndex<currentTheme.words.length){
-    showQuestion();
-  }else{
-    finishLesson();
-  }
-}
-async function loadTeacherClasses(){
-  const target=$("teacher-classes");
-  target.textContent="Chargement...";
-
-  const {data:classes,error}=await db.from("classes")
-    .select("id,name,join_code,created_at")
-    .eq("teacher_id",currentUser.id)
-    .order("created_at",{ascending:false});
-
-  if(error){target.textContent="Impossible de charger les classes : "+error.message;return;}
-  if(!classes.length){target.textContent="Tu n'as pas encore créé de classe.";return;}
-
-  target.innerHTML="";
-
-  for(const classroom of classes){
-    const card=document.createElement("div");
-    card.className="teacher-class";
-
-    const title=document.createElement("h3");
-    title.textContent=classroom.name;
-
-    const code=document.createElement("p");
-    code.textContent="Code de classe : "+classroom.join_code;
-
-    const copy=document.createElement("button");
-    copy.textContent="Copier le code";
-    copy.addEventListener("click",()=>{
-      navigator.clipboard?.writeText(classroom.join_code);
-      showToast("Code copié !");
-    });
-
-    const roster=document.createElement("div");
-    roster.textContent="Chargement des élèves...";
-
-    card.append(title,code,copy,roster);
-    target.appendChild(card);
-
-    const {data:members,error:memberError}=await db.from("class_members")
-      .select("student_id")
-      .eq("class_id",classroom.id);
-
-    if(memberError){roster.textContent="Impossible de charger les élèves.";continue;}
-    if(!members.length){roster.textContent="Aucun élève pour le moment.";continue;}
-
-    roster.innerHTML="<h4>Élèves inscrits</h4>";
-
-    for(const member of members){
-      const {data:student}=await db.from("profiles")
-        .select("display_name")
-        .eq("id",member.student_id)
-        .single();
-
-      const {data:progress}=await db.from("student_progress")
-        .select("data")
-        .eq("student_id",member.student_id)
-        .maybeSingle();
-
-      const row=document.createElement("div");
-      row.className="teacher-student";
-      const studentName=document.createElement("span");
-      studentName.textContent=student?.display_name||"Élève";
-      const xp=document.createElement("strong");
-      xp.textContent=(progress?.data?.xp||0)+" XP";
-      row.append(studentName,xp);
-      roster.appendChild(row);
-    }
-  }
-}
-
-function showTeacherDashboard(){
-  ensureTeacherScreen();
-  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
-  document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
-  $("teacher-screen").classList.add("active");
-  window.scrollTo({top:0,behavior:"smooth"});
-  loadTeacherClasses();
-}
-
-/* -------------------- JEU ET APPRENTISSAGE -------------------- */
-
 function localDay(date=new Date()){
   return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
 }
