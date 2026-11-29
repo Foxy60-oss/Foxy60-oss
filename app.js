@@ -1858,6 +1858,19 @@ async function startApp(){
     }
   });
 
+  });
+
+  if(window.location.hash.includes("type=recovery")){
+    $("auth-tabs").classList.add("auth-hidden");
+    $("auth-form").classList.add("auth-hidden");
+    $("auth-forgot").classList.add("auth-hidden");
+    $("auth-class-toggle").classList.add("auth-hidden");
+    $("auth-class-wrap").classList.add("auth-hidden");
+    $("auth-recovery-form").classList.remove("auth-hidden");
+    $("auth-error").textContent="Choisis un nouveau mot de passe pour ton compte.";
+    $("auth-gate").classList.add("visible");
+  }
+
   if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     window.addEventListener("load",async()=>{
       try{
