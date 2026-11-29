@@ -29,6 +29,7 @@ const AVATARS = ["🐼","🦊","🐰","🐯","🐸","🐨","🐱","🐻"];
 const COMPANIONS = ["🐼","🐉","🦊","🐰","🐸","🐧"];
 const LEVELS = ["Curieux","Explorateur","Apprenti","Passionné","Maître du mandarin","Légende"];
 
+
 function loadData(){
   let saved = {};
 
@@ -40,18 +41,29 @@ function loadData(){
 
   const data = {
     ...defaultData,
-    ...saved
+    ...(saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {})
   };
 
+  // Vérification des tableaux
   if (!Array.isArray(data.lessons)) data.lessons = [];
+  if (!Array.isArray(data.learned)) data.learned = [];
   if (!Array.isArray(data.badges)) data.badges = [];
 
+  // Vérification des nombres
   if (typeof data.xp !== "number") data.xp = 0;
   if (typeof data.gems !== "number") data.gems = 0;
   if (typeof data.streak !== "number") data.streak = 0;
+  if (typeof data.dailyXP !== "number") data.dailyXP = 0;
+
+  // Vérification des informations du profil
+  if (typeof data.name !== "string") data.name = "Explorateur";
+  if (typeof data.avatar !== "string") data.avatar = "🐼";
+  if (typeof data.companion !== "string") data.companion = "🐼";
+  if (typeof data.lastDay !== "string") data.lastDay = "";
 
   return data;
 }
+
 let data = loadData();
 let currentTheme = null, wordIndex = 0, questionIndex = 0, correctAnswers = 0, answered = false, earnedXP = 0;
 let memoryPairs = [], memorySelected = [], memoryMatched = 0, memoryLocked = false;
