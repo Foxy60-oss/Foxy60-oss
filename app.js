@@ -297,6 +297,7 @@ function createAuthInterface(){
     loginTab.classList.toggle("active",!signup);
     signupTab.classList.toggle("active",signup);
     nameWrap.classList.toggle("auth-hidden",!signup);
+    $("auth-forgot").classList.toggle("auth-hidden",signup);
     $("auth-submit").textContent=signup?"Créer mon compte":"Se connecter";
     $("auth-password").autocomplete=signup?"new-password":"current-password";
     $("auth-error").textContent="";
