@@ -220,6 +220,9 @@ function createAuthInterface(){
     .auth-switch{width:100%;margin-top:13px;background:none;border:0;color:#9fcaff;
       cursor:pointer;font:700 14px Nunito}
     .auth-error{min-height:20px;color:#ff9e9e;font-size:13px;margin-top:12px}
+    .auth-link{display:block;width:100%;margin-top:12px;background:none;border:0;
+      color:#9fcaff;text-decoration:underline;cursor:pointer;font:700 13px Nunito}
+    .auth-success{color:#8ee6b0;font-size:13px;line-height:1.5;margin-top:12px}
     .auth-note{font-size:12px;line-height:1.5;color:#9db2cb;margin-top:18px}
     .auth-hidden{display:none!important}
     #teacher-screen{display:none}
@@ -247,7 +250,7 @@ function createAuthInterface(){
       <div class="auth-logo">🐼</div>
       <h2>Bienvenue sur MANDARIN GO</h2>
       <p class="auth-sub">Connecte-toi pour retrouver ta progression.</p>
-      <div class="auth-tabs">
+      <div class="auth-tabs" id="auth-tabs">
         <button id="auth-login-tab" class="active">Connexion</button>
         <button id="auth-signup-tab">Créer un compte</button>
       </div>
@@ -262,6 +265,13 @@ function createAuthInterface(){
         <input id="auth-password" type="password" required minlength="6"
           autocomplete="current-password" placeholder="6 caractères minimum">
         <button class="auth-submit" id="auth-submit" type="submit">Se connecter</button>
+      </form>
+      <button id="auth-forgot" class="auth-link" type="button">Mot de passe oublié ?</button>
+      <form id="auth-recovery-form" class="auth-hidden">
+        <label for="auth-new-password">Nouveau mot de passe</label>
+        <input id="auth-new-password" type="password" required minlength="6"
+          autocomplete="new-password" placeholder="6 caractères minimum">
+        <button class="auth-submit" type="submit">Enregistrer le nouveau mot de passe</button>
       </form>
       <button id="auth-class-toggle" class="auth-switch">J'ai un code de classe</button>
       <div id="auth-class-wrap" class="auth-hidden">
@@ -295,7 +305,65 @@ function createAuthInterface(){
   loginTab.addEventListener("click",()=>{mode="login";updateAuthMode();});
   signupTab.addEventListener("click",()=>{mode="signup";updateAuthMode();});
 
-    classToggle.addEventListener("click",()=>{
+  $("auth-forgot").addEventListener("click",async()=>{
+    const email=$("auth-email").value.trim();
+    const errorBox=$("auth-error");
+    errorBox.textContent="";
+    if(!email){
+      errorBox.textContent="Entre d'abord ton adresse e-mail.";
+      $("auth-email").focus();
+      return;
+    }
+    const button=$("auth-forgot");
+    button.disabled=true;
+    button.textContent="Envoi en cours...";
+    try{
+      const redirectTo=window.location.origin+window.location.pathname;
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+      if(error) throw error;
+      errorBox.className="auth-success";
+      errorBox.textContent="Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d'être envoyé. Vérifie aussi tes courriers indésirables.";
+    }catch(error){
+      errorBox.className="auth-error";
+      errorBox.textContent=translateAuthError(error.message);
+    }finally{
+      button.disabled=false;
+      button.textContent="Mot de passe oublié ?";
+    }
+  });
+
+  $("auth-recovery-form").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const password=$("auth-new-password").value;
+    const errorBox=$("auth-error");
+    const button=$("auth-recovery-form").querySelector("button");
+    errorBox.className="auth-error";
+    errorBox.textContent="";
+    button.disabled=true;
+    button.textContent="Enregistrement...";
+    try{
+      const {error}=await db.auth.updateUser({password});
+      if(error) throw error;
+      $("auth-recovery-form").classList.add("auth-hidden");
+      $("auth-form").classList.remove("auth-hidden");
+      $("auth-forgot").classList.remove("auth-hidden");
+      $("auth-tabs").classList.remove("auth-hidden");
+      $("auth-class-toggle").classList.remove("auth-hidden");
+      $("auth-class-wrap").classList.add("auth-hidden");
+      errorBox.className="auth-success";
+      errorBox.textContent="Ton mot de passe a été modifié. Tu peux maintenant te connecter.";
+      $("auth-password").value="";
+      $("auth-new-password").value="";
+      history.replaceState(null,"",window.location.pathname+window.location.search);
+    }catch(error){
+      errorBox.textContent=translateAuthError(error.message);
+    }finally{
+      button.disabled=false;
+      button.textContent="Enregistrer le nouveau mot de passe";
+    }
+  });
+
+  classToggle.addEventListener("click",()=>{
     showClass=!showClass;
     classWrap.classList.toggle("auth-hidden",!showClass);
   });
@@ -1766,6 +1834,18 @@ async function startApp(){
   }
 
   db.auth.onAuthStateChange((event,session)=>{
+    if(event==="PASSWORD_RECOVERY"){
+      $("auth-tabs").classList.add("auth-hidden");
+      $("auth-form").classList.add("auth-hidden");
+      $("auth-forgot").classList.add("auth-hidden");
+      $("auth-class-toggle").classList.add("auth-hidden");
+      $("auth-class-wrap").classList.add("auth-hidden");
+      $("auth-recovery-form").classList.remove("auth-hidden");
+      $("auth-error").className="auth-error";
+      $("auth-error").textContent="Choisis un nouveau mot de passe pour ton compte.";
+      $("auth-gate").classList.add("visible");
+      $("auth-new-password").focus();
+    }
     if(event==="SIGNED_OUT"){
       clearTimeout(syncTimer);
       currentUser=null;
