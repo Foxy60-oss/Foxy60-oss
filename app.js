@@ -301,7 +301,6 @@ function createAuthInterface(){
   });
 
   $("auth-form").addEventListener("submit",async e=>{
-  $("auth-form").addEventListener("submit",async e=>{
     e.preventDefault();
     const email=$("auth-email").value.trim();
     const password=$("auth-password").value;
@@ -641,25 +640,35 @@ function ensureTeacherScreen(){
   $("teacher-signout").addEventListener("click",signOut);
 }
 
- async function createClass(){   const name=$("new-class-name").value.trim();    if(!name){     showToast("Entre un nom de classe.");     return;   }    const code="MG"+Math.random().toString(36).slice(2,8).toUpperCase();    const {error}=await db.from("classes").insert({     name:name,     join_code:code,     teacher_id:currentUser.id   });    if(error){     showToast("Erreur : "+error.message);     return;   }    $("new-class-name").value="";   showToast("Classe créée ! Code : "+code);    if(currentRole==="creator"){     loadCreatorDashboard();   }else{     loadTeacherClasses();   } }
+async function createClass(){
   const name=$("new-class-name").value.trim();
-  if(!name){showToast("Entre un nom de classe.");return;}
+
+  if(!name){
+    showToast("Entre un nom de classe.");
+    return;
+  }
 
   const code="MG"+Math.random().toString(36).slice(2,8).toUpperCase();
 
   const {error}=await db.from("classes").insert({
-    classToggle.textContent=showClass?"Masquer le code de classe":"J'ai un code de classe";
-  });
-       name,
+    name:name,
     join_code:code,
     teacher_id:currentUser.id
   });
 
-  if(error){showToast("Erreur : "+error.message);return;}
+  if(error){
+    showToast("Erreur : "+error.message);
+    return;
+  }
+
   $("new-class-name").value="";
   showToast("Classe créée ! Code : "+code);
-  if(currentRole==="creator") loadCreatorDashboard();
-  else loadTeacherClasses();
+
+  if(currentRole==="creator"){
+    loadCreatorDashboard();
+  }else{
+    loadTeacherClasses();
+  }
 }
 
 async function loadTeacherClasses(){
