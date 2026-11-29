@@ -638,7 +638,7 @@ function ensureTeacherScreen(){
   $("teacher-signout").addEventListener("click",signOut);
 }
 
-async function createClass(){
+ async function createClass(){   const name=$("new-class-name").value.trim();    if(!name){     showToast("Entre un nom de classe.");     return;   }    const code="MG"+Math.random().toString(36).slice(2,8).toUpperCase();    const {error}=await db.from("classes").insert({     name:name,     join_code:code,     teacher_id:currentUser.id   });    if(error){     showToast("Erreur : "+error.message);     return;   }    $("new-class-name").value="";   showToast("Classe créée ! Code : "+code);    if(currentRole==="creator"){     loadCreatorDashboard();   }else{     loadTeacherClasses();   } }
   const name=$("new-class-name").value.trim();
   if(!name){showToast("Entre un nom de classe.");return;}
 
