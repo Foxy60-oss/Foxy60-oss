@@ -295,9 +295,12 @@ function createAuthInterface(){
   loginTab.addEventListener("click",()=>{mode="login";updateAuthMode();});
   signupTab.addEventListener("click",()=>{mode="signup";updateAuthMode();});
 
-  classToggle.addEventListener("click",()=>{
+    classToggle.addEventListener("click",()=>{
     showClass=!showClass;
     classWrap.classList.toggle("auth-hidden",!showClass);
+  });
+
+  $("auth-form").addEventListener("submit",async e=>{
   $("auth-form").addEventListener("submit",async e=>{
     e.preventDefault();
     const email=$("auth-email").value.trim();
