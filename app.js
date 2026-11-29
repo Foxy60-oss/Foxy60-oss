@@ -1,4 +1,3 @@
-
 /* =========================================================
    MANDARIN GO — Application + Supabase
    ========================================================= */
@@ -117,15 +116,20 @@ const $ = id => document.getElementById(id);
 /* -------------------- SAUVEGARDE -------------------- */
 
 function saveData(){
-  localStorage.setItem("mandarinGoData",JSON.stringify(data));
+  const localKey=currentUser
+    ? `mandarinGoData_${currentUser.id}`
+    : "mandarinGoData";
+  localStorage.setItem(localKey,JSON.stringify(data));
 
-  if (!currentUser) return;
+  if(!currentUser) return;
 
+  const userId=currentUser.id;
+  const progressSnapshot=JSON.parse(JSON.stringify(data));
   clearTimeout(syncTimer);
   syncTimer=setTimeout(async()=>{
     const {error}=await db.from("student_progress").upsert({
-      student_id:currentUser.id,
-      data:data,
+      student_id:userId,
+      data:progressSnapshot,
       updated_at:new Date().toISOString()
     },{onConflict:"student_id"});
 
@@ -134,56 +138,63 @@ function saveData(){
 }
 
 async function loadCloudProgress(){
+  const userId=currentUser.id;
   const {data:row,error}=await db
     .from("student_progress")
     .select("data")
-    .eq("student_id",currentUser.id)
+    .eq("student_id",userId)
     .maybeSingle();
 
   if(error) throw error;
+
+  const accountKey=`mandarinGoData_${userId}`;
 
   if(row && row.data && typeof row.data==="object"){
     data={
       ...defaultData,
       ...row.data
     };
-    if(!Array.isArray(data.lessons)) data.lessons=[];
-    if(!Array.isArray(data.learned)) data.learned=[];
-    if(!Array.isArray(data.badges)) data.badges=[];
-    localStorage.setItem("mandarinGoData",JSON.stringify(data));
-  } else {
-    // Première connexion : on conserve la progression déjà présente.
+  }else{
+    // Chaque compte possède son propre cache local.
+    let savedForAccount=null;
+    try{
+      savedForAccount=JSON.parse(localStorage.getItem(accountKey)||"null");
+    }catch(e){
+      console.warn("Cache local du compte illisible :",e);
+    }
+
+    // Ancienne progression : importée une seule fois sur cet appareil.
+    if(savedForAccount && typeof savedForAccount==="object"){
+      data={...defaultData,...savedForAccount};
+    }else if(localStorage.getItem("mandarinGoLegacyImported")!=="yes"){
+      data=loadData();
+      localStorage.setItem("mandarinGoLegacyImported","yes");
+    }else{
+      data={...defaultData};
+    }
+
     const {error:insertError}=await db.from("student_progress").insert({
-      student_id:currentUser.id,
+      student_id:userId,
       data:data
     });
     if(insertError) throw insertError;
   }
+
+  if(!Array.isArray(data.lessons)) data.lessons=[];
+  if(!Array.isArray(data.learned)) data.learned=[];
+  if(!Array.isArray(data.badges)) data.badges=[];
+  ["xp","gems","streak","dailyXP"].forEach(key=>{
+    if(typeof data[key]!=="number") data[key]=0;
+  });
+  if(typeof data.name!=="string") data.name="Explorateur";
+  if(typeof data.avatar!=="string") data.avatar="🐼";
+  if(typeof data.companion!=="string") data.companion="🐼";
+  if(typeof data.lastDay!=="string") data.lastDay="";
+
+  localStorage.setItem(accountKey,JSON.stringify(data));
 }
 
 /* -------------------- AUTHENTIFICATION -------------------- */
-
-function createAuthInterface(){
-  const style=document.createElement("style");
-  style.textContent=`
-    #auth-gate{position:fixed;inset:0;z-index:10000;background:#071326;
-      display:none;align-items:center;justify-content:center;padding:22px;
-      overflow:auto;font-family:Nunito,sans-serif;color:#eef5ff}
-    #auth-gate.visible{display:flex}
-    .auth-box{width:min(440px,100%);background:#102541;border:1px solid #294666;
-      border-radius:25px;padding:30px;box-shadow:0 25px 80px #0007}
-    .auth-logo{text-align:center;font-size:48px;margin-bottom:8px}
-    .auth-box h2{text-align:center;margin:5px 0 8px;font-size:27px}
-    .auth-sub{text-align:center;color:#a8bdd5;margin:0 0 22px}
-    .auth-tabs{display:flex;gap:8px;margin-bottom:20px}
-    .auth-tabs button{flex:1;padding:11px;border:1px solid #355477;border-radius:12px;
-      color:#dceaff;background:#183454;font-weight:800;cursor:pointer}
-    .auth-tabs button.active{background:#398bfa;border-color:#398bfa;color:white}
-    .auth-box label{display:block;font-weight:800;margin:13px 0 6px}
-    .auth-box input{width:100%;padding:13px 14px;border:1px solid #365577;
-      border-radius:12px;background:#091b30;color:white;font:inherit;box-sizing:border-box}
-    .auth-submit{width:100%;border:0;border-radius:13px;padding:14px;margin-top:20px;
-      background:#398bfa;color:white;font:900 16px Nunito;cursor:pointer}
     .auth-switch{width:100%;margin-top:13px;background:none;border:0;color:#9fcaff;
       cursor:pointer;font:700 14px Nunito}
     .auth-error{min-height:20px;color:#ff9e9e;font-size:13px;margin-top:12px}
@@ -198,8 +209,12 @@ function createAuthInterface(){
     .teacher-panel button{padding:11px 15px;border:0;border-radius:10px;
       background:#398bfa;color:white;font-weight:800;cursor:pointer;margin:5px}
     .teacher-class{padding:14px;margin:10px 0;border:1px solid #365577;border-radius:12px}
-    .teacher-student{display:flex;justify-content:space-between;gap:12px;
+    .teacher-student{display:flex;justify-content:space-between;align-items:center;gap:12px;
       padding:10px;border-bottom:1px solid #294666}
+    .creator-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+    .creator-stats .teacher-panel{margin:0;text-align:center}
+    .creator-stats strong{font-size:26px;color:#8fc2ff}
+    #creator-users select:disabled{opacity:.65}
   `;
   document.head.appendChild(style);
 
@@ -338,11 +353,16 @@ async function enterApplication(user){
   $("intro").classList.add("hide");
   $("application").classList.remove("hidden");
 
-  if(currentRole==="teacher"){
+  removeTeacherNavigation();
+  removeCreatorNavigation();
+
+  if(currentRole==="creator"){
+    addCreatorNavigation();
+    showCreatorDashboard();
+  }else if(currentRole==="teacher"){
     addTeacherNavigation();
     showTeacherDashboard();
   }else{
-    removeTeacherNavigation();
     showHome();
   }
 }
@@ -355,14 +375,203 @@ async function joinClass(code){
 }
 
 async function signOut(){
+  clearTimeout(syncTimer);
   const {error}=await db.auth.signOut();
   if(error){showToast(error.message);return;}
   currentUser=null;
   currentRole="student";
   currentClass=null;
+  removeTeacherNavigation();
+  removeCreatorNavigation();
   $("application").classList.add("hidden");
   $("intro").classList.remove("hide");
   $("auth-gate").classList.add("visible");
+}
+
+/* -------------------- ESPACE CRÉATEUR -------------------- */
+
+function addCreatorNavigation(){
+  if($("creator-nav-button")) return;
+  const nav=document.createElement("button");
+  nav.id="creator-nav-button";
+  nav.className="profile-chip";
+  nav.textContent="👑 Créateur";
+  nav.style.marginLeft="8px";
+  nav.addEventListener("click",showCreatorDashboard);
+  const topRight=document.querySelector(".topbar-right");
+  if(topRight) topRight.appendChild(nav);
+}
+
+function removeCreatorNavigation(){
+  $("creator-nav-button")?.remove();
+}
+
+function ensureCreatorScreen(){
+  if($("creator-screen")) return;
+  const section=document.createElement("section");
+  section.id="creator-screen";
+  section.className="screen";
+  section.innerHTML=`
+    <div class="page-heading">
+      <span class="eyebrow">ADMINISTRATION GÉNÉRALE</span>
+      <h1>Centre de contrôle 👑</h1>
+            <p class="subtitle">Gère les comptes, les classes et le suivi global de MANDARIN GO.</p>
+    </div>
+    <div class="creator-stats" id="creator-stats">
+      <div class="teacher-panel"><strong id="creator-students-count">—</strong><p>Comptes</p></div>
+      <div class="teacher-panel"><strong id="creator-teachers-count">—</strong><p>Professeurs</p></div>
+      <div class="teacher-panel"><strong id="creator-classes-count">—</strong><p>Classes</p></div>
+      <div class="teacher-panel"><strong id="creator-xp-total">—</strong><p>XP cumulés</p></div>
+    </div>
+    <div class="teacher-panel">
+      <h3>Créer une classe</h3>
+      <input id="new-class-name" maxlength="50" placeholder="Nom de la classe">
+      <button id="create-class-button">Créer la classe</button>
+    </div>
+    <div class="teacher-panel">
+      <h3>Toutes les classes</h3>
+      <div id="creator-classes">Chargement...</div>
+    </div>
+    <div class="teacher-panel">
+      <h3>Gestion des comptes</h3>
+      <p class="auth-note">Tu peux attribuer le rôle Professeur ou Élève. Le rôle Créateur ne peut être attribué que depuis Supabase.</p>
+      <div id="creator-users">Chargement...</div>
+    </div>
+    <button id="creator-signout" class="secondary-btn">Se déconnecter</button>`;
+  document.querySelector("main").appendChild(section);
+  $("create-class-button").addEventListener("click",createClass);
+  $("creator-signout").addEventListener("click",signOut);
+}
+
+async function changeUserRole(userId, role){
+  if(currentRole!=="creator") return;
+  if(!["student","teacher"].includes(role)) return;
+  const {error}=await db.rpc("set_user_role",{
+    target_user:userId,
+    new_role:role
+  });
+  if(error){
+    showToast("Impossible de modifier ce rôle : "+error.message);
+    return;
+  }
+  showToast(role==="teacher"?"Rôle Professeur attribué 🎓":"Rôle Élève attribué.");
+  loadCreatorDashboard();
+}
+
+async function loadCreatorDashboard(){
+  const classesTarget=$("creator-classes");
+  const usersTarget=$("creator-users");
+  if(!classesTarget || !usersTarget) return;
+  classesTarget.textContent="Chargement...";
+  usersTarget.textContent="Chargement...";
+
+  const [classesResult,profilesResult,progressResult]=await Promise.all([
+    db.from("classes").select("id,name,join_code,teacher_id,created_at").order("created_at",{ascending:false}),
+    db.from("profiles").select("id,display_name,role").order("display_name"),
+    db.from("student_progress").select("student_id,data")
+  ]);
+
+  const failure=classesResult.error||profilesResult.error||progressResult.error;
+  if(failure){
+    classesTarget.textContent="Erreur de chargement : "+failure.message;
+    usersTarget.textContent="Vérifie les autorisations SQL du rôle Créateur.";
+    return;
+  }
+
+  const classes=classesResult.data||[];
+  const profiles=profilesResult.data||[];
+  const progresses=progressResult.data||[];
+  const progressByUser=new Map(progresses.map(p=>[p.student_id,p.data||{}]));
+  const totalXP=progresses.reduce((sum,p)=>sum+Number(p.data?.xp||0),0);
+  const teachers=profiles.filter(p=>p.role==="teacher");
+
+  $("creator-students-count").textContent=profiles.length;
+  $("creator-teachers-count").textContent=teachers.length;
+  $("creator-classes-count").textContent=classes.length;
+  $("creator-xp-total").textContent=totalXP.toLocaleString("fr-FR");
+
+  classesTarget.innerHTML="";
+  if(!classes.length){
+    classesTarget.textContent="Aucune classe créée pour le moment.";
+  }else{
+    for(const classroom of classes){
+      const owner=profiles.find(p=>p.id===classroom.teacher_id);
+      const card=document.createElement("div");
+      card.className="teacher-class";
+      const title=document.createElement("h3");
+      title.textContent=classroom.name;
+      const details=document.createElement("p");
+      details.textContent=`Code : ${classroom.join_code} · Responsable : ${owner?.display_name||"Compte inconnu"}`;
+      const copy=document.createElement("button");
+      copy.textContent="Copier le code";
+      copy.addEventListener("click",async()=>{
+        try{
+          await navigator.clipboard.writeText(classroom.join_code);
+          showToast("Code copié !");
+        }catch(e){showToast("Copie impossible sur ce navigateur.");}
+      });
+      card.append(title,details,copy);
+      classesTarget.appendChild(card);
+    }
+  }
+
+  usersTarget.innerHTML="";
+  if(!profiles.length){
+    usersTarget.textContent="Aucun compte trouvé.";
+    return;
+  }
+
+  profiles.forEach(profile=>{
+    const row=document.createElement("div");
+    row.className="teacher-student";
+    const identity=document.createElement("div");
+    identity.style.minWidth="0";
+    const name=document.createElement("strong");
+    name.textContent=profile.display_name||"Utilisateur";
+    const meta=document.createElement("small");
+    meta.style.display="block";
+    meta.style.color="#9db2cb";
+    meta.textContent=`${profile.role==="creator"?"Créateur":profile.role==="teacher"?"Professeur":"Élève"} · ${progressByUser.get(profile.id)?.xp||0} XP`;
+    identity.append(name,meta);
+
+    const actions=document.createElement("div");
+    actions.style.display="flex";
+    actions.style.alignItems="center";
+    actions.style.gap="6px";
+    const select=document.createElement("select");
+    select.style.maxWidth="145px";
+    select.style.padding="8px";
+    select.style.borderRadius="9px";
+    select.style.background="#091b30";
+    select.style.color="white";
+    select.style.border="1px solid #365577";
+    [["student","Élève"],["teacher","Professeur"]].forEach(([value,label])=>{
+      const option=document.createElement("option");
+      option.value=value;
+      option.textContent=label;
+      select.appendChild(option);
+    });
+    if(profile.role==="creator"){
+      select.disabled=true;
+      select.title="Le rôle Créateur est protégé.";
+    }else{
+      select.value=profile.role;
+      select.addEventListener("change",()=>changeUserRole(profile.id,select.value));
+    }
+    actions.appendChild(select);
+    row.append(identity,actions);
+    usersTarget.appendChild(row);
+  });
+}
+
+function showCreatorDashboard(){
+  if(currentRole!=="creator") return;
+  ensureCreatorScreen();
+  document.querySelectorAll(".screen").forEach(screen=>screen.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(button=>button.classList.remove("active"));
+  $("creator-screen").classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+  loadCreatorDashboard();
 }
 
 /* -------------------- ESPACE PROFESSEUR -------------------- */
@@ -425,9 +634,57 @@ async function createClass(){
   if(error){showToast("Erreur : "+error.message);return;}
   $("new-class-name").value="";
   showToast("Classe créée ! Code : "+code);
-  loadTeacherClasses();
+  if(currentRole==="creator") loadCreatorDashboard();
+  else loadTeacherClasses();
 }
 
+async function loadTeacherClasses(){
+  const target=$("teacher-classes");
+  if(!target) return;
+  target.textContent="Chargement...";
+
+  const {data:classes,error}=await db.from("classes")
+    .select("id,name,join_code,created_at")
+    .eq("teacher_id",currentUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){target.textContent="Erreur : "+error.message;return;}
+  target.innerHTML="";
+
+  if(!classes.length){
+    target.textContent="Tu n'as pas encore créé de classe.";
+    return;
+  }
+
+  classes.forEach(classroom=>{
+    const card=document.createElement("div");
+    card.className="teacher-class";
+    const title=document.createElement("h3");
+    title.textContent=classroom.name;
+    const code=document.createElement("p");
+    code.textContent="Code de classe : "+classroom.join_code;
+    const copy=document.createElement("button");
+    copy.textContent="Copier le code";
+    copy.addEventListener("click",async()=>{
+      try{
+        await navigator.clipboard.writeText(classroom.join_code);
+        showToast("Code copié !");
+      }catch(e){showToast("Copie impossible sur ce navigateur.");}
+    });
+    card.append(title,code,copy);
+    target.appendChild(card);
+  });
+}
+
+function showTeacherDashboard(){
+  if(currentRole!=="teacher") return;
+  ensureTeacherScreen();
+  document.querySelectorAll(".screen").forEach(screen=>screen.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(button=>button.classList.remove("active"));
+  $("teacher-screen").classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+  loadTeacherClasses();
+}
 async function loadTeacherClasses(){
   const target=$("teacher-classes");
   target.textContent="Chargement...";
@@ -685,6 +942,348 @@ function startLesson(){
 function showWord(){
   const word=currentTheme.words[wordIndex];
   $("lesson-theme-label").textContent=currentTheme.title.toUpperCase();
+  $("lesson-progress").style.width=((wordIndex+1)/currentTheme.words.length*100)+"%";
+  $("lesson-count").textContent=`Mot ${wordIndex+1} / ${currentTheme.words.length}`;
+  $("lesson-chinese").textContent=word[0];
+  $("lesson-pinyin").textContent=word[1];
+  $("lesson-translation").textContent=word[2];
+  $("lesson-explanation").textContent=word[3];
+  $("lesson-next").textContent=wordIndex===currentTheme.words.length-1?"Passer au quiz →":"Mot suivant →";
+  $("lesson-next").disabled=false;
+  speak(word[0]);
+}
+
+function nextWord(){
+  data.learned=[...new Set([...data.learned,currentTheme.words[wordIndex][0]])];
+  saveData();
+  wordIndex++;
+  if(wordIndex<currentTheme.words.length){
+    showWord();
+  }else{
+    startQuiz();
+  }
+}
+
+function startQuiz(){
+  questionIndex=0;
+  correctAnswers=0;
+  answered=false;
+  showQuestion();
+  showScreen("quiz-screen");
+}
+
+function shuffle(array){
+  return [...array].sort(()=>Math.random()-.5);
+}
+
+function showQuestion(){
+  const word=currentTheme.words[questionIndex];
+  const options=shuffle([
+    word[2],
+    ...shuffle(currentTheme.words.filter(w=>w!==word).map(w=>w[2])).slice(0,3)
+  ]);
+  $("quiz-progress").style.width=((questionIndex+1)/currentTheme.words.length*100)+"%";
+  $("quiz-count").textContent=`Question ${questionIndex+1} / ${currentTheme.words.length}`;
+  $("quiz-chinese").textContent=word[0];
+  $("quiz-pinyin").textContent=word[1];
+  $("quiz-options").innerHTML="";
+  $("quiz-feedback").textContent="";
+  $("quiz-next").classList.add("hidden");
+  answered=false;
+  options.forEach(option=>{
+    const button=document.createElement("button");
+    button.className="quiz-option";
+    button.textContent=option;
+    button.addEventListener("click",()=>answerQuestion(button,option,word[2]));
+    $("quiz-options").appendChild(button);
+  });
+}
+
+function answerQuestion(button,answer,correct){
+  if(answered) return;
+  answered=true;
+  const buttons=[...$("quiz-options").children];
+  buttons.forEach(b=>b.disabled=true);
+  if(answer===correct){
+    button.classList.add("correct");
+    $("quiz-feedback").textContent="Bonne réponse ! 🎉";
+    correctAnswers++;
+    earnedXP+=4;
+    mascotMood("celebrate","Excellent travail !");
+  }else{
+    button.classList.add("wrong");
+    buttons.find(b=>b.textContent===correct)?.classList.add("correct");
+    $("quiz-feedback").textContent="Pas tout à fait. La bonne réponse est : "+correct;
+    mascotMood("sad","Continue, tu vas y arriver !");
+  }
+  $("quiz-next").classList.remove("hidden");
+}
+
+function nextQuestion(){
+  questionIndex++;
+  if(questionIndex<currentTheme.words.length){
+    showQuestion();
+  }else{
+    finishLesson();
+  }
+}
+async function loadTeacherClasses(){
+  const target=$("teacher-classes");
+  target.textContent="Chargement...";
+
+  const {data:classes,error}=await db.from("classes")
+    .select("id,name,join_code,created_at")
+    .eq("teacher_id",currentUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){target.textContent="Impossible de charger les classes : "+error.message;return;}
+  if(!classes.length){target.textContent="Tu n'as pas encore créé de classe.";return;}
+
+  target.innerHTML="";
+
+  for(const classroom of classes){
+    const card=document.createElement("div");
+    card.className="teacher-class";
+
+    const title=document.createElement("h3");
+    title.textContent=classroom.name;
+
+    const code=document.createElement("p");
+    code.textContent="Code de classe : "+classroom.join_code;
+
+    const copy=document.createElement("button");
+    copy.textContent="Copier le code";
+    copy.addEventListener("click",()=>{
+      navigator.clipboard?.writeText(classroom.join_code);
+      showToast("Code copié !");
+    });
+
+    const roster=document.createElement("div");
+    roster.textContent="Chargement des élèves...";
+
+    card.append(title,code,copy,roster);
+    target.appendChild(card);
+
+    const {data:members,error:memberError}=await db.from("class_members")
+      .select("student_id")
+      .eq("class_id",classroom.id);
+
+    if(memberError){roster.textContent="Impossible de charger les élèves.";continue;}
+    if(!members.length){roster.textContent="Aucun élève pour le moment.";continue;}
+
+    roster.innerHTML="<h4>Élèves inscrits</h4>";
+
+    for(const member of members){
+      const {data:student}=await db.from("profiles")
+        .select("display_name")
+        .eq("id",member.student_id)
+        .single();
+
+      const {data:progress}=await db.from("student_progress")
+        .select("data")
+        .eq("student_id",member.student_id)
+        .maybeSingle();
+
+      const row=document.createElement("div");
+      row.className="teacher-student";
+      const studentName=document.createElement("span");
+      studentName.textContent=student?.display_name||"Élève";
+      const xp=document.createElement("strong");
+      xp.textContent=(progress?.data?.xp||0)+" XP";
+      row.append(studentName,xp);
+      roster.appendChild(row);
+    }
+  }
+}
+
+function showTeacherDashboard(){
+  ensureTeacherScreen();
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
+  $("teacher-screen").classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+  loadTeacherClasses();
+}
+
+/* -------------------- JEU ET APPRENTISSAGE -------------------- */
+
+function localDay(date=new Date()){
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+}
+
+function checkDay(){
+  const today=localDay();
+  if(data.lastDay!==today){
+    const yesterday=new Date();
+    yesterday.setDate(yesterday.getDate()-1);
+    data.streak=data.lastDay===localDay(yesterday)?data.streak+1:1;
+    data.dailyXP=0;
+    data.lastDay=today;
+    saveData();
+  }
+}
+
+function levelInfo(){
+  const level=Math.floor(data.xp/100);
+  return {
+    number:level+1,
+    name:LEVELS[Math.min(level,LEVELS.length-1)],
+    progress:data.xp%100
+  };
+}
+
+function updateUI(){
+  ["xp","gems","streak"].forEach(id=>{
+    if($(id)) $(id).textContent=data[id];
+  });
+
+  if($("daily-fill")) $("daily-fill").style.width=Math.min(100,data.dailyXP/20*100)+"%";
+  if($("daily-count")) $("daily-count").textContent=Math.min(20,data.dailyXP)+"/20 XP";
+  if($("daily-message")) $("daily-message").textContent=data.dailyXP>=20?"Objectif atteint ! 🎉":"Encore un petit effort !";
+  if($("home-streak")) $("home-streak").textContent=data.streak;
+  if($("profile-xp")) $("profile-xp").textContent=data.xp;
+  if($("profile-streak")) $("profile-streak").textContent=data.streak;
+  if($("profile-lessons")) $("profile-lessons").textContent=data.lessons.length;
+  if($("top-avatar")) $("top-avatar").textContent=data.avatar;
+  if($("top-name")) $("top-name").textContent=data.name;
+  if($("welcome-name")) $("welcome-name").textContent=data.name;
+  if($("home-mascot")) $("home-mascot").textContent=data.companion;
+  if($("profile-avatar-large")) $("profile-avatar-large").textContent=data.avatar;
+
+  const level=levelInfo();
+  if($("level-name")) $("level-name").textContent=`Niveau ${level.number} · ${level.name}`;
+  if($("level-progress-label")) $("level-progress-label").textContent=`${level.progress} / 100 XP`;
+  if($("level-progress")) $("level-progress").style.width=level.progress+"%";
+  if($("profile-level")) $("profile-level").textContent=`Niveau ${level.number} · ${level.name}`;
+  if($("profile-level-xp")) $("profile-level-xp").textContent=`${level.progress} / 100 XP`;
+}
+
+function addXP(amount){
+  checkDay();
+  const oldLevel=levelInfo().number;
+  data.xp+=amount;
+  data.dailyXP+=amount;
+  saveData();
+  updateUI();
+  if(levelInfo().number>oldLevel){
+    showToast("Nouveau niveau débloqué ! ✨");
+    celebrate();
+  }
+}
+
+function showToast(message){
+  const toast=$("toast");
+  if(!toast) return;
+  toast.textContent=message;
+  toast.classList.add("show");
+  clearTimeout(showToast.timer);
+  showToast.timer=setTimeout(()=>toast.classList.remove("show"),2600);
+}
+
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
+  window.scrollTo({top:0,behavior:"smooth"});
+  observeReveals();
+}
+
+function showHome(){
+  renderThemes();
+  renderBadges();
+  updateUI();
+  showScreen("home-screen");
+}
+
+function mascotMood(mood,message){
+  const faces={
+    happy:"🐼✨",sad:"🐼💭",thinking:"🐼🤔",
+    celebrate:"🐼🎉",neutral:data.companion
+  };
+  ["lesson-mascot","quiz-mascot","home-mascot","result-mascot"].forEach(id=>{
+    if($(id)) $(id).textContent=faces[mood]||data.companion;
+  });
+  if(message){
+    if($("lesson-mascot-message")) $("lesson-mascot-message").textContent=message;
+    if($("quiz-mascot-message")) $("quiz-mascot-message").textContent=message;
+  }
+}
+
+function renderThemes(){
+  const grid=$("themes-grid");
+  grid.innerHTML="";
+
+  themes.forEach((theme,index)=>{
+    const learned=theme.words.filter(w=>data.learned.includes(w[0])).length;
+    const complete=data.lessons.includes(theme.id);
+    const card=document.createElement("button");
+    card.className="theme-card reveal";
+    card.style.setProperty("--card-delay",`${index*65}ms`);
+    card.innerHTML=`
+      <div class="theme-card-top"><span class="theme-emoji">${theme.emoji}</span>
+      <span class="theme-status">${complete?"✓ TERMINÉ":`${learned}/5 MOTS`}</span></div>
+      <h3>${theme.title}</h3><p>${theme.description}</p>
+      <div class="theme-progress"><div style="width:${complete?100:learned/5*100}%"></div></div>
+      <div class="theme-card-bottom"><span>${complete?"Revoir le parcours":"Découvrir le thème"}</span><span>→</span></div>`;
+    card.addEventListener("click",()=>openTheme(theme.id));
+    grid.appendChild(card);
+  });
+  observeReveals();
+}
+
+function openTheme(id){
+  currentTheme=themes.find(t=>t.id===id);
+  if(!currentTheme) return;
+
+  const detail=$("theme-detail");
+  detail.innerHTML="";
+
+  const words=currentTheme.words.map(w=>`
+    <div class="preview-word">
+      <strong>${w[0]}</strong><span>${w[2]}</span>
+      <button class="preview-audio" data-word="${w[0]}" aria-label="Écouter ${w[0]}">🔊</button>
+    </div>`).join("");
+
+  const card=document.createElement("article");
+  card.className="theme-detail-card";
+  card.innerHTML=`
+    <div class="detail-hero">
+      <span class="detail-emoji">${currentTheme.emoji}</span>
+      <span class="pill">PARCOURS DÉBUTANT</span>
+      <h1>${currentTheme.title}</h1><p>${currentTheme.description}</p>
+      <div class="detail-meta"><span>📖 5 mots</span><span>⚡ Jusqu'à 20 XP</span><span>🎧 Audio chinois</span></div>
+    </div>
+    <div class="detail-section">
+      <div class="section-heading compact"><div><span class="eyebrow">CE QUE TU VAS APPRENDRE</span><h2>Les mots du parcours</h2></div></div>
+      <div class="theme-word-preview">${words}</div>
+      <div class="detail-actions">
+        <button class="primary-btn" id="start-theme">Commencer la leçon <span>→</span></button>
+        <button class="secondary-btn" id="start-theme-memory">Défi mémoire 🧠</button>
+      </div>
+    </div>`;
+
+  detail.appendChild(card);
+  $("start-theme").addEventListener("click",startLesson);
+  $("start-theme-memory").addEventListener("click",()=>startMemory(currentTheme));
+     detail.querySelectorAll(".preview-audio").forEach(b=>{
+    b.addEventListener("click",()=>speak(b.dataset.word));
+  });
+  showScreen("theme-screen");
+}
+
+function startLesson(){
+  if(!currentTheme) return;
+  wordIndex=0;
+  questionIndex=0;
+  correctAnswers=0;
+  earnedXP=0;
+  showWord();
+  mascotMood("happy","Répète après moi !");
+  showScreen("lesson-screen");
+}
+
+function showWord(){
+  const word=currentTheme.words[wordIndex];
+  $("lesson-theme-label").textContent=currentTheme.title.toUpperCase();
   $("chinese-word").textContent=word[0];
   $("word-translation").textContent=word[2];
   $("word-pinyin").textContent=word[1];
@@ -884,8 +1483,7 @@ function renderVocabularyOnly(){
 
   $("vocab-count").textContent=`${all.length} mot${all.length>1?"s":""} appris`;
   list.innerHTML="";
-
-  if(!filtered.length){
+     if(!filtered.length){
     list.innerHTML=`<div class="empty-state"><span>📖</span><strong>Aucun mot trouvé</strong><p>Essaie une autre recherche.</p></div>`;
     return;
   }
@@ -1138,7 +1736,12 @@ async function startApp(){
 
   db.auth.onAuthStateChange((event,session)=>{
     if(event==="SIGNED_OUT"){
+      clearTimeout(syncTimer);
       currentUser=null;
+      currentRole="student";
+      currentClass=null;
+      removeTeacherNavigation();
+      removeCreatorNavigation();
       $("application").classList.add("hidden");
       $("auth-gate").classList.add("visible");
     }
@@ -1160,3 +1763,24 @@ async function startApp(){
 }
 
 startApp();
+function createAuthInterface(){
+  const style=document.createElement("style");
+  style.textContent=`
+    #auth-gate{position:fixed;inset:0;z-index:10000;background:#071326;
+      display:none;align-items:center;justify-content:center;padding:22px;
+      overflow:auto;font-family:Nunito,sans-serif;color:#eef5ff}
+    #auth-gate.visible{display:flex}
+    .auth-box{width:min(440px,100%);background:#102541;border:1px solid #294666;
+      border-radius:25px;padding:30px;box-shadow:0 25px 80px #0007}
+    .auth-logo{text-align:center;font-size:48px;margin-bottom:8px}
+    .auth-box h2{text-align:center;margin:5px 0 8px;font-size:27px}
+    .auth-sub{text-align:center;color:#a8bdd5;margin:0 0 22px}
+    .auth-tabs{display:flex;gap:8px;margin-bottom:20px}
+    .auth-tabs button{flex:1;padding:11px;border:1px solid #355477;border-radius:12px;
+      color:#dceaff;background:#183454;font-weight:800;cursor:pointer}
+    .auth-tabs button.active{background:#398bfa;border-color:#398bfa;color:white}
+    .auth-box label{display:block;font-weight:800;margin:13px 0 6px}
+    .auth-box input{width:100%;padding:13px 14px;border:1px solid #365577;
+      border-radius:12px;background:#091b30;color:white;font:inherit;box-sizing:border-box}
+    .auth-submit{width:100%;border:0;border-radius:13px;padding:14px;margin-top:20px;
+      background:#398bfa;color:white;font:900 16px Nunito;cursor:pointer}
