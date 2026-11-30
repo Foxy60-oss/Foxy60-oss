@@ -317,6 +317,18 @@ function createAuthInterface(){
     }
     const button=$("auth-forgot");
     button.disabled=true;
+    let remaining=60;
+    button.textContent="Patiente 60 s...";
+    const cooldown=setInterval(()=>{
+      remaining--;
+      if(remaining>0){
+        button.textContent="Réessayer dans "+remaining+" s";
+      }else{
+        clearInterval(cooldown);
+        button.disabled=false;
+        button.textContent="Mot de passe oublié ?";
+      }
+    },1000);
     button.textContent="Envoi en cours...";
     try{
       const redirectTo=window.location.origin+window.location.pathname;
@@ -327,9 +339,6 @@ function createAuthInterface(){
     }catch(error){
       errorBox.className="auth-error";
       errorBox.textContent=translateAuthError(error.message);
-    }finally{
-      button.disabled=false;
-      button.textContent="Mot de passe oublié ?";
     }
   });
 
@@ -417,6 +426,7 @@ function createAuthInterface(){
 
 function translateAuthError(message){
   const m=(message||"").toLowerCase();
+  if(m.includes("rate limit")||m.includes("too many requests")||m.includes("429")) return "Trop de demandes d'e-mails ont été envoyées. Attends avant de réessayer. Pour recevoir les e-mails de tous les utilisateurs, MANDARIN GO doit aussi utiliser un service SMTP personnalisé.";
   if(m.includes("invalid login")) return "Adresse e-mail ou mot de passe incorrect.";
   if(m.includes("already registered")) return "Cette adresse e-mail possède déjà un compte.";
   if(m.includes("password")) return "Le mot de passe doit contenir au moins 6 caractères.";
