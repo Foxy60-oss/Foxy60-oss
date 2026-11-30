@@ -1446,18 +1446,22 @@ async function startApp(){
     }
   }
 
+  const showPasswordRecovery=()=>{
+    $("auth-tabs").classList.add("auth-hidden");
+    $("auth-form").classList.add("auth-hidden");
+    $("auth-forgot").classList.add("auth-hidden");
+    $("auth-class-toggle").classList.add("auth-hidden");
+    $("auth-class-wrap").classList.add("auth-hidden");
+    $("auth-recovery-form").classList.remove("auth-hidden");
+    $("auth-error").className="auth-error";
+    $("auth-error").textContent="Choisis un nouveau mot de passe pour ton compte.";
+    $("auth-gate").classList.add("visible");
+    $("auth-new-password").focus();
+  };
+
   db.auth.onAuthStateChange((event,session)=>{
     if(event==="PASSWORD_RECOVERY"){
-      $("auth-tabs").classList.add("auth-hidden");
-      $("auth-form").classList.add("auth-hidden");
-      $("auth-forgot").classList.add("auth-hidden");
-      $("auth-class-toggle").classList.add("auth-hidden");
-      $("auth-class-wrap").classList.add("auth-hidden");
-      $("auth-recovery-form").classList.remove("auth-hidden");
-      $("auth-error").className="auth-error";
-      $("auth-error").textContent="Choisis un nouveau mot de passe pour ton compte.";
-      $("auth-gate").classList.add("visible");
-      $("auth-new-password").focus();
+      showPasswordRecovery();
     }
     if(event==="SIGNED_OUT"){
       clearTimeout(syncTimer);
@@ -1471,15 +1475,23 @@ async function startApp(){
     }
   });
 
+  // Supabase peut rediriger avec un fragment d'URL : attendre la session
+  // avant d'afficher le formulaire, sinon updateUser n'a aucun jeton valide.
   if(window.location.hash.includes("type=recovery")){
-    $("auth-tabs").classList.add("auth-hidden");
-    $("auth-form").classList.add("auth-hidden");
-    $("auth-forgot").classList.add("auth-hidden");
-    $("auth-class-toggle").classList.add("auth-hidden");
-    $("auth-class-wrap").classList.add("auth-hidden");
-    $("auth-recovery-form").classList.remove("auth-hidden");
-    $("auth-error").textContent="Choisis un nouveau mot de passe pour ton compte.";
-    $("auth-gate").classList.add("visible");
+    const params=new URLSearchParams(window.location.hash.slice(1));
+    const recoveryError=params.get("error_description")||params.get("error");
+    if(recoveryError){
+      $("auth-gate").classList.add("visible");
+      $("auth-error").textContent="Le lien de réinitialisation est invalide ou expiré. Demande un nouvel e-mail.";
+    }else{
+      const {data:recoveryData,error:recoverySessionError}=await db.auth.getSession();
+      if(recoverySessionError||!recoveryData?.session){
+        $("auth-gate").classList.add("visible");
+        $("auth-error").textContent="La session de réinitialisation n'a pas pu être ouverte. Demande un nouveau lien et ouvre-le dans le même navigateur.";
+      }else{
+        showPasswordRecovery();
+      }
+    }
   }
 
   if("serviceWorker" in navigator && location.protocol.startsWith("http")){
