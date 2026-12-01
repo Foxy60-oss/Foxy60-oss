@@ -58,7 +58,7 @@ const themes = [
 
 const defaultData = {
   xp:0,gems:0,streak:0,lessons:[],learned:[],
-  dailyXP:0,lastDay:"",name:"Explorateur",
+  dailyXP:0,lastDay:"",dailyRewardDay:"",name:"Explorateur",
   avatar:"🐼",companion:"🐼",badges:[]
 };
 
@@ -98,6 +98,7 @@ function loadData(){
   if (typeof d.avatar !== "string") d.avatar="🐼";
   if (typeof d.companion !== "string") d.companion="🐼";
   if (typeof d.lastDay !== "string") d.lastDay="";
+  if (typeof d.dailyRewardDay !== "string") d.dailyRewardDay="";
   return d;
 }
 
@@ -190,6 +191,7 @@ async function loadCloudProgress(){
   if(typeof data.avatar!=="string") data.avatar="🐼";
   if(typeof data.companion!=="string") data.companion="🐼";
   if(typeof data.lastDay!=="string") data.lastDay="";
+  if(typeof data.dailyRewardDay!=="string") data.dailyRewardDay="";
 
   localStorage.setItem(accountKey,JSON.stringify(data));
 }
@@ -884,14 +886,25 @@ function updateUI(){
 function addXP(amount){
   checkDay();
   const oldLevel=levelInfo().number;
+  const previousDaily=data.dailyXP;
   data.xp+=amount;
   data.dailyXP+=amount;
-  saveData();
-  updateUI();
+
+  if(previousDaily<20 && data.dailyXP>=20 && data.dailyRewardDay!==localDay()){
+    data.gems+=5;
+    data.dailyRewardDay=localDay();
+    showToast("Objectif du jour atteint : +5 gemmes ! 💎");
+    burstConfetti(24);
+  }
+
   if(levelInfo().number>oldLevel){
-    showToast("Nouveau niveau débloqué ! ✨");
+    data.gems+=3;
+    showToast("Nouveau niveau ! +3 gemmes bonus ✨");
     celebrate();
   }
+
+  saveData();
+  updateUI();
 }
 
 function showToast(message){
@@ -1121,7 +1134,11 @@ function nextQuestion(){
 
 function unlockBadge(id){
   if(data.badges.includes(id)) return false;
+  const rewards={first:3,words5:5,perfect:8,three:10,xp100:12,memory:5};
   data.badges.push(id);
+  const reward=rewards[id]||0;
+  data.gems+=reward;
+  if(reward) showToast("Badge débloqué : +"+reward+" gemmes ! 💎");
   return true;
 }
 
@@ -1164,7 +1181,8 @@ function renderBadges(){
     const unlocked=data.badges.includes(b.id);
     const item=document.createElement("div");
     item.className=`badge-item ${unlocked?"unlocked":"locked"}`;
-    item.innerHTML=`<span>${unlocked?b.icon:"🔒"}</span><strong>${b.title}</strong><small>${b.desc}</small>`;
+    const rewards={first:3,words5:5,perfect:8,three:10,xp100:12,memory:5};
+    item.innerHTML=`<span>${unlocked?b.icon:"🔒"}</span><strong>${b.title}</strong><small>${b.desc}</small><small class="badge-reward">${unlocked?"✓ Récompense obtenue":"💎 "+rewards[b.id]+" gemmes"}</small>`;
     list.appendChild(item);
   });
   $("badge-count").textContent=`${data.badges.length}/${BADGES.length} débloqués`;
