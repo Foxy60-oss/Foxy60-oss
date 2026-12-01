@@ -54,3 +54,38 @@ main{max-width:1080px;margin:34px auto;padding:0 22px}.screen{display:none;anima
 .theme-card {
   visibility: visible;
 }
+
+
+/* MANDARIN GO — finition premium et récompenses */
+:root{--glow-blue:0 0 28px #398bfa35;--glow-gold:0 0 24px #ffc85730}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.22;background-image:radial-gradient(#8bc9ff 0.7px,transparent 0.7px);background-size:34px 34px;mask-image:linear-gradient(to bottom,black,transparent 78%)}
+.topbar{transition:background .3s,border-color .3s}
+.hero-card{isolation:isolate;box-shadow:var(--shadow),inset 0 1px #ffffff12}
+.hero-card:before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:inherit;background:linear-gradient(115deg,#69baff22,transparent 42%,#9b8cff18);opacity:.8}
+.hero-card:hover .hero-mascot{filter:drop-shadow(0 0 22px #65baff88);transform:translateY(-5px) scale(1.035)}
+.primary-btn,.secondary-btn,.round-arrow,.icon-btn,.back-btn{transition:transform .22s cubic-bezier(.2,.8,.2,1),filter .22s,box-shadow .22s,border-color .22s}
+.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,.back-btn:hover{filter:brightness(1.13);transform:translateY(-2px)}
+.theme-card{isolation:isolate}
+.theme-card:after{content:"";position:absolute;inset:-80% auto auto -45%;width:65%;height:220%;z-index:-1;transform:rotate(25deg);background:linear-gradient(90deg,transparent,#ffffff0b,transparent);transition:transform .65s}
+.theme-card:hover:after{transform:translateX(230%) rotate(25deg)}
+.theme-card:hover .theme-emoji{animation:rewardBounce .55s ease}
+.daily-card,.streak-card,.challenge-banner,.profile-panel,.customize-panel{box-shadow:0 10px 30px #0002;transition:transform .25s,border-color .25s,box-shadow .25s}
+.daily-card:hover,.streak-card:hover,.challenge-banner:hover,.profile-panel:hover{transform:translateY(-3px);border-color:#477caf;box-shadow:var(--shadow),var(--glow-blue)}
+.badges-list .badge-item{position:relative;overflow:hidden;transition:transform .25s,border-color .25s,background .25s}
+.badges-list .badge-item.unlocked{border-color:#8c713e;background:linear-gradient(145deg,#2c2b35,#182941);box-shadow:inset 0 0 20px #ffc8570b}
+.badges-list .badge-item.unlocked>span{animation:badgeShine 3.2s ease-in-out infinite;filter:drop-shadow(0 0 9px #ffc85755)}
+.badges-list .badge-item:hover{transform:translateY(-4px) scale(1.02);border-color:#8bc9ff}
+.badge-reward{color:#ffd778!important;font-weight:900}
+.result-badge{border:1px solid #8a713d;box-shadow:var(--glow-gold);animation:rewardBounce .55s ease}
+.result-card{position:relative;overflow:hidden}
+.result-card:before{content:"✦  ✧  ✦";position:absolute;top:15px;left:0;right:0;color:#ffdc8a66;letter-spacing:30px;font-size:18px;pointer-events:none}
+.stat{transition:transform .2s,border-color .2s}
+.stat:hover{transform:translateY(-2px);border-color:#65b5ff}
+.quiz-option.correct{box-shadow:0 0 22px #62d5a533}
+.answer-celebration{box-shadow:0 0 26px #62d5a555}
+.memory-card.matched{box-shadow:0 0 20px #64d9a844;animation:correctPop .4s ease}
+.toast.show{box-shadow:0 10px 35px #0008,0 0 20px #398bfa30}
+@keyframes rewardBounce{0%{transform:scale(.85) rotate(-5deg)}65%{transform:scale(1.12) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes badgeShine{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
+@media(max-width:760px){.hero-card:hover .hero-mascot{transform:none}.daily-card:hover,.streak-card:hover,.challenge-banner:hover,.profile-panel:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){.badges-list .badge-item.unlocked>span{animation:none!important}}
