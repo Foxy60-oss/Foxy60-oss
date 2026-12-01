@@ -954,30 +954,76 @@ function mascotMood(mood,message){
   }
 }
 
+function isThemeUnlocked(index){
+  if(index===0) return true;
+  const theme=themes[index];
+  const previous=themes[index-1];
+  return data.lessons.includes(theme.id)||data.lessons.includes(previous.id);
+}
+
 function renderThemes(){
   const grid=$("themes-grid");
   grid.innerHTML="";
+  grid.style.display="flex";
+  grid.style.flexDirection="column";
+  grid.style.alignItems="stretch";
+  grid.style.gap="14px";
+  grid.style.maxWidth="680px";
+  grid.style.margin="0 auto";
 
   themes.forEach((theme,index)=>{
     const learned=theme.words.filter(w=>data.learned.includes(w[0])).length;
     const complete=data.lessons.includes(theme.id);
+    const unlocked=isThemeUnlocked(index);
+    const current=unlocked&&!complete;
     const card=document.createElement("button");
-    card.className="theme-card reveal";
+    card.className="theme-card reveal"+(complete?" is-complete":"")+(current?" is-current":"")+(unlocked?"":" is-locked");
     card.style.setProperty("--card-delay",`${index*65}ms`);
+    card.style.width="100%";
+    card.style.textAlign="left";
+    if(!unlocked){
+      card.style.opacity=".48";
+      card.style.filter="saturate(.55)";
+      card.style.cursor="not-allowed";
+      card.style.boxShadow="none";
+    }else if(current){
+      card.style.borderColor="#55a5ff";
+      card.style.boxShadow="0 0 0 1px #398bfa55,0 8px 28px #398bfa25";
+    }
+    const status=complete?"✓ TERMINÉ":unlocked?`${learned}/5 MOTS`:"🔒 VERROUILLÉ";
+    const action=complete?"Revoir le parcours":unlocked?"Commencer cette étape":"Termine l'étape précédente";
     card.innerHTML=`
-      <div class="theme-card-top"><span class="theme-emoji">${theme.emoji}</span>
-      <span class="theme-status">${complete?"✓ TERMINÉ":`${learned}/5 MOTS`}</span></div>
-      <h3>${theme.title}</h3><p>${theme.description}</p>
+      <div class="theme-card-top">
+        <span class="theme-emoji">${theme.emoji}</span>
+        <span class="theme-status">${status}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
+        <span style="display:inline-grid;place-items:center;min-width:27px;height:27px;border-radius:50%;background:${complete?"#1d9b70":unlocked?"#245da5":"#334155"};color:#fff;font-size:12px;font-weight:900">${complete?"✓":index+1}</span>
+        <h3 style="margin:0">${theme.title}</h3>
+      </div>
+      <p>${theme.description}</p>
       <div class="theme-progress"><div style="width:${complete?100:learned/5*100}%"></div></div>
-      <div class="theme-card-bottom"><span>${complete?"Revoir le parcours":"Découvrir le thème"}</span><span>→</span></div>`;
-    card.addEventListener("click",()=>openTheme(theme.id));
+      <div class="theme-card-bottom"><span>${action}</span><span>${complete?"✓":unlocked?"→":"🔒"}</span></div>`;
+    card.setAttribute("aria-disabled",unlocked?"false":"true");
+    card.addEventListener("click",()=>{
+      if(!unlocked){
+        showToast("🔒 Termine d'abord « "+themes[index-1].title+" » pour débloquer cette étape.");
+        return;
+      }
+      openTheme(theme.id);
+    });
     grid.appendChild(card);
   });
   observeReveals();
 }
 
 function openTheme(id){
-  currentTheme=themes.find(t=>t.id===id);
+  const requestedIndex=themes.findIndex(t=>t.id===id);
+  if(requestedIndex<0||!isThemeUnlocked(requestedIndex)){
+    if(requestedIndex>0) showToast("🔒 Termine d'abord « "+themes[requestedIndex-1].title+" » pour débloquer cette étape.");
+    return;
+  }
+  currentTheme=themes[requestedIndex];
   if(!currentTheme) return;
 
   const detail=$("theme-detail");
