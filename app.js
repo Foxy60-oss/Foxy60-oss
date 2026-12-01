@@ -15,39 +15,49 @@ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 /* -------------------- DONNÉES -------------------- */
 
 const themes = [
-  {id:"salutations",title:"Salutations",emoji:"👋",description:"Apprends à saluer et à remercier.",words:[
-    ["你好","Nǐ hǎo","Bonjour","Une façon courante de saluer quelqu'un."],
-    ["谢谢","Xièxie","Merci","Pour remercier une personne."],
-    ["再见","Zàijiàn","Au revoir","Pour dire au revoir."],
-    ["早上好","Zǎoshang hǎo","Bonjour (le matin)","Une salutation utilisée le matin."],
+  {id:"salutations",title:"Les salutations",emoji:"👋",description:"Commence par les mots essentiels pour dire bonjour, merci et au revoir.",words:[
+    ["你好","Nǐ hǎo","Bonjour","La salutation la plus courante."],
+    ["再见","Zàijiàn","Au revoir","Pour prendre congé."],
+    ["谢谢","Xièxie","Merci","Pour remercier quelqu'un."],
+    ["不客气","Bú kèqi","De rien","Pour répondre à un remerciement."],
     ["晚安","Wǎn'ān","Bonne nuit","Pour souhaiter une bonne nuit."]
   ]},
-  {id:"nombres",title:"Les nombres",emoji:"🔢",description:"Découvre les chiffres chinois.",words:[
-    ["一","Yī","Un","Le chiffre un."],["二","Èr","Deux","Le chiffre deux."],
-    ["三","Sān","Trois","Le chiffre trois."],["四","Sì","Quatre","Le chiffre quatre."],
+  {id:"nombres",title:"Les nombres",emoji:"🔢",description:"Apprends à compter de 1 à 5 en chinois.",words:[
+    ["一","Yī","Un","Le chiffre un."],
+    ["二","Èr","Deux","Le chiffre deux."],
+    ["三","Sān","Trois","Le chiffre trois."],
+    ["四","Sì","Quatre","Le chiffre quatre."],
     ["五","Wǔ","Cinq","Le chiffre cinq."]
   ]},
-  {id:"famille",title:"La famille",emoji:"👨‍👩‍👧",description:"Apprends à parler de ta famille.",words:[
+  {id:"quotidien",title:"Les mots du quotidien",emoji:"💬",description:"Quelques mots et expressions très utiles dans la vie de tous les jours.",words:[
+    ["是","Shì","Oui / c'est","Pour affirmer ou dire que quelque chose est."],
+    ["不是","Bú shì","Non / ce n'est pas","Pour nier ou répondre négativement."],
+    ["请","Qǐng","S'il te plaît","Pour demander poliment."],
+    ["对不起","Duìbuqǐ","Pardon / désolé","Pour s'excuser."],
+    ["我不懂","Wǒ bù dǒng","Je ne comprends pas","Une expression utile quand on débute."]
+  ]},
+  {id:"famille",title:"La famille",emoji:"👨‍👩‍👧",description:"Apprends à nommer les membres de ta famille.",words:[
     ["妈妈","Māma","Maman","Le mot pour désigner sa maman."],
     ["爸爸","Bàba","Papa","Le mot pour désigner son papa."],
     ["哥哥","Gēge","Grand frère","Un frère plus âgé."],
     ["姐姐","Jiějie","Grande sœur","Une sœur plus âgée."],
     ["家","Jiā","Maison / famille","Peut désigner la maison ou la famille."]
   ]},
-  {id:"nourriture",title:"La nourriture",emoji:"🥢",description:"Découvre le vocabulaire des repas.",words:[
+  {id:"nourriture",title:"La nourriture",emoji:"🥢",description:"Découvre les mots utiles pour parler des repas.",words:[
     ["米饭","Mǐfàn","Riz cuit","Un aliment très courant."],
     ["水","Shuǐ","Eau","Pour demander de l'eau."],
     ["茶","Chá","Thé","Une boisson populaire."],
     ["苹果","Píngguǒ","Pomme","Le fruit : pomme."],
     ["面条","Miàntiáo","Nouilles","Un plat à base de nouilles."]
   ]},
-  {id:"ecole",title:"L'école",emoji:"🎒",description:"Apprends les mots de la classe.",words:[
+  {id:"ecole",title:"L'école",emoji:"🎒",description:"Apprends les mots essentiels de la classe.",words:[
     ["学校","Xuéxiào","École","Le lieu où l'on étudie."],
     ["老师","Lǎoshī","Professeur","Une personne qui enseigne."],
     ["学生","Xuésheng","Élève","Une personne qui apprend."],
-    ["书","Shū","Livre","Un livre."],["笔","Bǐ","Stylo","Un instrument pour écrire."]
+    ["书","Shū","Livre","Un livre."],
+    ["笔","Bǐ","Stylo","Un instrument pour écrire."]
   ]},
-  {id:"couleurs",title:"Les couleurs",emoji:"🎨",description:"Découvre les couleurs en chinois.",words:[
+  {id:"couleurs",title:"Les couleurs",emoji:"🎨",description:"Découvre les couleurs principales en chinois.",words:[
     ["红色","Hóngsè","Rouge","La couleur rouge."],
     ["蓝色","Lánsè","Bleu","La couleur bleue."],
     ["绿色","Lǜsè","Vert","La couleur verte."],
