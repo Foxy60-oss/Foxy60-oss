@@ -537,6 +537,9 @@ function createAuthInterface(){
       button.textContent=mode==="signup"?"Créer mon compte":"Se connecter";
     }
   });
+
+  // Affiche directement la première étape de connexion au chargement.
+  updateAuthMode();
 }
 
 function translateAuthError(message){
