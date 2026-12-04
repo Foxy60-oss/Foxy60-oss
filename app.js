@@ -1593,4 +1593,146 @@ async function startApp(){
   }
 }
 
+
+/* =========================================================
+   MANDARIN GO — évolutions pédagogiques et profil
+   ========================================================= */
+defaultData.examResults = {};
+defaultData.bio = "";
+if (!data.examResults || typeof data.examResults !== "object" || Array.isArray(data.examResults)) data.examResults = {};
+if (typeof data.bio !== "string") data.bio = "";
+
+// Un thème suivant n'est accessible qu'après une évaluation réussie.
+// Les anciennes leçons déjà terminées restent reconnues pour ne pas
+// verrouiller rétroactivement les comptes existants.
+isThemeUnlocked = function(index){
+  if(index === 0) return true;
+  const previous = themes[index - 1];
+  if(!previous) return false;
+  const result = data.examResults?.[previous.id];
+  if(result && result.passed === true && Number(result.score) >= 15) return true;
+  return data.lessons.includes(previous.id) && !result;
+};
+
+// Lecture automatique de la question, une seconde après son affichage.
+const originalShowQuestion = showQuestion;
+showQuestion = function(){
+  originalShowQuestion();
+  const questionWord = currentTheme?.words?.[questionIndex]?.[0];
+  if(questionWord){
+    clearTimeout(showQuestion.voiceTimer);
+    showQuestion.voiceTimer = setTimeout(()=>speak(questionWord),1000);
+  }
+};
+
+// Évaluation sur 20, quel que soit le nombre de questions du quiz.
+finishLesson = function(){
+  const total = currentTheme.words.length;
+  const score = total ? (correctAnswers / total) * 20 : 0;
+  const passed = score >= 15;
+  data.examResults[currentTheme.id] = {
+    score: Math.round(score * 10) / 10,
+    passed,
+    correct: correctAnswers,
+    total,
+    completedAt: new Date().toISOString()
+  };
+
+  let newBadge = null;
+  if(passed){
+    if(!data.lessons.includes(currentTheme.id)) data.lessons.push(currentTheme.id);
+    earnedXP = 10 + correctAnswers * 2;
+    data.gems += correctAnswers;
+    addXP(earnedXP);
+    if(data.lessons.length >= 1 && unlockBadge("first")) newBadge = BADGES.find(b=>b.id==="first");
+    if(data.learned.length >= 5 && unlockBadge("words5")) newBadge = BADGES.find(b=>b.id==="words5");
+    if(correctAnswers === total && unlockBadge("perfect")) newBadge = BADGES.find(b=>b.id==="perfect");
+    if(data.lessons.length >= 3 && unlockBadge("three")) newBadge = BADGES.find(b=>b.id==="three");
+    if(data.xp >= 100 && unlockBadge("xp100")) newBadge = BADGES.find(b=>b.id==="xp100");
+  }else{
+    // Petite récompense d'encouragement, sans valider le parcours.
+    earnedXP = correctAnswers;
+    if(earnedXP) addXP(earnedXP);
+  }
+
+  saveData();
+  $("result-xp").textContent = passed ? `+${earnedXP}` : `+${earnedXP} (entraînement)`;
+  $("result-correct").textContent = `${correctAnswers}/${total}`;
+  $("result-title").textContent = passed ? (score === 20 ? "Parfait ! 🏆" : "Étape validée !") : "Encore un petit effort !";
+  $("result-message").textContent = passed
+    ? `Tu as obtenu ${score.toFixed(1).replace(".",",")}/20. Tu peux débloquer la suite du parcours.`
+    : `Tu as obtenu ${score.toFixed(1).replace(".",",")}/20. Il faut au moins 15/20 pour débloquer la suite. Revois les mots et réessaie !`;
+  $("result-mascot").textContent = passed ? "🐼🏆" : "🐼💪";
+  $("result-new-badge").classList.toggle("hidden",!newBadge);
+  if(newBadge) $("result-new-badge").textContent = `${newBadge.icon} Nouveau badge : ${newBadge.title}`;
+
+  let retry = $("result-retry");
+  if(!retry){
+    retry = document.createElement("button");
+    retry.id = "result-retry";
+    retry.className = "secondary-btn";
+    retry.textContent = "Recommencer la leçon";
+    $("result-home").insertAdjacentElement("afterend",retry);
+    retry.addEventListener("click",startLesson);
+  }
+  retry.classList.toggle("hidden",passed);
+  $("result-home").textContent = "Retour aux univers →";
+  updateUI();
+  renderBadges();
+  showScreen("result-screen");
+  if(passed) celebrate();
+};
+
+// Bio du profil : enregistrée dans profiles (et non dans une donnée publique).
+const originalShowProfile = showProfile;
+showProfile = function(){
+  originalShowProfile();
+  if(!$("profile-bio")){
+    const panel = document.createElement("div");
+    panel.className = "customize-panel profile-bio-panel";
+    panel.innerHTML = '<h3>Ma bio</h3><textarea id="profile-bio" maxlength="240" rows="3" placeholder="Présente-toi en quelques mots…"></textarea><p class="auth-note">Évite les informations personnelles sensibles.</p>';
+    $("profile-screen").querySelector(".profile-panel").insertAdjacentElement("afterend",panel);
+    $("profile-bio").addEventListener("change",()=>{data.bio=$("profile-bio").value.trim();});
+  }
+  $("profile-bio").value = data.bio || "";
+};
+const originalSaveProfile = saveProfile;
+saveProfile = function(){
+  originalSaveProfile();
+  data.bio = $("profile-bio")?.value.trim().slice(0,240) || "";
+  saveData();
+  if(currentUser){
+    db.from("profiles").update({bio:data.bio}).eq("id",currentUser.id)
+      .then(({error})=>{ if(error) showToast("Bio non synchronisée : "+error.message); });
+  }
+};
+const originalEnterApplication = enterApplication;
+enterApplication = async function(user){
+  await originalEnterApplication(user);
+  const {data:profile,error} = await db.from("profiles").select("bio").eq("id",user.id).maybeSingle();
+  if(!error && profile){
+    data.bio = profile.bio || "";
+    saveData();
+  }
+};
+
+// Schéma vertical animé avec un fil conducteur entre les étapes.
+(function addLearningPathStyles(){
+  if(document.getElementById("learning-path-styles")) return;
+  const style = document.createElement("style");
+  style.id = "learning-path-styles";
+  style.textContent = `
+    #themes-grid{position:relative;padding:8px 0 8px 24px}
+    #themes-grid:before{content:"";position:absolute;left:37px;top:30px;bottom:30px;width:3px;border-radius:4px;background:linear-gradient(#55a5ff,#28486c 75%,transparent);opacity:.8}
+    #themes-grid .theme-card{z-index:1;transform-origin:left center;animation:pathCardIn .5s both}
+    #themes-grid .theme-card.is-current{outline:1px solid #55a5ff;box-shadow:0 0 25px #398bfa30}
+    #themes-grid .theme-card.is-complete{border-color:#3a9c83}
+    #profile-bio{display:block;width:100%;max-width:620px;box-sizing:border-box;margin-top:8px;padding:12px;border-radius:12px;border:1px solid #315272;background:#102640;color:#eaf2ff;font:inherit;resize:vertical}
+    #result-retry{display:block;width:100%;margin-top:10px}
+    @keyframes pathCardIn{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:translateX(0)}}
+    @media(prefers-reduced-motion:reduce){#themes-grid .theme-card{animation:none}}
+  `;
+  document.head.appendChild(style);
+})();
+
 startApp();
