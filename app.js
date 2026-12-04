@@ -333,7 +333,7 @@ function createAuthInterface(){
       ?"Étape 1 sur 2 · Identifie-toi"
       :"Étape 2 sur 2 · Entre ton mot de passe";
     $("auth-forgot").classList.toggle("auth-hidden",
-      signup || loginStep!=="password" || !/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test($("auth-email").value.trim()));
+      signup || loginStep!=="password" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("auth-email").value.trim()));
     $("auth-class-toggle").classList.toggle("auth-hidden",!signup && loginStep==="identifier");
     $("auth-submit").textContent=signup?"Créer mon compte":"Se connecter";
     $("auth-password").autocomplete=signup?"new-password":"current-password";
@@ -346,7 +346,7 @@ function createAuthInterface(){
 
   $("auth-continue").addEventListener("click",()=>{
     const identifier=$("auth-email").value.trim();
-    const isEmail=/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(identifier);
+    const isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
     const isDirector=identifier.toLowerCase()==="@directeur";
     const isUsername=/^[\p{L}\p{N}_. -]{2,24}$/u.test(identifier);
     if(!isEmail && !isDirector && !isUsername){
