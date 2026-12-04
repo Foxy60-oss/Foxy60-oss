@@ -2065,4 +2065,114 @@ ensureCreatorScreen=function(){
   }
 };
 
+
+/* =========================================================
+   MANDARIN GO — double authentification du Créateur (TOTP)
+   ========================================================= */
+async function requireCreatorMfa(){
+  const {data:aalData,error:aalError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+  if(aalError) throw aalError;
+  if(aalData?.currentLevel==="aal2") return true;
+
+  const {data:factorData,error:factorError}=await db.auth.mfa.listFactors();
+  if(factorError) throw factorError;
+  const verified=(factorData?.totp||[]).find(f=>f.status==="verified");
+  let factorId=verified?.id||null;
+  let enrollment=null;
+
+  if(!factorId){
+    const {data,error}=await db.auth.mfa.enroll({
+      factorType:"totp",
+      friendlyName:"MANDARIN GO — Directeur"
+    });
+    if(error) throw error;
+    enrollment=data;
+    factorId=data.id;
+  }
+
+  $("auth-gate").classList.add("visible");
+  $("creator-mfa-step")?.remove();
+  const box=document.querySelector("#auth-gate .auth-box");
+  const panel=document.createElement("section");
+  panel.id="creator-mfa-step";
+  panel.style.cssText="margin-top:18px;padding:18px;border:1px solid #477caf;border-radius:16px;background:#0b1c31";
+  const heading=document.createElement("h3");
+  heading.textContent="Vérification renforcée du compte Créateur";
+  const description=document.createElement("p");
+  description.style.cssText="font-size:13px;line-height:1.55;color:#b8cce3;margin:10px 0";
+  description.textContent=enrollment
+    ?"Pour protéger l'espace directeur, configure une validation en deux étapes. Scanne ce QR code dans une application d'authentification, puis saisis le code à 6 chiffres affiché."
+    :"Saisis le code à 6 chiffres de ton application d'authentification pour ouvrir l'espace directeur.";
+  panel.append(heading,description);
+
+  if(enrollment?.totp?.qr_code){
+    const qr=document.createElement("img");
+    qr.alt="QR code de configuration de la double authentification";
+    qr.src=enrollment.totp.qr_code;
+    qr.style.cssText="display:block;width:190px;height:190px;max-width:100%;margin:12px auto;background:white;padding:8px;border-radius:12px";
+    panel.appendChild(qr);
+    const secretLabel=document.createElement("p");
+    secretLabel.textContent="Clé de configuration (à garder secrète) :";
+    secretLabel.style.cssText="font-size:12px;color:#b8cce3";
+    const secret=document.createElement("code");
+    secret.textContent=enrollment.totp.secret;
+    secret.style.cssText="display:block;overflow-wrap:anywhere;padding:10px;background:#071326;border-radius:8px;color:#9fcaff";
+    panel.append(secretLabel,secret);
+  }
+
+  const form=document.createElement("form");
+  form.style.cssText="display:grid;gap:10px;margin-top:12px";
+  const input=document.createElement("input");
+  input.type="text";input.inputMode="numeric";input.autocomplete="one-time-code";
+  input.pattern="[0-9]{6}";input.maxLength=6;input.required=true;
+  input.placeholder="Code à 6 chiffres";
+  input.style.cssText="width:100%;box-sizing:border-box;padding:13px;border-radius:10px;background:#071326;color:white;border:1px solid #365577;font:inherit;letter-spacing:5px;text-align:center";
+  const feedback=document.createElement("p");
+  feedback.setAttribute("role","alert");
+  feedback.style.cssText="font-size:12px;color:#ffaaaa;min-height:18px";
+  const submit=document.createElement("button");
+  submit.type="submit";submit.className="auth-submit";submit.textContent="Vérifier et ouvrir l'espace";
+  form.append(input,submit,feedback);
+  panel.appendChild(form);
+  box.appendChild(panel);
+  input.focus();
+
+  return await new Promise(resolve=>{
+    form.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const code=input.value.replace(/\s/g,"");
+      if(!/^\d{6}$/.test(code)){feedback.textContent="Entre le code à 6 chiffres.";return;}
+      submit.disabled=true;submit.textContent="Vérification…";feedback.textContent="";
+      try{
+        const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId});
+        if(challengeError) throw challengeError;
+        const {error:verifyError}=await db.auth.mfa.verify({
+          factorId,challengeId:challenge.id,code
+        });
+        if(verifyError) throw verifyError;
+        const {data:confirmed,error:confirmedError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
+        if(confirmedError) throw confirmedError;
+        if(confirmed?.currentLevel!=="aal2") throw new Error("La validation renforcée n'a pas été confirmée.");
+        panel.remove();
+        resolve(true);
+      }catch(error){
+        feedback.textContent="Code incorrect ou expiré. Réessaie.";
+        input.value="";input.focus();
+        submit.disabled=false;submit.textContent="Vérifier et ouvrir l'espace";
+      }
+    });
+  });
+}
+
+const enterApplicationBeforeMfa=enterApplication;
+enterApplication=async function(user){
+  const {data:profile,error}=await db.from("profiles").select("role").eq("id",user.id).single();
+  if(error) throw error;
+  if(profile?.role==="creator"){
+    const verified=await requireCreatorMfa();
+    if(!verified) return;
+  }
+  await enterApplicationBeforeMfa(user);
+};
+
 startApp();
