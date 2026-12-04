@@ -1735,4 +1735,338 @@ enterApplication = async function(user){
   document.head.appendChild(style);
 })();
 
+
+/* =========================================================
+   MANDARIN GO — outils de classe, messages et notifications
+   ========================================================= */
+function addStudentNavigation(){
+  if($("student-class-nav")) return;
+  const button=document.createElement("button");
+  button.id="student-class-nav";
+  button.className="profile-chip";
+  button.textContent="🎒 Ma classe";
+  button.style.marginLeft="8px";
+  button.addEventListener("click",showStudentDashboard);
+  document.querySelector(".topbar-right")?.appendChild(button);
+}
+function removeStudentNavigation(){ $("student-class-nav")?.remove(); }
+
+function ensureStudentScreen(){
+  if($("student-screen")) return;
+  const section=document.createElement("section");
+  section.id="student-screen";
+  section.className="screen";
+  section.innerHTML='<div class="page-heading"><span class="eyebrow">ESPACE ÉLÈVE</span><h1>Ma classe 🎒</h1><p class="subtitle">Tes exercices, les messages de ton professeur et les retours sur ton travail.</p></div><div id="student-class-content">Chargement…</div>';
+  document.querySelector("main").appendChild(section);
+}
+function showStudentDashboard(){
+  if(currentRole!=="student") return;
+  ensureStudentScreen();
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".nav-item").forEach(b=>b.classList.remove("active"));
+  $("student-screen").classList.add("active");
+  window.scrollTo({top:0,behavior:"smooth"});
+  loadStudentDashboard();
+}
+
+async function renderMessagesPanel(classroom,mode,studentList=[]){
+  const panel=document.createElement("div");
+  panel.className="teacher-panel";
+  const heading=document.createElement("h3");
+  heading.textContent="Messages de la classe";
+  const list=document.createElement("div");
+  list.style.maxHeight="260px";
+  list.style.overflowY="auto";
+  list.style.margin="12px 0";
+  list.textContent="Chargement des messages…";
+  const form=document.createElement("form");
+  form.style.display="grid";
+  form.style.gap="8px";
+  const textarea=document.createElement("textarea");
+  textarea.maxLength=1500;
+  textarea.required=true;
+  textarea.rows=2;
+  textarea.placeholder=mode==="teacher"?"Écrire à toute la classe…":"Écrire à ton professeur…";
+  textarea.style.cssText="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;background:#091b30;color:white;border:1px solid #365577;font:inherit";
+  const send=document.createElement("button");
+  send.type="submit";
+  send.className="primary-btn";
+  send.textContent="Envoyer";
+  form.append(textarea,send);
+  panel.append(heading,list,form);
+
+  const {data:messages,error}=await db.from("class_messages")
+    .select("id,sender_id,recipient_id,body,created_at")
+    .eq("class_id",classroom.id)
+    .order("created_at",{ascending:true})
+    .limit(60);
+  if(error){
+    list.textContent="Messages indisponibles pour le moment.";
+  }else if(!messages?.length){
+    list.textContent="Aucun message pour le moment. Tu peux commencer la conversation.";
+  }else{
+    const senderIds=[...new Set(messages.map(m=>m.sender_id))];
+    const {data:senders}=await db.from("profiles").select("id,display_name").in("id",senderIds);
+    const names=new Map((senders||[]).map(p=>[p.id,p.display_name||"Utilisateur"]));
+    list.innerHTML="";
+    messages.forEach(message=>{
+      const item=document.createElement("div");
+      item.style.cssText="padding:9px 11px;margin:6px 0;border-radius:12px;background:#0b1c31;border:1px solid #294969";
+      const author=document.createElement("strong");
+      author.textContent=message.sender_id===currentUser.id?"Moi":(names.get(message.sender_id)||"Membre de la classe");
+      const body=document.createElement("p");
+      body.textContent=message.body;
+      body.style.margin="4px 0";
+      const date=document.createElement("small");
+      date.textContent=new Date(message.created_at).toLocaleString("fr-FR");
+      date.style.color="#9db2cb";
+      item.append(author,body,date);
+      list.appendChild(item);
+    });
+    list.scrollTop=list.scrollHeight;
+  }
+
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const body=textarea.value.trim();
+    if(!body) return;
+    send.disabled=true;
+    const recipient=mode==="teacher"?null:classroom.teacher_id;
+    const {error:sendError}=await db.from("class_messages").insert({
+      class_id:classroom.id,sender_id:currentUser.id,recipient_id:recipient,body
+    });
+    send.disabled=false;
+    if(sendError){showToast("Message non envoyé : "+sendError.message);return;}
+    textarea.value="";
+    const {data:members}=await db.from("class_members").select("student_id").eq("class_id",classroom.id);
+    const recipients=mode==="teacher"?(members||[]).map(m=>m.student_id):[classroom.teacher_id];
+    await db.from("user_notifications").insert(recipients.filter(id=>id!==currentUser.id).map(user_id=>({
+      user_id,title:"Nouveau message",body:body.slice(0,480)
+    })));
+    const refreshed=await renderMessagesPanel(classroom,mode,studentList);
+    panel.replaceWith(refreshed);
+  });
+  return panel;
+}
+
+async function renderNotificationsPanel(){
+  const panel=document.createElement("div");
+  panel.className="teacher-panel";
+  panel.innerHTML="<h3>Notifications 🔔</h3>";
+  const list=document.createElement("div");
+  list.textContent="Chargement…";
+  panel.appendChild(list);
+  const {data:items,error}=await db.from("user_notifications")
+    .select("id,title,body,created_at,read_at")
+    .eq("user_id",currentUser.id)
+    .order("created_at",{ascending:false})
+    .limit(30);
+  list.innerHTML="";
+  if(error){list.textContent="Notifications indisponibles.";return panel;}
+  if(!items?.length){list.textContent="Aucune notification pour le moment.";return panel;}
+  items.forEach(item=>{
+    const row=document.createElement("div");
+    row.style.cssText="padding:10px;margin:7px 0;border-radius:12px;background:#0b1c31;border:1px solid #294969";
+    const title=document.createElement("strong");title.textContent=item.title;
+    const body=document.createElement("p");body.textContent=item.body;body.style.margin="5px 0";
+    const date=document.createElement("small");date.textContent=new Date(item.created_at).toLocaleString("fr-FR");date.style.color="#9db2cb";
+    row.append(title,body,date);
+    if(!item.read_at){
+      const read=document.createElement("button");read.className="secondary-btn";read.textContent="Marquer comme lu";
+      read.addEventListener("click",async()=>{
+        const {error:updateError}=await db.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",item.id);
+        if(!updateError){row.style.opacity=".55";read.remove();}
+      });
+      row.appendChild(read);
+    }
+    list.appendChild(row);
+  });
+  return panel;
+}
+
+const baseEnsureTeacherScreen=ensureTeacherScreen;
+ensureTeacherScreen=function(){
+  baseEnsureTeacherScreen();
+  if(!$("teacher-extra-tools")){
+    const area=document.createElement("div");
+    area.id="teacher-extra-tools";
+    area.innerHTML='<div class="teacher-panel"><h3>Suivi des exercices et appréciations</h3><div id="teacher-extra-content">Chargement…</div></div><div id="teacher-notifications"></div>';
+    $("teacher-screen").appendChild(area);
+  }
+};
+
+loadTeacherClasses=async function(){
+  const target=$("teacher-classes");
+  if(!target) return;
+  target.textContent="Chargement…";
+  const {data:classes,error}=await db.from("classes")
+    .select("id,name,join_code,created_at")
+    .eq("teacher_id",currentUser.id).order("created_at",{ascending:false});
+  if(error){target.textContent="Impossible de charger les classes : "+error.message;return;}
+  if(!classes?.length){target.textContent="Tu n'as pas encore créé de classe.";return;}
+  target.innerHTML="";
+  const extra=$("teacher-extra-content");
+  extra.innerHTML="";
+  for(const classroom of classes){
+    const card=document.createElement("div");card.className="teacher-class";
+    const title=document.createElement("h3");title.textContent=classroom.name;
+    const code=document.createElement("p");code.textContent="Code de classe : "+classroom.join_code;
+    const {data:members}=await db.from("class_members").select("student_id").eq("class_id",classroom.id);
+    const memberIds=(members||[]).map(m=>m.student_id);
+    const {data:profiles}=memberIds.length?await db.from("profiles").select("id,display_name").in("id",memberIds):{data:[]};
+    const {data:progresses}=memberIds.length?await db.from("student_progress").select("student_id,data").in("student_id",memberIds):{data:[]};
+    const {data:assignments}=await db.from("class_assignments").select("id,title,theme_id,due_at").eq("class_id",classroom.id).order("created_at",{ascending:false});
+    const {data:statuses}=assignments?.length?await db.from("assignment_status").select("assignment_id,student_id,status").in("assignment_id",assignments.map(a=>a.id)):{data:[]};
+    const progressById=new Map((progresses||[]).map(p=>[p.student_id,p.data||{}]));
+    const names=new Map((profiles||[]).map(p=>[p.id,p.display_name||"Élève"]));
+    const statusByKey=new Map((statuses||[]).map(s=>[s.assignment_id+":"+s.student_id,s.status]));
+    const summary=document.createElement("p");
+    const classProgress=memberIds.length?Math.round(memberIds.reduce((sum,id)=>{
+      const p=progressById.get(id)||{};
+      return sum+Math.min(100,Math.round(((p.lessons||[]).length/themes.length)*100));
+    },0)/memberIds.length):0;
+    summary.textContent=memberIds.length+" élève(s) · progression moyenne "+classProgress+" %";
+    card.append(title,code,summary);
+    const roster=document.createElement("div");
+    if(!memberIds.length) roster.textContent="Aucun élève pour le moment.";
+    for(const id of memberIds){
+      const p=progressById.get(id)||{};
+      const row=document.createElement("div");row.className="teacher-student";
+      const identity=document.createElement("div");
+      const name=document.createElement("strong");name.textContent=names.get(id)||"Élève";
+      const pct=Math.min(100,Math.round(((p.lessons||[]).length/themes.length)*100));
+      const detail=document.createElement("small");detail.style.display="block";detail.style.color="#9db2cb";
+      const exams=p.examResults||{};
+      const scores=Object.entries(exams).map(([themeId,result])=>themes.find(t=>t.id===themeId)?.title+": "+result.score+"/20").join(" · ");
+      detail.textContent=(p.xp||0)+" XP · "+pct+" % du parcours"+(scores?" · "+scores:"");
+      identity.append(name,detail);row.appendChild(identity);roster.appendChild(row);
+      const feedback=document.createElement("form");feedback.style.cssText="display:flex;gap:7px;flex-wrap:wrap;margin:8px 0";
+      const kind=document.createElement("select");kind.innerHTML='<option value="note">Appréciation</option><option value="sanction">Sanction</option>';
+      const content=document.createElement("input");content.required=true;content.maxLength=500;content.placeholder="Écrire un retour…";content.style.flex="1";
+      const save=document.createElement("button");save.type="submit";save.textContent="Ajouter";save.className="secondary-btn";
+      feedback.append(kind,content,save);
+      feedback.addEventListener("submit",async e=>{
+        e.preventDefault();save.disabled=true;
+        const {error:saveError}=await db.from("teacher_feedback").insert({class_id:classroom.id,teacher_id:currentUser.id,student_id:id,kind:kind.value,content:content.value.trim()});
+        save.disabled=false;
+        if(saveError){showToast("Retour non enregistré : "+saveError.message);return;}
+        await db.from("user_notifications").insert({user_id:id,title:kind.value==="sanction"?"Information de ton professeur":"Nouvelle appréciation",body:content.value.trim().slice(0,480)});
+        content.value="";showToast("Retour enregistré.");
+      });
+      roster.appendChild(feedback);
+    }
+    card.appendChild(roster);target.appendChild(card);
+
+    const assignmentPanel=document.createElement("div");assignmentPanel.className="teacher-panel";
+    const assignmentTitle=document.createElement("h4");assignmentTitle.textContent="Exercices — "+classroom.name;
+    const form=document.createElement("form");form.style.cssText="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0";
+    const input=document.createElement("input");input.required=true;input.maxLength=160;input.placeholder="Ex. Réviser les salutations";input.style.flex="1";
+    const due=document.createElement("input");due.type="date";due.setAttribute("aria-label","Date limite");
+    const submit=document.createElement("button");submit.type="submit";submit.className="primary-btn";submit.textContent="Donner l'exercice";
+    form.append(input,due,submit);
+    form.addEventListener("submit",async e=>{
+      e.preventDefault();submit.disabled=true;
+      const dueAt=due.value?new Date(due.value+"T23:59:00").toISOString():null;
+      const {error:insertError}=await db.from("class_assignments").insert({class_id:classroom.id,teacher_id:currentUser.id,title:input.value.trim(),due_at:dueAt});
+      submit.disabled=false;
+      if(insertError){showToast("Exercice non créé : "+insertError.message);return;}
+      for(const id of memberIds){
+        await db.from("user_notifications").insert({user_id:id,title:"Nouvel exercice",body:input.value.trim().slice(0,480)});
+      }
+      showToast("Exercice publié et élèves notifiés.");
+      loadTeacherClasses();
+    });
+    assignmentPanel.append(assignmentTitle,form);
+    (assignments||[]).forEach(a=>{
+      const item=document.createElement("p");
+      const done=(statuses||[]).filter(s=>s.assignment_id===a.id&&s.status==="completed").length;
+      item.textContent=a.title+" · "+done+"/"+memberIds.length+" terminé(s)"+(a.due_at?" · échéance "+new Date(a.due_at).toLocaleDateString("fr-FR"):"");
+      assignmentPanel.appendChild(item);
+    });
+    extra.appendChild(assignmentPanel);
+    extra.appendChild(await renderMessagesPanel(classroom,"teacher",profiles||[]));
+  }
+  const notifications=await renderNotificationsPanel();
+  $("teacher-notifications").replaceChildren(notifications);
+};
+
+async function loadStudentDashboard(){
+  const target=$("student-class-content");
+  target.textContent="Chargement…";
+  const {data:members,error}=await db.from("class_members").select("class_id").eq("student_id",currentUser.id);
+  if(error){target.textContent="Impossible de charger ta classe.";return;}
+  if(!members?.length){
+    target.textContent="Tu n'as pas encore rejoint de classe. Utilise ton code de classe sur l'écran de connexion.";
+    target.appendChild(await renderNotificationsPanel());
+    return;
+  }
+  target.innerHTML="";
+  for(const member of members){
+    const {data:classroom}=await db.from("classes").select("id,name,teacher_id").eq("id",member.class_id).maybeSingle();
+    if(!classroom) continue;
+    const panel=document.createElement("div");panel.className="teacher-panel";
+    const title=document.createElement("h3");title.textContent=classroom.name;
+    panel.appendChild(title);
+    const {data:assignments}=await db.from("class_assignments").select("id,title,due_at").eq("class_id",classroom.id).order("created_at",{ascending:false});
+    const {data:statuses}=assignments?.length?await db.from("assignment_status").select("assignment_id,status").in("assignment_id",assignments.map(a=>a.id)):{data:[]};
+    if(!assignments?.length){
+      const empty=document.createElement("p");empty.textContent="Aucun exercice demandé pour le moment.";panel.appendChild(empty);
+    }
+    for(const assignment of assignments||[]){
+      const row=document.createElement("div");row.className="teacher-student";
+      const textNode=document.createElement("span");textNode.textContent=assignment.title+(assignment.due_at?" · à rendre le "+new Date(assignment.due_at).toLocaleDateString("fr-FR"):"");
+      const completed=(statuses||[]).some(s=>s.assignment_id===assignment.id&&s.status==="completed");
+      const button=document.createElement("button");button.className="secondary-btn";button.textContent=completed?"✓ Terminé":"Marquer comme fait";button.disabled=completed;
+      button.addEventListener("click",async()=>{
+        const {error:updateError}=await db.from("assignment_status").upsert({assignment_id:assignment.id,student_id:currentUser.id,status:"completed",completed_at:new Date().toISOString(),updated_at:new Date().toISOString()},{onConflict:"assignment_id,student_id"});
+        if(updateError){showToast("Mise à jour impossible : "+updateError.message);return;}
+        showToast("Exercice marqué comme terminé !");
+        loadStudentDashboard();
+      });
+      row.append(textNode,button);panel.appendChild(row);
+    }
+    const {data:feedback}=await db.from("teacher_feedback").select("kind,content,created_at").eq("student_id",currentUser.id).eq("class_id",classroom.id).order("created_at",{ascending:false}).limit(20);
+    const feedbackTitle=document.createElement("h4");feedbackTitle.textContent="Appréciations et remarques";panel.appendChild(feedbackTitle);
+    (feedback||[]).forEach(item=>{
+      const p=document.createElement("p");p.textContent=(item.kind==="sanction"?"⚠️ Sanction : ":"✍️ Appréciation : ")+item.content;panel.appendChild(p);
+    });
+    target.appendChild(panel);
+    target.appendChild(await renderMessagesPanel(classroom,"student"));
+  }
+  target.appendChild(await renderNotificationsPanel());
+}
+
+const previousEnterForClass=enterApplication;
+enterApplication=async function(user){
+  await previousEnterForClass(user);
+  if(currentRole==="student") addStudentNavigation();
+  else removeStudentNavigation();
+};
+
+// Outils de publication du Créateur : annonce à tous les comptes concernés.
+const previousEnsureCreator=ensureCreatorScreen;
+ensureCreatorScreen=function(){
+  previousEnsureCreator();
+  if(!$("creator-announcement")){
+    const panel=document.createElement("div");panel.id="creator-announcement";panel.className="teacher-panel";
+    panel.innerHTML='<h3>Annonce générale 🔔</h3><input id="creator-announcement-title" maxlength="120" placeholder="Titre de l’annonce"><textarea id="creator-announcement-body" maxlength="500" rows="3" placeholder="Message à transmettre aux utilisateurs"></textarea><button id="creator-announcement-send">Envoyer à tous les comptes</button>';
+    $("creator-screen").insertBefore(panel,$("creator-signout"));
+    $("creator-announcement-body").style.cssText="display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:12px;border-radius:10px;background:#091b30;color:white;border:1px solid #365577;font:inherit";
+    $("creator-announcement-send").addEventListener("click",async()=>{
+      const title=$("creator-announcement-title").value.trim();
+      const body=$("creator-announcement-body").value.trim();
+      if(!title||!body){showToast("Ajoute un titre et un message.");return;}
+      const {data:users,error}=await db.from("profiles").select("id");
+      if(error){showToast("Liste des comptes indisponible.");return;}
+      const rows=(users||[]).filter(u=>u.id!==currentUser.id).map(u=>({user_id:u.id,title,body}));
+      for(let i=0;i<rows.length;i+=100){
+        const {error:sendError}=await db.from("user_notifications").insert(rows.slice(i,i+100));
+        if(sendError){showToast("Annonce partiellement envoyée : "+sendError.message);return;}
+      }
+      $("creator-announcement-title").value="";$("creator-announcement-body").value="";
+      showToast("Annonce envoyée à "+rows.length+" compte(s).");
+    });
+  }
+};
+
 startApp();
