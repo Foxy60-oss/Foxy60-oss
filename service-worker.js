@@ -1,10 +1,11 @@
-const CACHE_NAME = "mandarin-go-v3";
+const CACHE_NAME = "mandarin-go-v4";
 
 const FILES = [
   "./",
   "./index.html",
   "./style.css",
   "./app.js",
+  "./features.js",
   "./manifest.json",
   "./icon.svg"
 ];
