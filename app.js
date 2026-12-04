@@ -273,8 +273,8 @@ function createAuthInterface(){
           <label for="auth-name">Ton prénom ou pseudo</label>
           <input id="auth-name" maxlength="24" autocomplete="nickname" placeholder="Ex. Panda42">
         </div>
-        <label for="auth-email">Adresse e-mail</label>
-        <input id="auth-email" type="email" required autocomplete="email" placeholder="eleve@exemple.fr">
+        <label for="auth-email">Adresse e-mail ou identifiant</label>
+        <input id="auth-email" type="text" required autocomplete="username" placeholder="eleve@exemple.fr ou @Directeur">
         <label for="auth-password">Mot de passe</label>
         <input id="auth-password" type="password" required minlength="6"
           autocomplete="current-password" placeholder="6 caractères minimum">
@@ -448,10 +448,27 @@ function createAuthInterface(){
       let result;
 
       if(mode==="signup"){
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+          throw new Error("Pour créer un compte, saisis une adresse e-mail valide.");
+        }
         result=await db.auth.signUp({
           email,password,
           options:{data:{display_name:displayName}}
         });
+      }else if(email.toLowerCase()==="@directeur"){
+        const {data:loginData,error:loginError}=await db.functions.invoke("director-login",{
+          body:{identifier:"@Directeur",password}
+        });
+        if(loginError) throw new Error(loginData?.error||loginError.message||"Connexion Directeur impossible.");
+        if(!loginData?.access_token||!loginData?.refresh_token){
+          throw new Error(loginData?.error||"La connexion Directeur n'a pas renvoyé de session valide.");
+        }
+        const {data:sessionData,error:sessionError}=await db.auth.setSession({
+          access_token:loginData.access_token,
+          refresh_token:loginData.refresh_token
+        });
+        if(sessionError) throw sessionError;
+        result={data:{session:sessionData.session,user:sessionData.user},error:null};
       }else{
         result=await db.auth.signInWithPassword({email,password});
       }
