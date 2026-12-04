@@ -1529,11 +1529,25 @@ function initEvents(){
     const transition=$("chinese-transition");
     transition?.classList.add("active");
 
-    const finishTransition=()=>{
+    const finishTransition=async()=>{
       transition?.classList.remove("active");
       $("intro").classList.add("hide");
-      $("auth-gate").classList.add("visible");
-      button.disabled=false;
+      try{
+        const {data:sessionData,error}=await db.auth.getSession();
+        if(error) throw error;
+        if(sessionData?.session?.user){
+          await enterApplication(sessionData.session.user);
+        }else{
+          $("auth-gate").classList.add("visible");
+        }
+      }catch(error){
+        console.error("Ouverture après la présentation :",error);
+        $("auth-gate").classList.add("visible");
+        const errorBox=$("auth-error");
+        if(errorBox) errorBox.textContent="Impossible de restaurer ta session. Connecte-toi pour continuer.";
+      }finally{
+        button.disabled=false;
+      }
     };
 
     const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -1657,15 +1671,8 @@ async function startApp(){
     }
   }
 
-  if(sessionData?.session?.user && !passwordRecoveryActive){
-    try{
-      await enterApplication(sessionData.session.user);
-    }catch(e){
-      console.error(e);
-      showToast("Impossible de charger ton compte : "+e.message);
-      $("auth-gate").classList.add("visible");
-    }
-  }
+  // La présentation reste toujours visible au chargement, même si une session existe.
+  // La session sera restaurée uniquement après le clic sur « Démarrer ».
 
   if("serviceWorker" in navigator && location.protocol.startsWith("http")){
     window.addEventListener("load",async()=>{
