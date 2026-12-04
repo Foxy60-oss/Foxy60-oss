@@ -1523,8 +1523,21 @@ function observeReveals(){
 
 function initEvents(){
   $("enter-btn").addEventListener("click",()=>{
-    $("intro").classList.add("hide");
-    $("auth-gate").classList.add("visible");
+    const button=$("enter-btn");
+    if(button.disabled) return;
+    button.disabled=true;
+    const transition=$("chinese-transition");
+    transition?.classList.add("active");
+
+    const finishTransition=()=>{
+      transition?.classList.remove("active");
+      $("intro").classList.add("hide");
+      $("auth-gate").classList.add("visible");
+      button.disabled=false;
+    };
+
+    const reducedMotion=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    window.setTimeout(finishTransition,reducedMotion?350:1900);
   });
 
   $("brand-home").addEventListener("click",e=>{
