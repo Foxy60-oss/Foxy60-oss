@@ -2175,4 +2175,39 @@ enterApplication=async function(user){
   await enterApplicationBeforeMfa(user);
 };
 
+
+/* Badges obtenus également visibles depuis le profil personnel. */
+const showProfileBeforeBadges=showProfile;
+showProfile=function(){
+  showProfileBeforeBadges();
+  let panel=$("profile-badges");
+  if(!panel){
+    panel=document.createElement("section");
+    panel.id="profile-badges";
+    panel.className="customize-panel";
+    $("profile-screen").appendChild(panel);
+  }
+  panel.innerHTML="<h3>Mes badges reçus 🏅</h3>";
+  const earned=BADGES.filter(b=>data.badges.includes(b.id));
+  if(!earned.length){
+    const empty=document.createElement("p");
+    empty.textContent="Tes premiers badges apparaîtront ici après tes réussites.";
+    empty.style.color="#9db2cb";
+    panel.appendChild(empty);
+  }else{
+    const list=document.createElement("div");
+    list.className="badges-list";
+    earned.forEach(b=>{
+      const item=document.createElement("div");
+      item.className="badge-item unlocked";
+      const icon=document.createElement("span");icon.textContent=b.icon;
+      const title=document.createElement("strong");title.textContent=b.title;
+      const description=document.createElement("small");description.textContent=b.desc;
+      item.append(icon,title,description);
+      list.appendChild(item);
+    });
+    panel.appendChild(list);
+  }
+};
+
 startApp();
