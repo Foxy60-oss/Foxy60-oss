@@ -114,6 +114,8 @@ function loadData(){
 
 let data = loadData();
 let currentUser = null;
+let passwordRecoveryActive = false;
+let recoveryUserId = null;
 let currentRole = "student";
 let currentClass = null;
 let currentTheme = null;
@@ -281,8 +283,12 @@ function createAuthInterface(){
       <button id="auth-forgot" class="auth-link" type="button">Mot de passe oublié ?</button>
       <form id="auth-recovery-form" class="auth-hidden">
         <label for="auth-new-password">Nouveau mot de passe</label>
-        <input id="auth-new-password" type="password" required minlength="6"
-          autocomplete="new-password" placeholder="6 caractères minimum">
+        <input id="auth-new-password" type="password" required minlength="10" maxlength="128"
+          autocomplete="new-password" placeholder="10 caractères minimum">
+        <label for="auth-confirm-password">Confirmer le nouveau mot de passe</label>
+        <input id="auth-confirm-password" type="password" required minlength="10" maxlength="128"
+          autocomplete="new-password" placeholder="Répète ton nouveau mot de passe">
+        <p class="auth-note">Choisis une phrase de passe longue et unique, que tu n'utilises pas ailleurs.</p>
         <button class="auth-submit" type="submit">Enregistrer le nouveau mot de passe</button>
       </form>
       <button id="auth-class-toggle" class="auth-switch">J'ai un code de classe</button>
@@ -357,27 +363,64 @@ function createAuthInterface(){
   $("auth-recovery-form").addEventListener("submit",async e=>{
     e.preventDefault();
     const password=$("auth-new-password").value;
+    const confirmation=$("auth-confirm-password").value;
     const errorBox=$("auth-error");
     const button=$("auth-recovery-form").querySelector("button");
     errorBox.className="auth-error";
     errorBox.textContent="";
+
+    if(!passwordRecoveryActive || !recoveryUserId){
+      errorBox.textContent="La vérification par e-mail n'est plus valide. Demande un nouveau lien de réinitialisation.";
+      $("auth-recovery-form").classList.add("auth-hidden");
+      $("auth-form").classList.remove("auth-hidden");
+      $("auth-forgot").classList.remove("auth-hidden");
+      return;
+    }
+    if(password.length<10){
+      errorBox.textContent="Choisis un mot de passe d'au moins 10 caractères.";
+      return;
+    }
+    if(password!==confirmation){
+      errorBox.textContent="Les deux mots de passe ne correspondent pas.";
+      $("auth-confirm-password").focus();
+      return;
+    }
+
     button.disabled=true;
-    button.textContent="Enregistrement...";
+    button.textContent="Vérification…";
     try{
+      // Vérification côté serveur : la session doit appartenir au compte
+      // qui a demandé la réinitialisation par e-mail.
+      const {data:userData,error:userError}=await db.auth.getUser();
+      if(userError) throw userError;
+      if(!userData?.user?.id || userData.user.id!==recoveryUserId){
+        throw new Error("La session de récupération est invalide ou expirée.");
+      }
+
+      button.textContent="Enregistrement…";
       const {error}=await db.auth.updateUser({password});
       if(error) throw error;
+
+      // Ferme la session de récupération sur cet appareil après le changement.
+      const {error:signOutError}=await db.auth.signOut({scope:"local"});
+      if(signOutError) console.warn("Fermeture de la session de récupération :",signOutError.message);
+
+      passwordRecoveryActive=false;
+      recoveryUserId=null;
       $("auth-recovery-form").classList.add("auth-hidden");
       $("auth-form").classList.remove("auth-hidden");
       $("auth-forgot").classList.remove("auth-hidden");
       $("auth-tabs").classList.remove("auth-hidden");
       $("auth-class-toggle").classList.remove("auth-hidden");
       $("auth-class-wrap").classList.add("auth-hidden");
-      errorBox.className="auth-success";
-      errorBox.textContent="Ton mot de passe a été modifié. Tu peux maintenant te connecter.";
       $("auth-password").value="";
       $("auth-new-password").value="";
+      $("auth-confirm-password").value="";
       history.replaceState(null,"",window.location.pathname+window.location.search);
+      errorBox.className="auth-success";
+      errorBox.textContent="Mot de passe modifié avec succès. Tu peux maintenant te connecter avec ton nouveau mot de passe.";
     }catch(error){
+      errorBox.className="auth-error";
       errorBox.textContent=translateAuthError(error.message);
     }finally{
       button.disabled=false;
@@ -1516,21 +1559,10 @@ async function startApp(){
   renderThemes();
   renderBadges();
 
-  const {data:sessionData,error}=await db.auth.getSession();
-
-  if(error) console.warn("Session :",error.message);
-
-  if(sessionData?.session?.user){
-    try{
-      await enterApplication(sessionData.session.user);
-    }catch(e){
-      console.error(e);
-      showToast("Impossible de charger ton compte : "+e.message);
-      $("auth-gate").classList.add("visible");
-    }
-  }
-
-  const showPasswordRecovery=()=>{
+  const showPasswordRecovery=(session)=>{
+    if(!session?.user?.id) return false;
+    passwordRecoveryActive=true;
+    recoveryUserId=session.user.id;
     $("auth-tabs").classList.add("auth-hidden");
     $("auth-form").classList.add("auth-hidden");
     $("auth-forgot").classList.add("auth-hidden");
@@ -1538,20 +1570,28 @@ async function startApp(){
     $("auth-class-wrap").classList.add("auth-hidden");
     $("auth-recovery-form").classList.remove("auth-hidden");
     $("auth-error").className="auth-error";
-    $("auth-error").textContent="Choisis un nouveau mot de passe pour ton compte.";
+    $("auth-error").textContent="Adresse e-mail vérifiée. Choisis maintenant un nouveau mot de passe.";
     $("auth-gate").classList.add("visible");
     $("auth-new-password").focus();
+    return true;
   };
 
+  // Écouter les événements Auth avant de récupérer la session afin de ne
+  // pas manquer le retour du lien sécurisé (flux implicite ou PKCE).
   db.auth.onAuthStateChange((event,session)=>{
     if(event==="PASSWORD_RECOVERY"){
-      showPasswordRecovery();
+      if(!showPasswordRecovery(session)){
+        $("auth-gate").classList.add("visible");
+        $("auth-error").textContent="Le lien a été reçu, mais la session de vérification est absente. Demande un nouveau lien.";
+      }
     }
     if(event==="SIGNED_OUT"){
       clearTimeout(syncTimer);
       currentUser=null;
       currentRole="student";
       currentClass=null;
+      passwordRecoveryActive=false;
+      recoveryUserId=null;
       removeTeacherNavigation();
       removeCreatorNavigation();
       $("application").classList.add("hidden");
@@ -1559,8 +1599,11 @@ async function startApp(){
     }
   });
 
-  // Supabase peut rediriger avec un fragment d'URL : attendre la session
-  // avant d'afficher le formulaire, sinon updateUser n'a aucun jeton valide.
+  const {data:sessionData,error}=await db.auth.getSession();
+  if(error) console.warn("Session :",error.message);
+
+  // Un lien de récupération implicite doit contenir un jeton et ouvrir
+  // une session valide. getUser() vérifie le compte auprès de Supabase.
   if(window.location.hash.includes("type=recovery")){
     const params=new URLSearchParams(window.location.hash.slice(1));
     const recoveryError=params.get("error_description")||params.get("error");
@@ -1569,12 +1612,28 @@ async function startApp(){
       $("auth-error").textContent="Le lien de réinitialisation est invalide ou expiré. Demande un nouvel e-mail.";
     }else{
       const {data:recoveryData,error:recoverySessionError}=await db.auth.getSession();
-      if(recoverySessionError||!recoveryData?.session){
+      if(!recoverySessionError && recoveryData?.session){
+        const {data:verifiedData,error:verifiedError}=await db.auth.getUser();
+        if(!verifiedError && verifiedData?.user?.id===recoveryData.session.user.id){
+          showPasswordRecovery(recoveryData.session);
+        }else{
+          $("auth-gate").classList.add("visible");
+          $("auth-error").textContent="La vérification du lien a échoué. Demande un nouveau lien de réinitialisation.";
+        }
+      }else{
         $("auth-gate").classList.add("visible");
         $("auth-error").textContent="La session de réinitialisation n'a pas pu être ouverte. Demande un nouveau lien et ouvre-le dans le même navigateur.";
-      }else{
-        showPasswordRecovery();
       }
+    }
+  }
+
+  if(sessionData?.session?.user && !passwordRecoveryActive){
+    try{
+      await enterApplication(sessionData.session.user);
+    }catch(e){
+      console.error(e);
+      showToast("Impossible de charger ton compte : "+e.message);
+      $("auth-gate").classList.add("visible");
     }
   }
 
@@ -1592,7 +1651,6 @@ async function startApp(){
     });
   }
 }
-
 
 /* =========================================================
    MANDARIN GO — évolutions pédagogiques et profil
