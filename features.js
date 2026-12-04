@@ -547,4 +547,202 @@ signOut=async()=>{
 };
 
 
+
+/* =========================================================
+   MANDARIN GO — Prononciation, clavier chinois et récompenses
+   ========================================================= */
+(function(){
+  let pronIndex=0,pronScore=0,recognition=null,manualMode=false;
+  const css=document.createElement("style");
+  css.textContent=""+
+    "#mg-pronunciation-screen{max-width:760px;margin:0 auto}"+
+    ".mg-pron-card{padding:24px;margin:18px 0;background:#102541;border:1px solid #315579;border-radius:22px;text-align:center}"+
+    ".mg-pron-character{font-size:clamp(48px,12vw,76px);font-weight:900;margin:16px 0;color:#f2f7ff}"+
+    ".mg-pron-pinyin{font-size:22px;color:#91c5ff;font-weight:800}"+
+    ".mg-pron-status{min-height:48px;padding:12px;border-radius:12px;background:#0a1b30;color:#c7dbf4;line-height:1.5;margin:16px 0}"+
+    ".mg-pron-actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}"+
+    ".mg-pron-actions button,.mg-keyboard-button{border:0;border-radius:12px;padding:12px 16px;font:800 14px Nunito,sans-serif;cursor:pointer}"+
+    ".mg-pron-primary{background:#398bfa;color:white}.mg-pron-secondary{background:#1b3c5d;color:#dcecff;border:1px solid #3c6289!important}"+
+    ".mg-pron-actions button:disabled{opacity:.55;cursor:wait}.mg-keyboard-button{display:block;margin:14px auto 0;background:#183858;color:#cfe5ff;border:1px solid #3d638a}"+
+    "#mg-keyboard-help{position:fixed;inset:0;z-index:12000;background:#020916d9;display:none;align-items:center;justify-content:center;padding:18px}"+
+    "#mg-keyboard-help.open{display:flex}.mg-keyboard-dialog{width:min(560px,100%);max-height:85vh;overflow:auto;background:#102541;border:1px solid #4779a8;border-radius:20px;padding:22px;color:#edf5ff;box-shadow:0 20px 70px #0009}"+
+    ".mg-keyboard-dialog h2{margin-top:0}.mg-keyboard-dialog ol{padding-left:22px;line-height:1.65}.mg-keyboard-dialog li{margin:7px 0}"+
+    ".mg-keyboard-dialog .mg-keyboard-close{margin-top:14px;width:100%;padding:12px;border:0;border-radius:11px;background:#398bfa;color:white;font-weight:900}"+
+    "@media(max-width:520px){.mg-pron-card{padding:17px}.mg-pron-actions button{width:100%}}";
+  document.head.appendChild(css);
+
+  const pron=document.createElement("section");
+  pron.id="mg-pronunciation-screen";
+  pron.className="screen";
+  pron.innerHTML=
+    "<div class='lesson-top'><button class='icon-btn' id='mg-pron-exit' type='button' aria-label='Quitter'>✕</button>"+
+    "<div class='lesson-progress'><div id='mg-pron-progress-fill'></div></div><span id='mg-pron-counter'>1/5</span></div>"+
+    "<div class='lesson-content'><span class='eyebrow'>ENTRAÎNEMENT ORAL</span><h1>À toi de prononcer !</h1>"+
+    "<p class='explanation'>Écoute le mot, puis prononce-le clairement en mandarin. Le navigateur essaiera de reconnaître ta voix.</p>"+
+    "<div class='lesson-mascot-row'><span class='lesson-mascot'>🐼</span><span id='mg-pron-mascot-message'>Prends ton temps et articule bien.</span></div>"+
+    "<div class='mg-pron-card'><div class='mg-pron-character' id='mg-pron-word'>你好</div><div class='mg-pron-pinyin' id='mg-pron-pinyin'>Nǐ hǎo</div>"+
+    "<p id='mg-pron-meaning'></p><div class='mg-pron-actions'><button type='button' class='mg-pron-secondary' id='mg-pron-listen'>🔊 Écouter</button>"+
+    "<button type='button' class='mg-pron-primary' id='mg-pron-record'>🎙️ Prononcer</button>"+
+    "<button type='button' class='mg-pron-primary' id='mg-pron-manual' hidden>J'ai répété à voix haute</button></div>"+
+    "<div class='mg-pron-status' id='mg-pron-status' aria-live='polite'>Appuie sur Prononcer et autorise le microphone si ton navigateur le demande.</div>"+
+    "<div class='mg-pron-actions'><button type='button' class='mg-pron-secondary' id='mg-pron-next' disabled>Mot suivant →</button></div></div>"+
+    "<p class='feature-hint' id='mg-pron-score'>Prononciations validées : 0/5 · Il en faut au moins 3.</p></div>"+
+    "<button class='mg-keyboard-button' type='button' id='mg-pron-keyboard'>⌨️ Ajouter le clavier chinois</button>";
+  const quiz=$("quiz-screen");
+  quiz.parentNode.insertBefore(pron,quiz.nextSibling);
+
+  const help=document.createElement("div");
+  help.id="mg-keyboard-help";
+  help.innerHTML="<div class='mg-keyboard-dialog' role='dialog' aria-modal='true' aria-labelledby='mg-keyboard-title'>"+
+    "<h2 id='mg-keyboard-title'>⌨️ Ajouter le clavier chinois</h2>"+
+    "<p>Pour écrire les caractères chinois, ajoute la méthode de saisie <strong>Chinois simplifié – Pinyin</strong> dans les paramètres de ton appareil. L'application ne peut pas modifier elle-même le clavier du système.</p>"+
+    "<div id='mg-keyboard-instructions'></div><button type='button' class='mg-keyboard-close' id='mg-keyboard-close'>J'ai compris</button></div>";
+  document.body.appendChild(help);
+
+  function openKeyboardHelp(){
+    const ua=navigator.userAgent||"";
+    let html="";
+    if(/Windows/i.test(ua)) html="<p><strong>Sur Windows 10 ou 11 :</strong></p><ol><li>Ouvre Paramètres.</li><li>Va dans Heure et langue, puis Langue et région (Windows 10 : Langue).</li><li>Choisis Ajouter une langue.</li><li>Recherche Chinois (simplifié, Chine) et installe-le.</li><li>Vérifie que la saisie de base est installée dans les options.</li><li>Utilise Windows + Espace pour changer de clavier.</li></ol>";
+    else if(/Android/i.test(ua)) html="<p><strong>Sur Android avec Gboard :</strong></p><ol><li>Ouvre les paramètres de Gboard.</li><li>Choisis Langues, puis Ajouter un clavier.</li><li>Recherche Chinois (simplifié).</li><li>Choisis Pinyin et valide.</li><li>Utilise le globe ou la barre d'espace pour changer de langue.</li></ol>";
+    else if(/iPhone|iPad|iPod/i.test(ua)) html="<p><strong>Sur iPhone ou iPad :</strong></p><ol><li>Ouvre Réglages, puis Général.</li><li>Va dans Clavier, puis Claviers.</li><li>Appuie sur Ajouter un clavier.</li><li>Choisis Chinois simplifié – Pinyin.</li><li>Utilise le bouton 🌐 pour changer de clavier.</li></ol>";
+    else if(/Macintosh|Mac OS/i.test(ua)) html="<p><strong>Sur Mac :</strong></p><ol><li>Ouvre Réglages Système, puis Clavier.</li><li>Dans Saisie de texte, clique sur Modifier.</li><li>Ajoute Chinois simplifié – Pinyin.</li><li>Utilise le menu de saisie pour changer de clavier.</li></ol>";
+    else if(/CrOS/i.test(ua)) html="<p><strong>Sur Chromebook :</strong></p><ol><li>Ouvre Paramètres, puis Langues et saisies.</li><li>Ouvre Méthodes de saisie et ajoute une méthode.</li><li>Choisis Chinois (Pinyin).</li><li>Utilise l'indicateur de langue pour changer.</li></ol>";
+    else html="<p>Dans les paramètres de ton appareil, ouvre Langue et clavier ou Clavier, puis ajoute Chinois simplifié – Pinyin. Les intitulés varient selon le modèle.</p>";
+    $("mg-keyboard-instructions").innerHTML=html;
+    help.classList.add("open");
+  }
+  $("mg-pron-keyboard").addEventListener("click",openKeyboardHelp);
+  $("mg-keyboard-close").addEventListener("click",()=>help.classList.remove("open"));
+  help.addEventListener("click",e=>{if(e.target===help)help.classList.remove("open");});
+
+  const lessonContent=document.querySelector("#lesson-screen .lesson-content");
+  if(lessonContent){
+    const keyboardButton=document.createElement("button");
+    keyboardButton.type="button";
+    keyboardButton.className="mg-keyboard-button";
+    keyboardButton.textContent="⌨️ Ajouter le clavier chinois";
+    keyboardButton.addEventListener("click",openKeyboardHelp);
+    lessonContent.append(keyboardButton);
+  }
+
+  /* Les récompenses deviennent symboliques : l'évaluation décide du déblocage. */
+  const previousAddXP=addXP;
+  addXP=function(amount){
+    const before=data.gems;
+    previousAddXP(Math.min(3,Math.max(0,Math.round(Number(amount)||0))));
+    if(data.gems>before+1){data.gems=before+1;saveData();updateUI();}
+  };
+  unlockBadge=function(id){
+    if(data.badges.includes(id))return false;
+    data.badges.push(id);
+    const badge=BADGES.find(item=>item.id===id);
+    if(badge)showToast("Badge obtenu : "+badge.title+" 🏅");
+    return true;
+  };
+
+  function normalize(value){
+    return String(value||"").normalize("NFKC").toLowerCase()
+      .replace(/[\s，。！？、,.!?'"“”]/g,"")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  }
+  function stopRecognition(){
+    if(recognition){try{recognition.abort();}catch(e){}recognition=null;}
+  }
+  function drawPronunciation(){
+    const w=currentTheme.words[pronIndex];
+    $("mg-pron-word").textContent=w[0];
+    $("mg-pron-pinyin").textContent=w[1];
+    $("mg-pron-meaning").textContent=w[2];
+    $("mg-pron-counter").textContent=(pronIndex+1)+"/"+currentTheme.words.length;
+    $("mg-pron-progress-fill").style.width=((pronIndex+1)/currentTheme.words.length*100)+"%";
+    $("mg-pron-score").textContent="Prononciations validées : "+pronScore+"/5 · Il en faut au moins 3.";
+    $("mg-pron-status").textContent=manualMode
+      ?"Mode manuel : écoute le modèle, répète à voix haute, puis valide ton entraînement."
+      :"Écoute le mot, puis appuie sur Prononcer et dis-le clairement.";
+    $("mg-pron-record").hidden=!(window.SpeechRecognition||window.webkitSpeechRecognition);
+    $("mg-pron-manual").hidden=!manualMode;
+    $("mg-pron-next").disabled=true;
+    $("mg-pron-next").textContent=pronIndex===4?"Voir mon résultat":"Mot suivant →";
+  }
+  function markPronunciation(ok,heard){
+    if(ok){
+      pronScore++;
+      $("mg-pron-status").textContent="Bien joué ! "+(heard||"Prononciation validée")+" ✓";
+      $("mg-pron-mascot-message").textContent="Bonne articulation !";
+    }else{
+      $("mg-pron-status").textContent="Le mot n'a pas été reconnu. Écoute encore le modèle et essaie de respecter les tons.";
+      $("mg-pron-mascot-message").textContent="Pas grave, les tons demandent de l'entraînement.";
+    }
+    $("mg-pron-score").textContent="Prononciations validées : "+pronScore+"/5 · Il en faut au moins 3.";
+    $("mg-pron-next").disabled=false;
+    $("mg-pron-record").disabled=false;
+    $("mg-pron-manual").disabled=false;
+  }
+  function recordPronunciation(){
+    const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!API){manualMode=true;$("mg-pron-status").textContent="La reconnaissance vocale n'est pas disponible. Écoute le modèle, répète à voix haute, puis valide ton entraînement."; $("mg-pron-manual").hidden=false;return;}
+    stopRecognition();
+    const rec=new API();recognition=rec;rec.lang="zh-CN";rec.interimResults=false;rec.maxAlternatives=4;
+    $("mg-pron-record").disabled=true;
+    $("mg-pron-status").textContent="J'écoute… Prononce le mot en chinois.";
+    rec.onresult=event=>{
+      const w=currentTheme.words[pronIndex];
+      const alternatives=Array.from(event.results[0]||[]).map(item=>item.transcript||"");
+      const han=normalize(w[0]),pinyin=normalize(w[1]);
+      const match=alternatives.find(value=>{const heard=normalize(value);return heard===han||heard.includes(han)||heard===pinyin;});
+      markPronunciation(Boolean(match),match||alternatives[0]||"");
+    };
+    rec.onerror=event=>{
+      $("mg-pron-record").disabled=false;
+      $("mg-pron-status").textContent=event.error==="not-allowed"
+        ?"Le microphone est bloqué. Autorise-le dans ton navigateur, puis réessaie."
+        :"Je n'ai pas bien entendu. Vérifie ton micro et réessaie.";
+    };
+    rec.onend=()=>{if(recognition===rec)recognition=null;$("mg-pron-record").disabled=false;};
+    try{rec.start();}catch(e){$("mg-pron-record").disabled=false;$("mg-pron-status").textContent="Impossible de démarrer le microphone. Réessaie.";}
+  }
+
+  $("mg-pron-listen").addEventListener("click",()=>speak(currentTheme.words[pronIndex][0]));
+  $("mg-pron-record").addEventListener("click",recordPronunciation);
+  $("mg-pron-manual").addEventListener("click",()=>markPronunciation(true,"Entraînement manuel"));
+  $("mg-pron-next").addEventListener("click",()=>{
+    stopRecognition();pronIndex++;
+    if(pronIndex<currentTheme.words.length){drawPronunciation();return;}
+    completeLesson();
+  });
+  $("mg-pron-exit").addEventListener("click",()=>{stopRecognition();showHome();});
+
+  function completeLesson(){
+    const quizScore=Math.round(correctAnswers/currentTheme.words.length*20);
+    const passed=quizScore>=15&&pronScore>=3;
+    const first=passed&&!data.lessons.includes(currentTheme.id);
+    earnedXP=passed?Math.min(3,Math.max(1,correctAnswers-1)):1;
+    if(first)data.lessons.push(currentTheme.id);
+    addXP(earnedXP);
+    let badge=null;
+    if(passed&&data.lessons.length>=1&&unlockBadge("first"))badge=BADGES.find(b=>b.id==="first");
+    if(passed&&data.learned.length>=5&&unlockBadge("words5"))badge=BADGES.find(b=>b.id==="words5");
+    if(passed&&correctAnswers===5&&unlockBadge("perfect"))badge=BADGES.find(b=>b.id==="perfect");
+    if(passed&&data.lessons.length>=3&&unlockBadge("three"))badge=BADGES.find(b=>b.id==="three");
+    saveData();
+    $("result-xp").textContent="+"+earnedXP;
+    $("result-correct").textContent=quizScore+"/20 · Oral "+pronScore+"/5";
+    $("result-title").textContent=passed?"Étape validée !":"Encore un entraînement !";
+    $("result-message").textContent=passed
+      ?"Tu as réussi l'évaluation écrite et l'entraînement oral. La prochaine étape est débloquée."
+      :"Il faut au moins 15/20 au quiz et 3/5 en prononciation pour débloquer la suite. Révise et recommence.";
+    $("result-mascot").textContent=passed?"🐼📘":"🐼🎧";
+    $("result-new-badge").classList.toggle("hidden",!badge);
+    if(badge)$("result-new-badge").textContent=badge.icon+" Badge obtenu : "+badge.title;
+    updateUI();renderBadges();renderThemes();showScreen("result-screen");
+    if(passed)celebrate();
+  }
+  finishLesson=function(){
+    pronIndex=0;pronScore=0;
+    manualMode=!(window.SpeechRecognition||window.webkitSpeechRecognition);
+    drawPronunciation();
+    showScreen("mg-pronunciation-screen");
+  };
+})();
+
 })();
