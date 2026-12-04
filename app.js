@@ -1508,27 +1508,36 @@ function showProfile(){
 }
 
 function renderChoices(){
-  $("avatar-choices").innerHTML=AVATARS.map(a=>
-    `<button class="choice ${data.avatar===a?"selected":""}" data-avatar="${a}" aria-label="Avatar ${a}">${a}</button>`
-  ).join("");
-
-  $("companion-choices").innerHTML=COMPANIONS.map(a=>
-    `<button class="choice ${data.companion===a?"selected":""}" data-companion="${a}" aria-label="Compagnon ${a}">${a}</button>`
-  ).join("");
-
-  $("avatar-choices").querySelectorAll("[data-avatar]").forEach(b=>{
-    b.addEventListener("click",()=>{
-      data.avatar=b.dataset.avatar;
+  // Images SVG dédiées pour les deux emojis qui s'affichent mal sur certains PC Windows.
+  const emojiImages={
+    "🦊":"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f98a.svg",
+    "🐉":"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/1f409.svg"
+  };
+  const makeChoice=(emoji,type)=>{
+    const button=document.createElement("button");
+    button.className="choice "+(data[type]===emoji?"selected":"");
+    button.dataset[type]=emoji;
+    button.setAttribute("aria-label",(type==="avatar"?"Avatar ":"Compagnon ")+emoji);
+    if(emojiImages[emoji]){
+      const img=document.createElement("img");
+      img.src=emojiImages[emoji];
+      img.alt=emoji;
+      img.className="emoji";
+      img.draggable=false;
+      img.onerror=()=>{img.replaceWith(document.createTextNode(emoji));};
+      button.appendChild(img);
+    }else{
+      button.textContent=emoji;
+    }
+    button.addEventListener("click",()=>{
+      data[type]=emoji;
       saveData();renderChoices();updateUI();
     });
-  });
+    return button;
+  };
 
-  $("companion-choices").querySelectorAll("[data-companion]").forEach(b=>{
-    b.addEventListener("click",()=>{
-      data.companion=b.dataset.companion;
-      saveData();renderChoices();updateUI();
-    });
-  });
+  $("avatar-choices").replaceChildren(...AVATARS.map(a=>makeChoice(a,"avatar")));
+  $("companion-choices").replaceChildren(...COMPANIONS.map(a=>makeChoice(a,"companion")));
 }
 
 function saveProfile(){
