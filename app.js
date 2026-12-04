@@ -2134,11 +2134,26 @@ async function requireCreatorMfa(){
 
   const {data:factorData,error:factorError}=await db.auth.mfa.listFactors();
   if(factorError) throw factorError;
-  const verified=(factorData?.totp||[]).find(f=>f.status==="verified");
+  const factors=factorData?.totp||[];
+  const verified=factors.find(f=>f.status==="verified");
   let factorId=verified?.id||null;
   let enrollment=null;
 
   if(!factorId){
+    // Une ancienne configuration non terminée peut bloquer un nouvel
+    // enrôlement avec le même nom. On ne retire que ce facteur précis
+    // et uniquement s'il n'a jamais été vérifié.
+    const pending=factors.find(f=>
+      f.status==="unverified" &&
+      f.friendly_name==="MANDARIN GO — Directeur"
+    );
+    if(pending){
+      const {error:removeError}=await db.auth.mfa.unenroll({
+        factorId:pending.id
+      });
+      if(removeError) throw removeError;
+    }
+
     const {data,error}=await db.auth.mfa.enroll({
       factorType:"totp",
       friendlyName:"MANDARIN GO — Directeur"
