@@ -2142,116 +2142,101 @@ ensureCreatorScreen=function(){
 
 
 /* =========================================================
-   MANDARIN GO — double authentification du Créateur (TOTP)
+   MANDARIN GO — vérification du Créateur par e-mail
    ========================================================= */
-async function requireCreatorMfa(){
-  const {data:aalData,error:aalError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
-  if(aalError) throw aalError;
-  if(aalData?.currentLevel==="aal2") return true;
-
-  const {data:factorData,error:factorError}=await db.auth.mfa.listFactors();
-  if(factorError) throw factorError;
-  const factors=factorData?.totp||[];
-  const verified=factors.find(f=>f.status==="verified");
-  let factorId=verified?.id||null;
-  let enrollment=null;
-
-  if(!factorId){
-    // Une ancienne configuration non terminée peut bloquer un nouvel
-    // enrôlement avec le même nom. On ne retire que ce facteur précis
-    // et uniquement s'il n'a jamais été vérifié.
-    const pending=factors.find(f=>
-      f.status==="unverified" &&
-      f.friendly_name==="MANDARIN GO — Directeur"
-    );
-    if(pending){
-      const {error:removeError}=await db.auth.mfa.unenroll({
-        factorId:pending.id
-      });
-      if(removeError) throw removeError;
-    }
-
-    const {data,error}=await db.auth.mfa.enroll({
-      factorType:"totp",
-      friendlyName:"MANDARIN GO — Directeur"
-    });
-    if(error) throw error;
-    enrollment=data;
-    factorId=data.id;
-  }
+async function requireCreatorEmailVerification(user){
+  const email=(user?.email||"").trim();
+  if(!email) throw new Error("Aucune adresse e-mail n'est associée au compte Créateur.");
 
   $("auth-gate").classList.add("visible");
   $("creator-mfa-step")?.remove();
+  $("creator-email-step")?.remove();
+
   const box=document.querySelector("#auth-gate .auth-box");
   const panel=document.createElement("section");
-  panel.id="creator-mfa-step";
+  panel.id="creator-email-step";
   panel.style.cssText="margin-top:18px;padding:18px;border:1px solid #477caf;border-radius:16px;background:#0b1c31";
   const heading=document.createElement("h3");
-  heading.textContent="Vérification renforcée du compte Créateur";
+  heading.textContent="Vérification du compte Créateur par e-mail";
   const description=document.createElement("p");
   description.style.cssText="font-size:13px;line-height:1.55;color:#b8cce3;margin:10px 0";
-  description.textContent=enrollment
-    ?"Pour protéger l'espace directeur, configure une validation en deux étapes. Scanne ce QR code dans une application d'authentification, puis saisis le code à 6 chiffres affiché."
-    :"Saisis le code à 6 chiffres de ton application d'authentification pour ouvrir l'espace directeur.";
-  panel.append(heading,description);
-
-  if(enrollment?.totp?.qr_code){
-    const qr=document.createElement("img");
-    qr.alt="QR code de configuration de la double authentification";
-    // Supabase renvoie le QR TOTP sous forme de SVG brut.
-    // Le navigateur doit recevoir une URL de données pour l'afficher dans <img>.
-    const qrPayload=enrollment.totp.qr_code;
-    qr.src=qrPayload.startsWith("data:")
-      ? qrPayload
-      : "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(qrPayload);
-    qr.style.cssText="display:block;width:190px;height:190px;max-width:100%;margin:12px auto;background:white;padding:8px;border-radius:12px";
-    panel.appendChild(qr);
-    const secretLabel=document.createElement("p");
-    secretLabel.textContent="Clé de configuration (à garder secrète) :";
-    secretLabel.style.cssText="font-size:12px;color:#b8cce3";
-    const secret=document.createElement("code");
-    secret.textContent=enrollment.totp.secret;
-    secret.style.cssText="display:block;overflow-wrap:anywhere;padding:10px;background:#071326;border-radius:8px;color:#9fcaff";
-    panel.append(secretLabel,secret);
-  }
-
+  description.textContent="Pour protéger l'espace Créateur, nous allons envoyer un code de vérification à l'adresse e-mail associée à ton compte.";
+  const maskedEmail=email.replace(/^(.{1,2})[^@]*/,"$1••••");
+  const address=document.createElement("p");
+  address.textContent=maskedEmail;
+  address.style.cssText="font-size:13px;color:#9fcaff;font-weight:800";
+  const send=document.createElement("button");
+  send.type="button";send.className="auth-submit";send.textContent="Envoyer le code par e-mail";
   const form=document.createElement("form");
   form.style.cssText="display:grid;gap:10px;margin-top:12px";
   const input=document.createElement("input");
   input.type="text";input.inputMode="numeric";input.autocomplete="one-time-code";
   input.pattern="[0-9]{6}";input.maxLength=6;input.required=true;
-  input.placeholder="Code à 6 chiffres";
+  input.placeholder="Code reçu par e-mail";
   input.style.cssText="width:100%;box-sizing:border-box;padding:13px;border-radius:10px;background:#071326;color:white;border:1px solid #365577;font:inherit;letter-spacing:5px;text-align:center";
-  const feedback=document.createElement("p");
-  feedback.setAttribute("role","alert");
-  feedback.style.cssText="font-size:12px;color:#ffaaaa;min-height:18px";
   const submit=document.createElement("button");
   submit.type="submit";submit.className="auth-submit";submit.textContent="Vérifier et ouvrir l'espace";
+  submit.disabled=true;
+  const feedback=document.createElement("p");
+  feedback.setAttribute("role","status");
+  feedback.style.cssText="font-size:12px;color:#ffaaaa;min-height:18px";
   form.append(input,submit,feedback);
-  panel.appendChild(form);
+  panel.append(heading,description,address,send,form);
   box.appendChild(panel);
-  input.focus();
+
+  let sent=false;
+  send.addEventListener("click",async()=>{
+    send.disabled=true;send.textContent="Envoi en cours…";feedback.textContent="";
+    try{
+      const {error}=await db.auth.signInWithOtp({
+        email,
+        options:{shouldCreateUser:false}
+      });
+      if(error) throw error;
+      sent=true;
+      submit.disabled=false;
+      send.textContent="Renvoyer le code";
+      feedback.style.color="#9fe7bd";
+      feedback.textContent="E-mail envoyé. Consulte ta boîte de réception et les courriers indésirables.";
+      input.focus();
+    }catch(error){
+      feedback.style.color="#ffaaaa";
+      feedback.textContent=translateAuthError(error.message);
+      send.disabled=false;send.textContent="Réessayer l'envoi";
+    }
+  });
 
   return await new Promise(resolve=>{
     form.addEventListener("submit",async event=>{
       event.preventDefault();
-      const code=input.value.replace(/\s/g,"");
-      if(!/^\d{6}$/.test(code)){feedback.textContent="Entre le code à 6 chiffres.";return;}
-      submit.disabled=true;submit.textContent="Vérification…";feedback.textContent="";
+      if(!sent){feedback.textContent="Demande d'abord un code par e-mail.";return;}
+      const token=input.value.replace(/\s/g,"");
+      if(!/^\d{6}$/.test(token)){feedback.textContent="Entre le code à 6 chiffres reçu par e-mail.";return;}
+      submit.disabled=true;submit.textContent="Vérification…";feedback.style.color="#ffaaaa";feedback.textContent="";
       try{
-        const {data:challenge,error:challengeError}=await db.auth.mfa.challenge({factorId});
-        if(challengeError) throw challengeError;
-        const {error:verifyError}=await db.auth.mfa.verify({
-          factorId,challengeId:challenge.id,code
-        });
-        if(verifyError) throw verifyError;
-        const {data:confirmed,error:confirmedError}=await db.auth.mfa.getAuthenticatorAssuranceLevel();
-        if(confirmedError) throw confirmedError;
-        if(confirmed?.currentLevel!=="aal2") throw new Error("La validation renforcée n'a pas été confirmée.");
+        const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
+        if(error) throw error;
+        if(!data?.user?.id || data.user.id!==user.id){
+          await db.auth.signOut({scope:"local"});
+          throw new Error("Le code reçu ne correspond pas au compte Créateur connecté.");
+        }
+
+        // L'e-mail remplace l'ancien facteur TOTP : après validation réussie,
+        // retirer uniquement les facteurs TOTP de ce compte Créateur.
+        const {data:factorsData,error:factorsError}=await db.auth.mfa.listFactors();
+        if(factorsError) throw factorsError;
+        for(const factor of (factorsData?.totp||[])){
+          const {error:removeError}=await db.auth.mfa.unenroll({factorId:factor.id});
+          if(removeError) throw removeError;
+        }
+
         panel.remove();
         resolve(true);
       }catch(error){
-        feedback.textContent="Code incorrect ou expiré. Réessaie.";
+        feedback.style.color="#ffaaaa";
+        feedback.textContent=error.message?.includes("rate limit")
+          ?"Trop de tentatives. Attends un peu avant de demander un nouveau code."
+          :"Code incorrect, expiré ou non associé au compte Créateur. Réessaie.";
         input.value="";input.focus();
         submit.disabled=false;submit.textContent="Vérifier et ouvrir l'espace";
       }
@@ -2264,7 +2249,7 @@ enterApplication=async function(user){
   const {data:profile,error}=await db.from("profiles").select("role").eq("id",user.id).single();
   if(error) throw error;
   if(profile?.role==="creator"){
-    const verified=await requireCreatorMfa();
+    const verified=await requireCreatorEmailVerification(user);
     if(!verified) return;
   }
   await enterApplicationBeforeMfa(user);
