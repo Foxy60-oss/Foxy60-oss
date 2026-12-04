@@ -25,4 +25,24 @@ async function loadTeacherTools(){if(currentRole!=="teacher")return;let p=$("mg-
 
 /* Détails créateur et recommandation MFA, sans prétendre activer MFA automatiquement. */
 const oldCreator=showCreatorDashboard;showCreatorDashboard=function(){oldCreator();if(currentRole!=="creator")return;let p=$("mg-creator-security");if(!p){p=document.createElement("div");p.id="mg-creator-security";p.className="feature-panel";$("creator-screen").append(p);}p.innerHTML="<h3>🔐 Session créateur</h3><p>Compte : "+(currentUser.email||"—")+"</p><p class='feature-hint'>Dernière connexion : "+(currentUser.last_sign_in_at?new Date(currentUser.last_sign_in_at).toLocaleString("fr-FR"):"indisponible")+"</p><div class='feature-alert'>Active la MFA dans Supabase pour ajouter un second facteur. Le rôle Créateur est protégé en base ; cette page ne remplace pas la MFA.</div>";};
+
+const oldCreatorWithPanel=showCreatorDashboard;
+showCreatorDashboard=function(){
+  oldCreatorWithPanel();
+  if(currentRole!=="creator")return;
+  let panel=$("mg-broadcast");
+  if(!panel){panel=document.createElement("section");panel.id="mg-broadcast";panel.className="feature-panel";panel.innerHTML="<h3>📣 Annonce de mise à jour</h3><input id='mg-broadcast-title' maxlength='120' placeholder='Titre de la nouveauté'><textarea id='mg-broadcast-body' maxlength='500' placeholder='Explique le changement aux utilisateurs concernés'></textarea><button id='mg-broadcast-send'>Notifier tous les comptes</button>";$("creator-screen").append(panel);
+    $("mg-broadcast-send").onclick=async function(){
+      const title=$("mg-broadcast-title").value.trim(),body=$("mg-broadcast-body").value.trim();
+      if(!title||!body)return toast("Complète le titre et le message.");
+      const users=await db.from("profiles").select("id");
+      if(users.error)return toast(users.error.message);
+      const rows=(users.data||[]).filter(function(x){return x.id!==currentUser.id;}).map(function(x){return {user_id:x.id,title:title,body:body};});
+      if(rows.length){const sent=await db.from("user_notifications").insert(rows);if(sent.error)return toast(sent.error.message);}
+      $("mg-broadcast-title").value="";$("mg-broadcast-body").value="";
+      toast("Annonce envoyée à "+rows.length+" comptes.");
+    };
+  }
+};
+
 })();
