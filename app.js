@@ -2414,4 +2414,5 @@ function enableEmojiRendering(){
   loadTwemoji();
 }
 
+enableEmojiRendering();
 startApp();
