@@ -552,11 +552,121 @@ function translateAuthError(message){
   return message||"Une erreur est survenue. Réessaie.";
 }
 
+function showWelcomeForNewAccount(createdAt){
+  if(!currentUser?.id || !createdAt) return;
+  const createdTime=new Date(createdAt).getTime();
+  if(!Number.isFinite(createdTime)) return;
+  const accountAge=Date.now()-createdTime;
+  const thirtyDays=30*24*60*60*1000;
+  // Le message est réservé aux comptes créés au cours des 30 derniers jours.
+  if(accountAge<0 || accountAge>thirtyDays) return;
+
+  const storageKey="mandarinGoWelcomeSeen_"+currentUser.id;
+  try{
+    if(localStorage.getItem(storageKey)==="yes") return;
+  }catch(error){
+    console.warn("État du message de bienvenue indisponible :",error);
+  }
+
+  const copy=currentRole==="teacher"
+    ? {
+        icon:"🎓",
+        title:"Bienvenue dans MANDARIN GO, professeur !",
+        message:"Ton espace est prêt pour accompagner tes élèves dans leur découverte du chinois.",
+        tips:[
+          "Crée ta première classe depuis l’espace Professeur.",
+          "Partage son code avec tes élèves pour qu’ils puissent la rejoindre.",
+          "Publie des exercices, échange avec ta classe et suis les progrès de chacun."
+        ],
+        button:"Découvrir mon espace professeur"
+      }
+    : currentRole==="creator"
+    ? {
+        icon:"👑",
+        title:"Bienvenue dans ton espace Créateur !",
+        message:"Tu peux maintenant piloter MANDARIN GO et accompagner le développement de la plateforme.",
+        tips:[
+          "Consulte les comptes et les espaces de classe.",
+          "Utilise les outils de gestion avec attention.",
+          "Les changements de rôle et les accès restent protégés côté base de données."
+        ],
+        button:"Accéder au tableau de bord"
+      }
+    : {
+        icon:"🐼",
+        title:"Bienvenue dans MANDARIN GO !",
+        message:"Prêt à découvrir le chinois pas à pas ? Ton aventure commence ici.",
+        tips:[
+          "Commence par le parcours des salutations, puis avance étape par étape.",
+          "Rejoins ta classe avec le code donné par ton professeur.",
+          "Gagne des XP, relève les défis et retrouve tes progrès dans ton profil."
+        ],
+        button:"C’est parti !"
+      };
+
+  const style=document.createElement("style");
+  style.id="welcome-modal-style";
+  style.textContent=`
+    #welcome-modal{position:fixed;inset:0;z-index:12000;display:flex;align-items:center;
+      justify-content:center;padding:20px;background:#020916d9;backdrop-filter:blur(9px)}
+    #welcome-modal .welcome-card{width:min(520px,100%);box-sizing:border-box;padding:30px;
+      border:1px solid #35608d;border-radius:25px;background:linear-gradient(145deg,#122d4d,#0b1c32);
+      box-shadow:0 25px 90px #0009;color:#eef5ff;font-family:Nunito,sans-serif;
+      animation:welcomePop .35s ease-out}
+    #welcome-modal .welcome-icon{font-size:48px;text-align:center;margin-bottom:8px}
+    #welcome-modal h2{font-size:25px;text-align:center;margin:8px 0 10px}
+    #welcome-modal .welcome-intro{color:#b9cce2;text-align:center;line-height:1.6}
+    #welcome-modal ul{padding-left:22px;line-height:1.7;color:#dceaff}
+    #welcome-modal li{margin:8px 0}
+    #welcome-modal .welcome-action{width:100%;margin-top:12px;padding:14px;border:0;border-radius:13px;
+      background:#398bfa;color:white;font:900 15px Nunito,sans-serif;cursor:pointer}
+    @keyframes welcomePop{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+    @media(max-width:480px){#welcome-modal .welcome-card{padding:23px 19px}#welcome-modal h2{font-size:22px}}
+  `;
+  document.head.appendChild(style);
+
+  const modal=document.createElement("div");
+  modal.id="welcome-modal";
+  modal.setAttribute("role","dialog");
+  modal.setAttribute("aria-modal","true");
+  modal.setAttribute("aria-labelledby","welcome-title");
+  const card=document.createElement("div");
+  card.className="welcome-card";
+  const icon=document.createElement("div");
+  icon.className="welcome-icon";
+  icon.textContent=copy.icon;
+  const title=document.createElement("h2");
+  title.id="welcome-title";
+  title.textContent=copy.title;
+  const intro=document.createElement("p");
+  intro.className="welcome-intro";
+  intro.textContent=copy.message;
+  const list=document.createElement("ul");
+  copy.tips.forEach(tip=>{
+    const item=document.createElement("li");
+    item.textContent=tip;
+    list.appendChild(item);
+  });
+  const button=document.createElement("button");
+  button.className="welcome-action";
+  button.type="button";
+  button.textContent=copy.button;
+  button.addEventListener("click",()=>{
+    try{localStorage.setItem(storageKey,"yes");}catch(error){}
+    modal.remove();
+    style.remove();
+  });
+  card.append(icon,title,intro,list,button);
+  modal.appendChild(card);
+  document.body.appendChild(modal);
+  button.focus();
+}
+
 async function enterApplication(user){
   currentUser=user;
 
   const {data:profile,error}=await db.from("profiles")
-    .select("display_name,role")
+    .select("display_name,role,created_at")
     .eq("id",user.id)
     .single();
 
@@ -566,6 +676,7 @@ async function enterApplication(user){
   if(profile.display_name) data.name=profile.display_name;
 
   await loadCloudProgress();
+  showWelcomeForNewAccount(profile.created_at);
 
   $("auth-gate").classList.remove("visible");
   $("intro").classList.add("hide");
