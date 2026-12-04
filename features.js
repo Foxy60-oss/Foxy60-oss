@@ -15,9 +15,55 @@ const bio=document.createElement("div");bio.className="feature-panel";bio.innerH
 const fab=document.createElement("button");fab.className="ai-fab";fab.textContent="中";const win=document.createElement("div");win.className="ai-window";win.innerHTML="<b>🐼 Assistant de révision</b><p class='feature-hint'>Questions uniquement sur les mots déjà accessibles.</p><div id='mg-ai-answer'>Pose une question sur ton vocabulaire.</div><input id='mg-ai-question' maxlength='180' placeholder='Que signifie 你好 ?'><button id='mg-ai-ask'>Demander</button>";document.body.append(fab,win);fab.onclick=()=>win.classList.toggle("open");$("mg-ai-ask").onclick=()=>{const q=$("mg-ai-question").value.toLowerCase(),words=themes.filter((t,i)=>isThemeUnlocked(i)).flatMap(t=>t.words),w=words.find(x=>q.includes(x[0].toLowerCase())||q.includes(x[2].toLowerCase()));$("mg-ai-answer").textContent=!q?"Écris une question.":w?w[0]+" ("+w[1]+") signifie "+w[2]+". "+w[3]:"Ce thème n'est pas encore débloqué. Je ne réponds pas sur les étapes futures.";};
 
 /* Espace classe : messages, appréciations et rappels individuels. */
-const studentBox=document.createElement("section");studentBox.className="feature-panel";studentBox.id="mg-student-box";studentBox.innerHTML="<h3>📬 Ma classe</h3><button id='mg-refresh'>Actualiser</button><div id='mg-student-feed'></div><input id='mg-student-message' maxlength='1000' placeholder='Écrire au professeur...'><button id='mg-send-student'>Envoyer</button>";$("home-screen").append(studentBox);
-async function loadStudent(){if(!currentUser||currentRole!=="student"){studentBox.hidden=true;return;}studentBox.hidden=false;const [m,f,n]=await Promise.all([db.from("class_members").select("class_id").eq("student_id",currentUser.id),db.from("teacher_feedback").select("kind,content,created_at").eq("student_id",currentUser.id).order("created_at",{ascending:false}),db.from("user_notifications").select("id,title,body,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false})]);const feed=$("mg-student-feed");feed.innerHTML="";(n.data||[]).forEach(x=>{const d=document.createElement("div");d.className="feature-row";d.textContent=x.title+" — "+x.body;feed.append(d);if(!x.read_at){const b=document.createElement("button");b.textContent="Lu";b.onclick=async()=>{await db.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",x.id);loadStudent();};d.append(b);}});(f.data||[]).forEach(x=>{const d=document.createElement("div");d.className="feature-row";d.textContent=(x.kind==="sanction"?"Rappel de travail : ":"Appréciation : ")+x.content;feed.append(d);});const ids=(m.data||[]).map(x=>x.class_id);for(const id of ids){const r=await db.from("class_messages").select("sender_id,body,created_at").eq("class_id",id).order("created_at",{ascending:true}).limit(40);(r.data||[]).forEach(x=>{const d=document.createElement("div");d.className="feature-chat";d.textContent=(x.sender_id===currentUser.id?"Moi : ":"Classe : ")+x.body;feed.append(d);});}$("mg-send-student").onclick=async()=>{const body=$("mg-student-message").value.trim();if(!body||!ids.length)return toast("Rejoins une classe avant d'envoyer un message.");const r=await db.from("class_messages").insert({class_id:ids[0],sender_id:currentUser.id,body});if(r.error)return toast(r.error.message);$("mg-student-message").value="";loadStudent();};}
-$("mg-refresh").onclick=loadStudent;const oldEnter=enterApplication;enterApplication=async u=>{await oldEnter(u);if(currentRole==="student")loadStudent();else studentBox.hidden=true;};const oldHome=showHome;showHome=function(){oldHome();if(currentRole==="student"&&currentUser)loadStudent();};
+const studentBox=document.createElement("section");studentBox.className="feature-panel";studentBox.id="mg-student-box";studentBox.innerHTML="<h3>📬 Mes retours de classe</h3><button id='mg-refresh'>Actualiser</button><div id='mg-student-feed'></div><p class='feature-hint'>Les discussions de classe sont disponibles dans l’onglet Discussions.</p>";$("home-screen").append(studentBox);
+async function loadStudent(){
+  if(!currentUser||currentRole!=="student"){studentBox.hidden=true;return;}
+  studentBox.hidden=false;
+  const [feedback,notifications]=await Promise.all([
+    db.from("teacher_feedback").select("kind,content,created_at").eq("student_id",currentUser.id).order("created_at",{ascending:false}),
+    db.from("user_notifications").select("id,title,body,read_at").eq("user_id",currentUser.id).order("created_at",{ascending:false})
+  ]);
+  const feed=$("mg-student-feed");
+  feed.innerHTML="";
+  if(notifications.error||feedback.error){
+    const error=document.createElement("p");
+    error.textContent="Impossible de charger les retours pour le moment.";
+    feed.append(error);
+    return;
+  }
+  (notifications.data||[]).forEach(item=>{
+    const row=document.createElement("div");
+    row.className="feature-row";
+    const content=document.createElement("span");
+    content.textContent=item.title+" — "+item.body;
+    row.append(content);
+    if(!item.read_at){
+      const read=document.createElement("button");
+      read.textContent="Lu";
+      read.addEventListener("click",async()=>{
+        const result=await db.from("user_notifications").update({read_at:new Date().toISOString()}).eq("id",item.id);
+        if(result.error)return toast("Impossible de marquer comme lu.");
+        loadStudent();
+      });
+      row.append(read);
+    }
+    feed.append(row);
+  });
+  (feedback.data||[]).forEach(item=>{
+    const row=document.createElement("div");
+    row.className="feature-row";
+    row.textContent=(item.kind==="sanction"?"Rappel de travail : ":"Appréciation : ")+item.content;
+    feed.append(row);
+  });
+  if(!feed.children.length){
+    const empty=document.createElement("p");
+    empty.className="feature-hint";
+    empty.textContent="Aucun nouveau retour pour le moment.";
+    feed.append(empty);
+  }
+}
+$("mg-refresh").onclick=loadStudent;
+const oldEnter=enterApplication;enterApplication=async u=>{await oldEnter(u);if(currentRole==="student")loadStudent();else studentBox.hidden=true;};const oldHome=showHome;showHome=function(){oldHome();if(currentRole==="student"&&currentUser)loadStudent();};
 
 /* Outils enseignant : suivi, notes privées, rappels et messages de classe. */
 const oldTeacher=showTeacherDashboard;showTeacherDashboard=function(){oldTeacher();loadTeacherTools();};
@@ -44,5 +90,319 @@ showCreatorDashboard=function(){
     };
   }
 };
+
+
+/* Discussions de classe : deux salons créés automatiquement par Supabase à l'inscription. */
+const discussionStyle=document.createElement("style");
+discussionStyle.textContent=`
+  .mg-discussion-intro{padding:16px 18px;margin:12px 0 18px;border:1px solid #315579;border-radius:16px;background:linear-gradient(120deg,#153858,#102541);color:#c8def7;font-size:13px;line-height:1.55}
+  .mg-class-card{padding:16px;margin:12px 0;border:1px solid #294969;border-radius:18px;background:#102541}
+  .mg-class-card h3{font-size:17px;margin-bottom:12px}
+  .mg-room-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .mg-room-button{display:flex;align-items:center;gap:12px;min-height:76px;padding:13px;text-align:left;border:1px solid #365779;border-radius:14px;background:#173554;color:#edf5ff;font:inherit;cursor:pointer}
+  .mg-room-button:hover{border-color:#75bfff;background:#1b4165}
+  .mg-room-icon{font-size:25px;flex:0 0 auto}
+  .mg-room-button strong,.mg-room-button small{display:block}
+  .mg-room-button small{margin-top:4px;color:#a8c3e1;font-size:11px}
+  .mg-discussion-chat{padding:14px;border:1px solid #315579;border-radius:18px;background:#0d2039}
+  .mg-chat-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .mg-chat-head h2{font-size:18px;flex:1}
+  .mg-chat-messages{display:flex;flex-direction:column;gap:9px;min-height:180px;max-height:min(56vh,520px);overflow-y:auto;padding:12px;border:1px solid #294969;border-radius:14px;background:#08182b;scroll-behavior:smooth}
+  .mg-chat-empty{margin:auto;color:#91a9c9;text-align:center;font-size:13px}
+  .mg-chat-message{align-self:flex-start;max-width:min(86%,620px);padding:10px 12px;border:1px solid #315579;border-radius:13px 13px 13px 4px;background:#173554;overflow-wrap:anywhere}
+  .mg-chat-message.mine{align-self:flex-end;background:#173d66;border-color:#398bfa;border-radius:13px 13px 4px 13px}
+  .mg-chat-meta{display:flex;gap:8px;align-items:center;margin-bottom:4px;color:#9fc8f0;font-size:10px;font-weight:900}
+  .mg-chat-body{font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+  .mg-chat-form{display:flex;gap:8px;margin-top:10px;align-items:flex-end}
+  .mg-chat-form textarea{flex:1;min-width:0;min-height:48px;max-height:120px;resize:vertical;padding:12px;border:1px solid #365779;border-radius:12px;background:#091b30;color:#edf5ff;font:inherit}
+  .mg-chat-form button{min-height:48px;padding:10px 15px;border:0;border-radius:12px;background:#398bfa;color:white;font-weight:900}
+  .mg-chat-note{margin-top:9px;color:#91a9c9;font-size:11px;line-height:1.5}
+  .mg-discussion-empty{padding:24px;text-align:center;color:#a8c3e1;border:1px dashed #365779;border-radius:16px}
+  @media(max-width:600px){.mg-room-list{grid-template-columns:1fr}.mg-discussion-chat{padding:9px}.mg-chat-messages{max-height:52vh;padding:8px}.mg-chat-form{flex-direction:column;align-items:stretch}.mg-chat-form textarea{width:100%}.mg-chat-form button{width:100%}.mg-chat-message{max-width:94%}}
+`;
+document.head.appendChild(discussionStyle);
+
+const appMain=document.querySelector("#application main");
+const discussionScreen=document.createElement("section");
+discussionScreen.id="discussion-screen";
+discussionScreen.className="screen";
+discussionScreen.innerHTML=`
+  <div class="page-heading">
+    <span class="eyebrow">TON ESPACE DE CLASSE</span>
+    <h1>Discussions 💬</h1>
+    <p class="subtitle">Retrouve les élèves de ta classe et échange avec ton professeur.</p>
+  </div>
+  <div class="mg-discussion-intro">Respecte les autres et ne partage jamais ton adresse, ton numéro, ton mot de passe ou d'autres informations personnelles. Les messages sont visibles par les membres autorisés du salon.</div>
+  <div id="mg-discussion-list">
+    <div class="mg-discussion-empty">Chargement de tes espaces de discussion…</div>
+  </div>
+  <div id="mg-discussion-chat" class="mg-discussion-chat" hidden>
+    <div class="mg-chat-head">
+      <button id="mg-discussion-back" class="secondary-btn">← Classes</button>
+      <h2 id="mg-discussion-title">Discussion</h2>
+      <button id="mg-discussion-refresh" class="secondary-btn">Actualiser</button>
+    </div>
+    <div id="mg-discussion-messages" class="mg-chat-messages" aria-live="polite"></div>
+    <form id="mg-discussion-form" class="mg-chat-form">
+      <textarea id="mg-discussion-input" maxlength="1000" rows="2" placeholder="Écris ton message…" aria-label="Ton message"></textarea>
+      <button id="mg-discussion-send" type="submit">Envoyer</button>
+    </form>
+    <p class="mg-chat-note">1000 caractères maximum. Reste respectueux : les messages sont enregistrés dans l'espace de classe.</p>
+  </div>
+`;
+if(!appMain) throw new Error("Zone principale de l'application introuvable.");
+appMain.appendChild(discussionScreen);
+
+let activeDiscussionRoom=null;
+let activeDiscussionChannel=null;
+let discussionLoading=false;
+
+const discussionNav=document.createElement("button");
+discussionNav.type="button";
+discussionNav.id="mg-discussion-nav";
+discussionNav.className="nav-item";
+discussionNav.dataset.screen="discussion-screen";
+discussionNav.innerHTML="<span>💬</span><small>Discussions</small>";
+discussionNav.addEventListener("click",async()=>{
+  showScreen("discussion-screen");
+  await loadDiscussionClasses();
+});
+const bottomNav=document.querySelector(".bottom-nav");
+if(bottomNav) bottomNav.appendChild(discussionNav);
+
+function discussionLabel(room){
+  if(room.room_type==="students")return "Discussion entre élèves";
+  return currentRole==="teacher"?"Discussion avec les élèves":"Discussion avec le professeur";
+}
+
+async function clearDiscussionChannel(){
+  if(activeDiscussionChannel){
+    const channel=activeDiscussionChannel;
+    activeDiscussionChannel=null;
+    try{await db.removeChannel(channel);}catch(error){console.warn("Fermeture du salon :",error);}
+  }
+}
+
+function showDiscussionNotice(message){
+  const list=$("mg-discussion-list");
+  list.innerHTML="";
+  const notice=document.createElement("div");
+  notice.className="mg-discussion-empty";
+  notice.textContent=message;
+  list.append(notice);
+}
+
+async function loadDiscussionClasses(){
+  if(!currentUser||(currentRole!=="student"&&currentRole!=="teacher"))return;
+  if(discussionLoading)return;
+  discussionLoading=true;
+  const list=$("mg-discussion-list");
+  if(list)list.innerHTML="<div class='mg-discussion-empty'>Chargement de tes classes…</div>";
+  try{
+    let classes=[];
+    if(currentRole==="student"){
+      const membership=await db.from("class_members").select("class_id").eq("student_id",currentUser.id);
+      if(membership.error)throw membership.error;
+      const ids=[...new Set((membership.data||[]).map(row=>row.class_id))];
+      if(!ids.length){
+        showDiscussionNotice("Tu n'as pas encore rejoint de classe. Utilise le code transmis par ton professeur lors de la création de ton compte pour accéder aux discussions.");
+        return;
+      }
+      const result=await db.from("classes").select("id,name").in("id",ids).order("name");
+      if(result.error)throw result.error;
+      classes=result.data||[];
+    }else{
+      const result=await db.from("classes").select("id,name").eq("teacher_id",currentUser.id).order("created_at",{ascending:false});
+      if(result.error)throw result.error;
+      classes=result.data||[];
+      if(!classes.length){
+        showDiscussionNotice("Tu n'as pas encore créé de classe. Crée une classe pour ouvrir automatiquement ses espaces de discussion dès l'inscription du premier élève.");
+        return;
+      }
+    }
+
+    const classIds=classes.map(item=>item.id);
+    const roomResult=await db.from("class_discussion_rooms")
+      .select("id,class_id,room_type,title,created_at")
+      .in("class_id",classIds)
+      .order("created_at",{ascending:true});
+    if(roomResult.error)throw roomResult.error;
+
+    list.innerHTML="";
+    for(const classroom of classes){
+      const rooms=(roomResult.data||[]).filter(room=>room.class_id===classroom.id);
+      const card=document.createElement("article");
+      card.className="mg-class-card";
+      const title=document.createElement("h3");
+      title.textContent="🎓 "+classroom.name;
+      const roomList=document.createElement("div");
+      roomList.className="mg-room-list";
+      card.append(title,roomList);
+
+      rooms.forEach(room=>{
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="mg-room-button";
+        const icon=document.createElement("span");
+        icon.className="mg-room-icon";
+        icon.textContent=room.room_type==="students"?"👥":"👩‍🏫";
+        const copy=document.createElement("span");
+        const strong=document.createElement("strong");
+        strong.textContent=discussionLabel(room);
+        const small=document.createElement("small");
+        small.textContent="Ouvrir le salon";
+        copy.append(strong,small);
+        button.append(icon,copy);
+        button.addEventListener("click",()=>openDiscussionRoom(room,classroom.name));
+        roomList.append(button);
+      });
+
+      if(!rooms.length){
+        const empty=document.createElement("p");
+        empty.className="feature-hint";
+        empty.textContent="Les espaces seront créés automatiquement dès qu'un élève rejoint cette classe.";
+        card.append(empty);
+      }
+      list.append(card);
+    }
+    if(!list.children.length)showDiscussionNotice("Aucun espace de discussion n'est encore disponible.");
+  }catch(error){
+    console.error("Chargement des discussions :",error);
+    showDiscussionNotice("Impossible de charger les discussions. Vérifie ta connexion puis actualise.");
+    toast("Erreur de chargement des discussions.");
+  }finally{
+    discussionLoading=false;
+  }
+}
+
+function renderDiscussionMessages(messages){
+  const target=$("mg-discussion-messages");
+  target.innerHTML="";
+  if(!messages.length){
+    const empty=document.createElement("p");
+    empty.className="mg-chat-empty";
+    empty.textContent="Aucun message pour le moment. Lance la conversation !";
+    target.append(empty);
+    return;
+  }
+  messages.forEach(message=>{
+    const bubble=document.createElement("article");
+    bubble.className="mg-chat-message"+(message.sender_id===currentUser.id?" mine":"");
+    const meta=document.createElement("div");
+    meta.className="mg-chat-meta";
+    const name=document.createElement("span");
+    name.textContent=message.sender_id===currentUser.id?"Moi":(message.sender_name||"Membre de la classe");
+    const date=document.createElement("time");
+    date.dateTime=message.created_at;
+    date.textContent=new Date(message.created_at).toLocaleString("fr-FR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+    meta.append(name,date);
+    const body=document.createElement("div");
+    body.className="mg-chat-body";
+    body.textContent=message.body;
+    bubble.append(meta,body);
+    target.append(bubble);
+  });
+  target.scrollTop=target.scrollHeight;
+}
+
+async function loadDiscussionMessages(roomId){
+  if(!activeDiscussionRoom||activeDiscussionRoom.id!==roomId)return;
+  const target=$("mg-discussion-messages");
+  target.innerHTML="<p class='mg-chat-empty'>Chargement des messages…</p>";
+  const result=await db.from("class_discussion_messages")
+    .select("id,room_id,sender_id,sender_name,body,created_at")
+    .eq("room_id",roomId)
+    .order("created_at",{ascending:true})
+    .limit(100);
+  if(result.error){
+    target.textContent="Impossible de charger les messages. Actualise le salon.";
+    console.error("Messages :",result.error);
+    return;
+  }
+  if(activeDiscussionRoom&&activeDiscussionRoom.id===roomId)renderDiscussionMessages(result.data||[]);
+}
+
+async function openDiscussionRoom(room,className){
+  await clearDiscussionChannel();
+  activeDiscussionRoom=room;
+  $("mg-discussion-list").hidden=true;
+  $("mg-discussion-chat").hidden=false;
+  $("mg-discussion-title").textContent=className+" · "+discussionLabel(room);
+  $("mg-discussion-input").value="";
+  await loadDiscussionMessages(room.id);
+  activeDiscussionChannel=db.channel("mg-discussion-"+room.id)
+    .on("postgres_changes",{
+      event:"INSERT",
+      schema:"public",
+      table:"class_discussion_messages",
+      filter:"room_id=eq."+room.id
+    },()=>{
+      if(activeDiscussionRoom&&activeDiscussionRoom.id===room.id)loadDiscussionMessages(room.id);
+    })
+    .subscribe((status,error)=>{
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        console.warn("Temps réel indisponible :",error);
+      }
+    });
+}
+
+$("mg-discussion-back").addEventListener("click",async()=>{
+  await clearDiscussionChannel();
+  activeDiscussionRoom=null;
+  $("mg-discussion-chat").hidden=true;
+  $("mg-discussion-list").hidden=false;
+  await loadDiscussionClasses();
+});
+$("mg-discussion-refresh").addEventListener("click",()=>{
+  if(activeDiscussionRoom)loadDiscussionMessages(activeDiscussionRoom.id);
+});
+$("mg-discussion-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const body=$("mg-discussion-input").value.trim();
+  if(!activeDiscussionRoom||!body)return;
+  const send=$("mg-discussion-send");
+  send.disabled=true;
+  try{
+    const result=await db.from("class_discussion_messages").insert({
+      room_id:activeDiscussionRoom.id,
+      sender_id:currentUser.id,
+      body:body
+    });
+    if(result.error)throw result.error;
+    $("mg-discussion-input").value="";
+    await loadDiscussionMessages(activeDiscussionRoom.id);
+  }catch(error){
+    toast("Message non envoyé : "+(error.message||"réessaie."));
+  }finally{
+    send.disabled=false;
+  }
+});
+
+const oldJoinClassForDiscussions=joinClass;
+joinClass=async code=>{
+  await oldJoinClassForDiscussions(code);
+  if(currentRole==="student")await loadDiscussionClasses();
+};
+
+const oldEnterForDiscussions=enterApplication;
+enterApplication=async user=>{
+  await oldEnterForDiscussions(user);
+  const allowed=currentRole==="student"||currentRole==="teacher";
+  discussionNav.hidden=!allowed;
+  if(allowed)await loadDiscussionClasses();
+  else{
+    discussionNav.hidden=true;
+    await clearDiscussionChannel();
+  }
+};
+
+const oldSignOutForDiscussions=signOut;
+signOut=async()=>{
+  await clearDiscussionChannel();
+  activeDiscussionRoom=null;
+  discussionNav.hidden=true;
+  await oldSignOutForDiscussions();
+};
+
 
 })();
