@@ -129,3 +129,152 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opa
   .transition-characters span{opacity:1}
   .transition-progress span{transform:scaleX(1)}
 }
+
+
+/* =========================================================
+   RESPONSIVE DESIGN — PC, tablette et téléphone
+   ========================================================= */
+
+/* Base fluide : évite les débordements horizontaux sur tous les écrans. */
+html{width:100%;min-width:320px;overflow-x:hidden;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;min-width:320px;overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+button,a,input,select,textarea{-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
+main{width:min(100%,1124px)}
+.screen,.screen *{min-width:0}
+.topbar{width:100%;gap:12px}
+.topbar-right{min-width:0}
+.stats{flex-wrap:nowrap}
+.profile-chip{max-width:34vw;overflow:hidden}
+.profile-chip span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bottom-nav{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:env(safe-area-inset-bottom)}
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+input,select,textarea{max-width:100%;min-width:0}
+.auth-box,.teacher-panel,.teacher-class,.customize-panel,.theme-detail-card,.result-card{max-width:100%}
+.choice img.emoji{width:1.15em!important;height:1.15em!important;vertical-align:middle!important}
+
+/* Grand écran : contenu centré, grilles confortables, navigation espacée. */
+@media(min-width:1200px){
+  main{padding-left:28px;padding-right:28px}
+  .topbar{padding-left:max(calc((100vw - 1120px)/2),32px);padding-right:max(calc((100vw - 1120px)/2),32px)}
+  .bottom-nav{gap:clamp(90px,10vw,170px)}
+}
+
+/* Tablettes et petits ordinateurs. */
+@media(min-width:761px) and (max-width:1100px){
+  main{padding-left:22px;padding-right:22px}
+  .topbar{padding-left:22px;padding-right:22px}
+  .dashboard-grid{grid-template-columns:minmax(0,1.35fr) minmax(230px,1fr)}
+  .themes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .badges-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bottom-nav{gap:clamp(45px,9vw,100px)}
+  .teacher-panel{overflow-wrap:anywhere}
+}
+
+/* Téléphones : disposition en une colonne et commandes faciles au toucher. */
+@media(max-width:760px){
+  body{padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .topbar{height:auto;min-height:62px;padding:8px 12px;gap:8px}
+  .brand{font-size:11px;white-space:nowrap}
+  .topbar-right{gap:5px}
+  .stats{gap:4px}
+  .stat{padding:6px 7px;font-size:10px}
+  .profile-chip{max-width:100px;padding:6px 8px}
+  main{width:100%;margin:18px auto;padding:0 12px}
+  .hero-card{width:100%;gap:8px}
+  .hero-copy{min-width:0}
+  .hero-card h1{overflow-wrap:anywhere}
+  .dashboard-grid{grid-template-columns:minmax(0,1fr)}
+  .themes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .badges-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .section-heading{align-items:flex-start;gap:8px;flex-wrap:wrap}
+  .challenge-banner{width:100%;min-width:0}
+  .challenge-copy{min-width:0}
+  .detail-section{padding:18px 14px}
+  .detail-hero h1{font-size:clamp(24px,7vw,34px)}
+  .detail-actions{flex-direction:column}
+  .detail-actions>*{width:100%}
+  .lesson-top{gap:8px}
+  .lesson-content,.quiz-content{width:100%;max-width:100%;margin:22px auto}
+  .lesson-content h1,.quiz-content h1{font-size:clamp(22px,6vw,29px)}
+  .character-card{padding:22px 14px}
+  .quiz-word{font-size:clamp(42px,12vw,65px);padding:16px 10px}
+  .quiz-option{min-height:48px;padding:12px}
+  .memory-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .memory-card{min-height:76px;padding:9px;font-size:clamp(12px,3.5vw,16px);overflow-wrap:anywhere}
+  .memory-footer{gap:8px;flex-wrap:wrap}
+  .result-card{margin:20px auto;padding:28px 16px}
+  .result-card h1{font-size:clamp(27px,8vw,38px)}
+  .result-stats,.profile-stats{flex-wrap:wrap}
+  .result-stats>div,.profile-stats>div{min-width:0}
+  .vocab-tools{align-items:stretch;flex-direction:column}
+  .vocab-tools input{width:100%}
+  .profile-panel{width:100%;flex-wrap:wrap}
+  .profile-edit{width:100%;min-width:0}
+  .profile-edit input{width:100%;min-width:0}
+  .profile-edit button{min-height:44px}
+  .choice-row{gap:8px}
+  .choice{width:46px;height:46px;flex:0 0 46px}
+  .bottom-nav{height:calc(68px + env(safe-area-inset-bottom));gap:0;justify-content:space-around}
+  .nav-item{flex:1;min-width:0;min-height:54px;justify-content:center;padding:5px 2px}
+  .nav-item span{font-size:22px}
+  .nav-item small{font-size:9px;white-space:nowrap}
+  .toast{bottom:calc(78px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+  #auth-gate{padding:12px;align-items:flex-start}
+  .auth-box{width:100%;margin:auto;padding:22px 18px}
+  .auth-box input,.teacher-panel input,.teacher-panel select,.teacher-panel textarea{width:100%;min-height:44px}
+  .auth-submit,.auth-switch,.auth-link{min-height:44px}
+  .teacher-panel{padding:16px}
+  .teacher-student{flex-wrap:wrap;align-items:flex-start}
+  .teacher-student>*{max-width:100%;overflow-wrap:anywhere}
+  .creator-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .intro-content{width:100%;padding:18px}
+  .intro h1{font-size:clamp(34px,10vw,58px)}
+  .intro-chinese{font-size:clamp(15px,4vw,19px)}
+  .intro-footer{left:12px;right:12px;font-size:8px;letter-spacing:2px}
+}
+
+/* Très petits téléphones. */
+@media(max-width:380px){
+  .brand{font-size:10px}
+  .brand-mark{font-size:19px}
+  .stat{padding:5px;font-size:9px}
+  .profile-chip{max-width:76px;font-size:10px}
+  main{padding-left:9px;padding-right:9px}
+  .themes-grid{gap:8px}
+  .theme-card{padding:10px}
+  .theme-card h3{font-size:12px;overflow-wrap:anywhere}
+  .theme-card p{font-size:9px}
+  .theme-card-bottom{font-size:8px}
+  .hero-card{padding:17px 11px}
+  .hero-mascot-wrap{min-width:54px}
+  .hero-mascot{font-size:52px}
+  .level-line{font-size:9px}
+  .badges-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .nav-item span{font-size:20px}
+  .nav-item small{font-size:8px}
+  .creator-stats{grid-template-columns:1fr}
+}
+
+/* Téléphones en mode paysage : préserver la hauteur utile. */
+@media(max-width:760px) and (orientation:landscape){
+  .intro-content{padding:10px}
+  .intro-panda{font-size:70px}
+  .intro h1{font-size:34px}
+  .intro-subtitle{margin:5px 0 12px}
+  .intro-trust{margin-top:10px}
+  .topbar{min-height:56px}
+  main{margin-top:12px}
+}
+
+/* Les appareils tactiles n'ont pas besoin d'effets de survol. */
+@media(hover:none){
+  .theme-card:hover,.primary-btn:hover,.secondary-btn:hover,.icon-btn:hover,.back-btn:hover{transform:none;filter:none}
+  .theme-card:hover:after{transform:rotate(25deg)}
+}
+
+/* Respect des encoches et des zones système des mobiles. */
+@supports(padding:max(0px)){
+  .topbar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+}
