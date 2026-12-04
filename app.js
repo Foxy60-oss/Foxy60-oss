@@ -2166,7 +2166,12 @@ async function requireCreatorMfa(){
   if(enrollment?.totp?.qr_code){
     const qr=document.createElement("img");
     qr.alt="QR code de configuration de la double authentification";
-    qr.src=enrollment.totp.qr_code;
+    // Supabase renvoie le QR TOTP sous forme de SVG brut.
+    // Le navigateur doit recevoir une URL de données pour l'afficher dans <img>.
+    const qrPayload=enrollment.totp.qr_code;
+    qr.src=qrPayload.startsWith("data:")
+      ? qrPayload
+      : "data:image/svg+xml;charset=UTF-8,"+encodeURIComponent(qrPayload);
     qr.style.cssText="display:block;width:190px;height:190px;max-width:100%;margin:12px auto;background:white;padding:8px;border-radius:12px";
     panel.appendChild(qr);
     const secretLabel=document.createElement("p");
