@@ -168,28 +168,17 @@ async function loadCloudProgress(){
       ...row.data
     };
   }else{
-    // Chaque compte possède son propre cache local.
-    let savedForAccount=null;
-    try{
-      savedForAccount=JSON.parse(localStorage.getItem(accountKey)||"null");
-    }catch(e){
-      console.warn("Cache local du compte illisible :",e);
-    }
+    // Nouveau compte ou absence de progression distante :
+    // on démarre toujours avec une progression vierge.
+    // Les anciens caches locaux ne sont plus réimportés afin qu'une remise
+    // à zéro générale reste effective sur tous les appareils.
+    data={...defaultData,lessons:[],learned:[],badges:[]};
 
-    // Ancienne progression : importée une seule fois sur cet appareil.
-    if(savedForAccount && typeof savedForAccount==="object"){
-      data={...defaultData,...savedForAccount};
-    }else if(localStorage.getItem("mandarinGoLegacyImported")!=="yes"){
-      data=loadData();
-      localStorage.setItem("mandarinGoLegacyImported","yes");
-    }else{
-      data={...defaultData};
-    }
-
-    const {error:insertError}=await db.from("student_progress").insert({
+    const {error:insertError}=await db.from("student_progress").upsert({
       student_id:userId,
-      data:data
-    });
+      data:data,
+      updated_at:new Date().toISOString()
+    },{onConflict:"student_id"});
     if(insertError) throw insertError;
   }
 
