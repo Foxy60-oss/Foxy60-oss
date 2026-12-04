@@ -8,8 +8,132 @@ renderThemes=function(){const grid=$("themes-grid");if(!grid)return;grid.innerHT
 finishLesson=function(){const score=Math.round(correctAnswers/currentTheme.words.length*20),passed=score>=15;earnedXP=passed?10+correctAnswers*2:correctAnswers*2;if(passed&&!data.lessons.includes(currentTheme.id))data.lessons.push(currentTheme.id);if(passed)data.gems+=correctAnswers;addXP(earnedXP);let badge=null;if(passed&&data.lessons.length>=1&&unlockBadge("first"))badge=BADGES.find(b=>b.id==="first");if(passed&&data.learned.length>=5&&unlockBadge("words5"))badge=BADGES.find(b=>b.id==="words5");if(passed&&correctAnswers===5&&unlockBadge("perfect"))badge=BADGES.find(b=>b.id==="perfect");if(passed&&data.lessons.length>=3&&unlockBadge("three"))badge=BADGES.find(b=>b.id==="three");saveData();$("result-xp").textContent="+"+earnedXP;$("result-correct").textContent=score+"/20";$("result-title").textContent=passed?"Étape validée ! 🎉":"Encore un effort !";$("result-message").textContent=passed?"Bravo ! Tu as obtenu "+score+"/20. L'étape suivante est débloquée.":"Tu as obtenu "+score+"/20. Il faut au moins 15/20. Révise et recommence."; $("result-mascot").textContent=passed?"🐼🏆":"🐼📘";$("result-new-badge").classList.toggle("hidden",!badge);if(badge)$("result-new-badge").textContent=badge.icon+" Nouveau badge : "+badge.title;updateUI();renderBadges();renderThemes();showScreen("result-screen");if(passed)celebrate();};
 const oldQuestion=showQuestion;showQuestion=function(){oldQuestion();const w=currentTheme&&currentTheme.words[questionIndex];if(w)setTimeout(()=>{if($("quiz-screen").classList.contains("active")&&!answered)speak(w[0]);},1100);};
 
-/* Profil : bio enregistrée dans la table profiles. */
-const bio=document.createElement("div");bio.className="feature-panel";bio.innerHTML="<h3>Ma biographie</h3><textarea id='mg-bio' maxlength='240' placeholder='Quelques mots sur toi...'></textarea><button id='mg-save-bio'>Enregistrer</button><p class='feature-hint'>240 caractères maximum. Ne partage pas d'informations privées.</p>";$("profile-screen").insertBefore(bio,$("profile-screen").querySelector(".profile-stats"));const oldProfile=showProfile;showProfile=function(){oldProfile();db.from("profiles").select("bio").eq("id",currentUser.id).maybeSingle().then(r=>{$("mg-bio").value=r.data?.bio||"";});};$("mg-save-bio").onclick=async()=>{const r=await db.from("profiles").update({bio:$("mg-bio").value.trim()}).eq("id",currentUser.id);toast(r.error?"Enregistrement impossible : "+r.error.message:"Biographie enregistrée.");};
+/* Deuxième bloc du profil remplacé par une boîte à idées pour le créateur. */
+const suggestionPanel=document.createElement("section");
+suggestionPanel.className="feature-panel mg-suggestion-panel";
+suggestionPanel.innerHTML=`
+  <h3>💡 Proposer une amélioration</h3>
+  <p class="feature-hint">Une idée pour améliorer MANDARIN GO ? Envoie-la directement au créateur. Tes suggestions apparaîtront dans son espace Messages.</p>
+  <label for="mg-suggestion-category">Catégorie</label>
+  <select id="mg-suggestion-category">
+    <option value="Interface">Interface et design</option>
+    <option value="Leçons">Leçons et apprentissage</option>
+    <option value="Classes">Classes et espace professeur</option>
+    <option value="Discussions">Discussions</option>
+    <option value="Accessibilité">Accessibilité</option>
+    <option value="Autre">Autre idée</option>
+  </select>
+  <label for="mg-suggestion-message">Ta proposition</label>
+  <textarea id="mg-suggestion-message" maxlength="1200" rows="4" placeholder="Décris la modification que tu aimerais voir…"></textarea>
+  <div class="mg-suggestion-footer"><span id="mg-suggestion-count">0 / 1200</span><button id="mg-suggestion-send" type="button">Envoyer au créateur ✉️</button></div>
+  <p class="feature-hint">N'ajoute aucune information personnelle, mot de passe ou coordonnée privée.</p>
+`;
+$("profile-screen").insertBefore(suggestionPanel,$("profile-screen").querySelector(".profile-stats"));
+const suggestionStyle=document.createElement("style");
+suggestionStyle.textContent=`
+  .mg-suggestion-panel label{display:block;margin:12px 0 6px;color:#c8def7;font-weight:800;font-size:13px}
+  .mg-suggestion-panel select,.mg-suggestion-panel textarea{width:100%;box-sizing:border-box;padding:12px;border:1px solid #365779;border-radius:12px;background:#091b30;color:#edf5ff;font:inherit}
+  .mg-suggestion-panel textarea{resize:vertical;min-height:100px}
+  .mg-suggestion-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+  .mg-suggestion-footer span{color:#91a9c9;font-size:12px}
+  .mg-suggestion-footer button{padding:11px 16px;border:0;border-radius:12px;background:#398bfa;color:white;font-weight:900;cursor:pointer}
+  .mg-suggestion-footer button:disabled{opacity:.6;cursor:wait}
+  .mg-idea-card{padding:14px;margin:10px 0;border:1px solid #315579;border-radius:14px;background:#102541}
+  .mg-idea-top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#a8c3e1;font-size:11px}
+  .mg-idea-card p{margin:10px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
+  .mg-idea-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .mg-idea-actions select{padding:8px;border:1px solid #365779;border-radius:9px;background:#091b30;color:#edf5ff}
+  @media(max-width:520px){.mg-suggestion-footer{align-items:stretch}.mg-suggestion-footer button{width:100%}}
+`;
+document.head.appendChild(suggestionStyle);
+const suggestionInput=$("mg-suggestion-message");
+suggestionInput.addEventListener("input",()=>{$("mg-suggestion-count").textContent=suggestionInput.value.length+" / 1200";});
+$("mg-suggestion-send").addEventListener("click",async()=>{
+  const message=suggestionInput.value.trim();
+  if(message.length<5)return toast("Décris ton idée en au moins 5 caractères.");
+  if(!currentUser)return toast("Connecte-toi pour envoyer une suggestion.");
+  const button=$("mg-suggestion-send");
+  button.disabled=true;
+  try{
+    const result=await db.from("platform_suggestions").insert({
+      user_id:currentUser.id,
+      category:$("mg-suggestion-category").value,
+      message:message
+    });
+    if(result.error)throw result.error;
+    suggestionInput.value="";
+    $("mg-suggestion-count").textContent="0 / 1200";
+    toast("Merci ! Ta proposition a été envoyée au créateur.");
+  }catch(error){
+    console.error("Envoi de suggestion :",error);
+    toast("Suggestion non envoyée : "+(error.message||"réessaie plus tard."));
+  }finally{
+    button.disabled=false;
+  }
+});
+
+/* Boîte de réception des suggestions dans l'espace Créateur. */
+async function loadPlatformSuggestions(){
+  const list=$("mg-platform-suggestions-list");
+  if(!list||currentRole!=="creator")return;
+  list.textContent="Chargement des suggestions…";
+  const result=await db.from("platform_suggestions")
+    .select("id,user_id,sender_name,sender_role,category,message,status,created_at")
+    .order("created_at",{ascending:false})
+    .limit(100);
+  if(result.error){
+    list.textContent="Impossible de charger les suggestions : "+result.error.message;
+    return;
+  }
+  list.replaceChildren();
+  const suggestions=result.data||[];
+  const counter=$("mg-platform-suggestions-count");
+  if(counter)counter.textContent=suggestions.filter(item=>item.status==="new").length+" nouvelle(s)";
+  if(!suggestions.length){
+    const empty=document.createElement("p");
+    empty.className="feature-hint";
+    empty.textContent="Aucune proposition pour le moment. Les idées envoyées depuis les profils apparaîtront ici.";
+    list.append(empty);
+    return;
+  }
+  suggestions.forEach(item=>{
+    const card=document.createElement("article");
+    card.className="mg-idea-card";
+    const top=document.createElement("div");
+    top.className="mg-idea-top";
+    const author=document.createElement("strong");
+    const roleLabel=item.sender_role==="teacher"?"Professeur":item.sender_role==="student"?"Élève":"Utilisateur";
+    author.textContent=(item.sender_name||"Utilisateur")+" · "+roleLabel;
+    const date=document.createElement("time");
+    date.dateTime=item.created_at;
+    date.textContent=new Date(item.created_at).toLocaleString("fr-FR");
+    top.append(author,date);
+    const category=document.createElement("div");
+    category.className="feature-hint";
+    category.textContent="Catégorie : "+item.category;
+    const message=document.createElement("p");
+    message.textContent=item.message;
+    const actions=document.createElement("div");
+    actions.className="mg-idea-actions";
+    const status=document.createElement("select");
+    status.setAttribute("aria-label","État de la suggestion");
+    [["new","Nouvelle"],["read","Lue"],["planned","À étudier"],["done","Traitée"]].forEach(([value,label])=>{
+      const option=document.createElement("option");
+      option.value=value;option.textContent=label;status.append(option);
+    });
+    status.value=item.status;
+    status.addEventListener("change",async()=>{
+      const update=await db.from("platform_suggestions").update({status:status.value}).eq("id",item.id);
+      if(update.error){toast("Impossible de modifier le statut.");return;}
+      toast("Statut mis à jour.");
+      await loadPlatformSuggestions();
+    });
+    actions.append(status);
+    card.append(top,category,message,actions);
+    list.append(card);
+  });
+}
+
 
 /* Assistant de révision local, strictement limité aux thèmes débloqués. */
 const fab=document.createElement("button");fab.className="ai-fab";fab.textContent="中";const win=document.createElement("div");win.className="ai-window";win.innerHTML="<b>🐼 Assistant de révision</b><p class='feature-hint'>Questions uniquement sur les mots déjà accessibles.</p><div id='mg-ai-answer'>Pose une question sur ton vocabulaire.</div><input id='mg-ai-question' maxlength='180' placeholder='Que signifie 你好 ?'><button id='mg-ai-ask'>Demander</button>";document.body.append(fab,win);fab.onclick=()=>win.classList.toggle("open");$("mg-ai-ask").onclick=()=>{const q=$("mg-ai-question").value.toLowerCase(),words=themes.filter((t,i)=>isThemeUnlocked(i)).flatMap(t=>t.words),w=words.find(x=>q.includes(x[0].toLowerCase())||q.includes(x[2].toLowerCase()));$("mg-ai-answer").textContent=!q?"Écris une question.":w?w[0]+" ("+w[1]+") signifie "+w[2]+". "+w[3]:"Ce thème n'est pas encore débloqué. Je ne réponds pas sur les étapes futures.";};
@@ -91,6 +215,24 @@ showCreatorDashboard=function(){
   }
 };
 
+
+
+/* Espace Messages du créateur : réception des idées envoyées depuis les profils. */
+const previousCreatorSuggestions=showCreatorDashboard;
+showCreatorDashboard=function(){
+  previousCreatorSuggestions();
+  if(currentRole!=="creator")return;
+  let inbox=$("mg-platform-suggestions");
+  if(!inbox){
+    inbox=document.createElement("section");
+    inbox.id="mg-platform-suggestions";
+    inbox.className="feature-panel";
+    inbox.innerHTML="<div class='mg-idea-top'><h3>💬 Messages · Suggestions des utilisateurs</h3><span id='mg-platform-suggestions-count'>0 nouvelle(s)</span></div><p class='feature-hint'>Les propositions envoyées depuis la deuxième zone du profil arrivent ici.</p><button id='mg-platform-suggestions-refresh' type='button'>Actualiser les messages</button><div id='mg-platform-suggestions-list' aria-live='polite'></div>";
+    $("creator-screen").append(inbox);
+    $("mg-platform-suggestions-refresh").addEventListener("click",loadPlatformSuggestions);
+  }
+  loadPlatformSuggestions();
+};
 
 /* Discussions de classe : deux salons créés automatiquement par Supabase à l'inscription. */
 const discussionStyle=document.createElement("style");
