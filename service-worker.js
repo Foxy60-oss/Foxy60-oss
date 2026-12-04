@@ -1,4 +1,4 @@
-const CACHE_NAME = "mandarin-go-v5";
+const CACHE_NAME = "mandarin-go-v6";
 
 const FILES = [
   "./",
