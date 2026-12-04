@@ -1605,8 +1605,7 @@ function selectMemory(button){
       $("memory-progress").textContent=`${memoryMatched} / 4 associations`;
 
       if(memoryMatched===4){
-        data.gems+=2;
-        addXP(8);
+        addXP(2);
         if(unlockBadge("memory")) showToast("Badge Mémoire d'or débloqué ! 🧠");
         saveData();
         updateUI();
