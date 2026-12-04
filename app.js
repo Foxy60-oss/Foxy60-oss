@@ -1838,11 +1838,7 @@ async function renderMessagesPanel(classroom,mode,studentList=[]){
     send.disabled=false;
     if(sendError){showToast("Message non envoyé : "+sendError.message);return;}
     textarea.value="";
-    const {data:members}=await db.from("class_members").select("student_id").eq("class_id",classroom.id);
-    const recipients=mode==="teacher"?(members||[]).map(m=>m.student_id):[classroom.teacher_id];
-    await db.from("user_notifications").insert(recipients.filter(id=>id!==currentUser.id).map(user_id=>({
-      user_id,title:"Nouveau message",body:body.slice(0,480)
-    })));
+    // La notification est créée côté base par un trigger sécurisé.
     const refreshed=await renderMessagesPanel(classroom,mode,studentList);
     panel.replaceWith(refreshed);
   });
