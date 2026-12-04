@@ -273,12 +273,17 @@ function createAuthInterface(){
           <label for="auth-name">Ton prénom ou pseudo</label>
           <input id="auth-name" maxlength="24" autocomplete="nickname" placeholder="Ex. Panda42">
         </div>
-        <label for="auth-email">Adresse e-mail ou identifiant</label>
-        <input id="auth-email" type="text" required autocomplete="username" placeholder="eleve@exemple.fr ou @Directeur">
-        <label for="auth-password">Mot de passe</label>
-        <input id="auth-password" type="password" required minlength="6"
-          autocomplete="current-password" placeholder="6 caractères minimum">
-        <button class="auth-submit" id="auth-submit" type="submit">Se connecter</button>
+        <p id="auth-step-label" class="auth-note">Étape 1 sur 2 · Identifie-toi</p>
+        <label for="auth-email">Adresse e-mail ou pseudo</label>
+        <input id="auth-email" type="text" required autocomplete="username" placeholder="Ton pseudo, ton e-mail ou @Directeur">
+        <div id="auth-password-wrap" class="auth-hidden">
+          <label for="auth-password">Mot de passe</label>
+          <input id="auth-password" type="password" minlength="6"
+            autocomplete="current-password" placeholder="Ton mot de passe">
+        </div>
+        <button class="auth-submit" id="auth-continue" type="button">Continuer →</button>
+        <button class="auth-submit auth-hidden" id="auth-submit" type="submit">Se connecter</button>
+        <button class="auth-switch auth-hidden" id="auth-back" type="button">← Modifier l'identifiant</button>
       </form>
       <button id="auth-forgot" class="auth-link" type="button">Mot de passe oublié ?</button>
       <form id="auth-recovery-form" class="auth-hidden">
@@ -303,6 +308,7 @@ function createAuthInterface(){
 
   let mode="login";
   let showClass=false;
+  let loginStep="identifier";
 
   const loginTab=$("auth-login-tab");
   const signupTab=$("auth-signup-tab");
@@ -315,14 +321,49 @@ function createAuthInterface(){
     loginTab.classList.toggle("active",!signup);
     signupTab.classList.toggle("active",signup);
     nameWrap.classList.toggle("auth-hidden",!signup);
-    $("auth-forgot").classList.toggle("auth-hidden",signup);
+    $("auth-email").readOnly=!signup && loginStep==="password";
+    $("auth-email").placeholder=signup?"Ton adresse e-mail":"Ton pseudo, ton e-mail ou @Directeur";
+    $("auth-password-wrap").classList.toggle("auth-hidden",!signup && loginStep==="identifier");
+    $("auth-password").required=signup || loginStep==="password";
+    $("auth-continue").classList.toggle("auth-hidden",signup || loginStep!=="identifier");
+    $("auth-submit").classList.toggle("auth-hidden",!signup && loginStep!=="password");
+    $("auth-back").classList.toggle("auth-hidden",signup || loginStep!=="password");
+    $("auth-step-label").classList.toggle("auth-hidden",signup);
+    $("auth-step-label").textContent=loginStep==="identifier"
+      ?"Étape 1 sur 2 · Identifie-toi"
+      :"Étape 2 sur 2 · Entre ton mot de passe";
+    $("auth-forgot").classList.toggle("auth-hidden",
+      signup || loginStep!=="password" || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test($("auth-email").value.trim()));
+    $("auth-class-toggle").classList.toggle("auth-hidden",!signup && loginStep==="identifier");
     $("auth-submit").textContent=signup?"Créer mon compte":"Se connecter";
     $("auth-password").autocomplete=signup?"new-password":"current-password";
+    $("auth-error").className="auth-error";
     $("auth-error").textContent="";
   }
 
-  loginTab.addEventListener("click",()=>{mode="login";updateAuthMode();});
-  signupTab.addEventListener("click",()=>{mode="signup";updateAuthMode();});
+  loginTab.addEventListener("click",()=>{mode="login";loginStep="identifier";$("auth-password").value="";updateAuthMode();});
+  signupTab.addEventListener("click",()=>{mode="signup";loginStep="identifier";$("auth-password").value="";updateAuthMode();});
+
+  $("auth-continue").addEventListener("click",()=>{
+    const identifier=$("auth-email").value.trim();
+    const isEmail=/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identifier);
+    const isDirector=identifier.toLowerCase()==="@directeur";
+    const isUsername=/^[\\p{L}\\p{N}_. -]{2,24}$/u.test(identifier);
+    if(!isEmail && !isDirector && !isUsername){
+      $("auth-error").textContent="Entre un e-mail valide, un pseudo de 2 à 24 caractères ou @Directeur.";
+      $("auth-email").focus();
+      return;
+    }
+    loginStep="password";
+    updateAuthMode();
+    $("auth-password").focus();
+  });
+  $("auth-back").addEventListener("click",()=>{
+    loginStep="identifier";
+    $("auth-password").value="";
+    updateAuthMode();
+    $("auth-email").focus();
+  });
 
   $("auth-forgot").addEventListener("click",async()=>{
     const email=$("auth-email").value.trim();
@@ -455,13 +496,13 @@ function createAuthInterface(){
           email,password,
           options:{data:{display_name:displayName}}
         });
-      }else if(email.toLowerCase()==="@directeur"){
-        const {data:loginData,error:loginError}=await db.functions.invoke("director-login",{
-          body:{identifier:"@Directeur",password}
+      }else{
+        const {data:loginData,error:loginError}=await db.functions.invoke("account-login",{
+          body:{identifier:email,password}
         });
-        if(loginError) throw new Error(loginData?.error||loginError.message||"Connexion Directeur impossible.");
+        if(loginError) throw new Error(loginData?.error||loginError.message||"Identifiant ou mot de passe incorrect.");
         if(!loginData?.access_token||!loginData?.refresh_token){
-          throw new Error(loginData?.error||"La connexion Directeur n'a pas renvoyé de session valide.");
+          throw new Error(loginData?.error||"Identifiant ou mot de passe incorrect.");
         }
         const {data:sessionData,error:sessionError}=await db.auth.setSession({
           access_token:loginData.access_token,
@@ -469,8 +510,6 @@ function createAuthInterface(){
         });
         if(sessionError) throw sessionError;
         result={data:{session:sessionData.session,user:sessionData.user},error:null};
-      }else{
-        result=await db.auth.signInWithPassword({email,password});
       }
 
       if(result.error) throw result.error;
@@ -2161,120 +2200,9 @@ ensureCreatorScreen=function(){
 };
 
 
-/* =========================================================
-   MANDARIN GO — vérification du Créateur par e-mail
-   ========================================================= */
-async function requireCreatorEmailVerification(user){
-  const email=(user?.email||"").trim();
-  if(!email) throw new Error("Aucune adresse e-mail n'est associée au compte Créateur.");
-
-  $("auth-gate").classList.add("visible");
-  $("creator-mfa-step")?.remove();
-  $("creator-email-step")?.remove();
-
-  const box=document.querySelector("#auth-gate .auth-box");
-  const panel=document.createElement("section");
-  panel.id="creator-email-step";
-  panel.style.cssText="margin-top:18px;padding:18px;border:1px solid #477caf;border-radius:16px;background:#0b1c31";
-  const heading=document.createElement("h3");
-  heading.textContent="Vérification du compte Créateur par e-mail";
-  const description=document.createElement("p");
-  description.style.cssText="font-size:13px;line-height:1.55;color:#b8cce3;margin:10px 0";
-  description.textContent="Pour protéger l'espace Créateur, nous allons envoyer un code de vérification à l'adresse e-mail associée à ton compte.";
-  const maskedEmail=email.replace(/^(.{1,2})[^@]*/,"$1••••");
-  const address=document.createElement("p");
-  address.textContent=maskedEmail;
-  address.style.cssText="font-size:13px;color:#9fcaff;font-weight:800";
-  const send=document.createElement("button");
-  send.type="button";send.className="auth-submit";send.textContent="Envoyer le code par e-mail";
-  const form=document.createElement("form");
-  form.style.cssText="display:grid;gap:10px;margin-top:12px";
-  const input=document.createElement("input");
-  input.type="text";input.inputMode="numeric";input.autocomplete="one-time-code";
-  input.pattern="[0-9]{6}";input.maxLength=6;input.required=true;
-  input.placeholder="Code reçu par e-mail";
-  input.style.cssText="width:100%;box-sizing:border-box;padding:13px;border-radius:10px;background:#071326;color:white;border:1px solid #365577;font:inherit;letter-spacing:5px;text-align:center";
-  const submit=document.createElement("button");
-  submit.type="submit";submit.className="auth-submit";submit.textContent="Vérifier et ouvrir l'espace";
-  submit.disabled=true;
-  const feedback=document.createElement("p");
-  feedback.setAttribute("role","status");
-  feedback.style.cssText="font-size:12px;color:#ffaaaa;min-height:18px";
-  form.append(input,submit,feedback);
-  panel.append(heading,description,address,send,form);
-  box.appendChild(panel);
-
-  let sent=false;
-  send.addEventListener("click",async()=>{
-    send.disabled=true;send.textContent="Envoi en cours…";feedback.textContent="";
-    try{
-      const {error}=await db.auth.signInWithOtp({
-        email,
-        options:{shouldCreateUser:false}
-      });
-      if(error) throw error;
-      sent=true;
-      submit.disabled=false;
-      send.textContent="Renvoyer le code";
-      feedback.style.color="#9fe7bd";
-      feedback.textContent="E-mail envoyé. Consulte ta boîte de réception et les courriers indésirables.";
-      input.focus();
-    }catch(error){
-      feedback.style.color="#ffaaaa";
-      feedback.textContent=translateAuthError(error.message);
-      send.disabled=false;send.textContent="Réessayer l'envoi";
-    }
-  });
-
-  return await new Promise(resolve=>{
-    form.addEventListener("submit",async event=>{
-      event.preventDefault();
-      if(!sent){feedback.textContent="Demande d'abord un code par e-mail.";return;}
-      const token=input.value.replace(/\s/g,"");
-      if(!/^\d{6}$/.test(token)){feedback.textContent="Entre le code à 6 chiffres reçu par e-mail.";return;}
-      submit.disabled=true;submit.textContent="Vérification…";feedback.style.color="#ffaaaa";feedback.textContent="";
-      try{
-        const {data,error}=await db.auth.verifyOtp({email,token,type:"email"});
-        if(error) throw error;
-        if(!data?.user?.id || data.user.id!==user.id){
-          await db.auth.signOut({scope:"local"});
-          throw new Error("Le code reçu ne correspond pas au compte Créateur connecté.");
-        }
-
-        // L'e-mail remplace l'ancien facteur TOTP : après validation réussie,
-        // retirer uniquement les facteurs TOTP de ce compte Créateur.
-        const {data:factorsData,error:factorsError}=await db.auth.mfa.listFactors();
-        if(factorsError) throw factorsError;
-        for(const factor of (factorsData?.totp||[])){
-          const {error:removeError}=await db.auth.mfa.unenroll({factorId:factor.id});
-          if(removeError) throw removeError;
-        }
-
-        panel.remove();
-        resolve(true);
-      }catch(error){
-        feedback.style.color="#ffaaaa";
-        feedback.textContent=error.message?.includes("rate limit")
-          ?"Trop de tentatives. Attends un peu avant de demander un nouveau code."
-          :"Code incorrect, expiré ou non associé au compte Créateur. Réessaie.";
-        input.value="";input.focus();
-        submit.disabled=false;submit.textContent="Vérifier et ouvrir l'espace";
-      }
-    });
-  });
-}
-
-const enterApplicationBeforeMfa=enterApplication;
-enterApplication=async function(user){
-  const {data:profile,error}=await db.from("profiles").select("role").eq("id",user.id).single();
-  if(error) throw error;
-  if(profile?.role==="creator"){
-    const verified=await requireCreatorEmailVerification(user);
-    if(!verified) return;
-  }
-  await enterApplicationBeforeMfa(user);
-};
-
+/* Le compte Créateur est protégé par son authentification Supabase
+   (identifiant + mot de passe). Aucun code e-mail n'est demandé à chaque connexion,
+   afin de ne pas bloquer l'accès lorsque le SMTP n'est pas configuré. */
 
 /* Badges obtenus également visibles depuis le profil personnel. */
 const showProfileBeforeBadges=showProfile;
