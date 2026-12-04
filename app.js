@@ -2346,62 +2346,76 @@ showProfile=function(){
 };
 
 function enableEmojiRendering(){
-  // Twemoji affiche les emojis en SVG pour éviter les carrés liés aux polices du système.
+  // Rendu identique sur Windows, macOS et mobile : SVG Twemoji + police emoji Windows en secours.
   const emojiStyle=document.createElement("style");
   emojiStyle.id="twemoji-render-style";
   emojiStyle.textContent=`
+    body{font-family:"Nunito","Segoe UI Emoji","Segoe UI Symbol","Apple Color Emoji","Noto Color Emoji",sans-serif}
+    button,input,select,textarea{font-family:inherit}
     img.emoji{
-      display:inline-block;
-      width:1em;
-      height:1em;
-      margin:0 .06em;
-      vertical-align:-.13em;
+      display:inline-block!important;
+      width:1.15em!important;
+      height:1.15em!important;
+      margin:0 .08em!important;
+      vertical-align:-.2em!important;
       object-fit:contain;
+      image-rendering:auto;
     }
-    body{font-family:"Nunito","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
-    button,input{font-family:inherit}
+    .intro-panda,.mascot,.avatar,.emoji-icon{font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
   `;
-  document.head.appendChild(emojiStyle);
+  if(!document.getElementById("twemoji-render-style")) document.head.appendChild(emojiStyle);
 
-  const renderNode=(node)=>{
-    if(!window.twemoji || !node) return;
-    const target=node.nodeType===Node.ELEMENT_NODE
-      ? node
-      : node.nodeType===Node.TEXT_NODE
-        ? node.parentElement
-        : null;
-    if(!target || target.closest("script,style,textarea,input")) return;
-    window.twemoji.parse(target,{
-      folder:"svg",
-      ext:".svg",
-      base:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/"
+  const parseEmoji=(root)=>{
+    if(!window.twemoji||!root) return;
+    try{
+      window.twemoji.parse(root,{
+        folder:"svg",
+        ext:".svg",
+        base:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/"
+      });
+    }catch(error){console.warn("Rendu emoji indisponible :",error);}
+  };
+
+  let observerStarted=false;
+  const observeEmojiChanges=()=>{
+    if(observerStarted||!document.body) return;
+    observerStarted=true;
+    parseEmoji(document.body);
+    const observer=new MutationObserver(records=>{
+      for(const record of records){
+        if(record.type==="characterData"){
+          if(record.target.parentElement) parseEmoji(record.target.parentElement);
+          continue;
+        }
+        record.addedNodes.forEach(node=>{
+          if(node.nodeType===Node.ELEMENT_NODE){
+            if(node.matches("img.emoji")) return;
+            parseEmoji(node);
+          }else if(node.nodeType===Node.TEXT_NODE&&node.parentElement){
+            parseEmoji(node.parentElement);
+          }
+        });
+      }
     });
+    observer.observe(document.body,{childList:true,subtree:true,characterData:true});
   };
 
-  const loadTwemoji=()=>{
-    if(window.twemoji){
-      renderNode(document.body);
-      const observer=new MutationObserver(records=>{
-        records.forEach(record=>record.addedNodes.forEach(renderNode));
-      });
-      observer.observe(document.body,{childList:true,subtree:true});
-      return;
-    }
-    const script=document.createElement("script");
-    script.src="https://cdn.jsdelivr.net/npm/@twemoji/api@14.0.2/dist/twemoji.min.js";
-    script.async=true;
-    script.onload=()=>{
-      renderNode(document.body);
-      const observer=new MutationObserver(records=>{
-        records.forEach(record=>record.addedNodes.forEach(renderNode));
-      });
-      observer.observe(document.body,{childList:true,subtree:true});
-    };
-    script.onerror=()=>console.warn("Twemoji indisponible : les polices emoji du système seront utilisées.");
-    document.head.appendChild(script);
+  const loadFallbackScript=()=>{
+    const fallback=document.createElement("script");
+    fallback.src="https://unpkg.com/twemoji@14.0.2/dist/twemoji.min.js";
+    fallback.async=true;
+    fallback.onload=observeEmojiChanges;
+    fallback.onerror=()=>console.warn("Les bibliothèques emoji sont bloquées. La police emoji intégrée à Windows sera utilisée.");
+    document.head.appendChild(fallback);
   };
-  loadTwemoji();
+
+  if(window.twemoji){observeEmojiChanges();return;}
+  const script=document.createElement("script");
+  script.src="https://cdn.jsdelivr.net/npm/@twemoji/api@14.0.2/dist/twemoji.min.js";
+  script.async=true;
+  script.onload=observeEmojiChanges;
+  script.onerror=loadFallbackScript;
+  document.head.appendChild(script);
 }
-
 enableEmojiRendering();
 startApp();
