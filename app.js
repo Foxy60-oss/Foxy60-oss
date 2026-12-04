@@ -2356,4 +2356,62 @@ showProfile=function(){
   }
 };
 
+function enableEmojiRendering(){
+  // Twemoji affiche les emojis en SVG pour éviter les carrés liés aux polices du système.
+  const emojiStyle=document.createElement("style");
+  emojiStyle.id="twemoji-render-style";
+  emojiStyle.textContent=`
+    img.emoji{
+      display:inline-block;
+      width:1em;
+      height:1em;
+      margin:0 .06em;
+      vertical-align:-.13em;
+      object-fit:contain;
+    }
+    body{font-family:"Nunito","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+    button,input{font-family:inherit}
+  `;
+  document.head.appendChild(emojiStyle);
+
+  const renderNode=(node)=>{
+    if(!window.twemoji || !node) return;
+    const target=node.nodeType===Node.ELEMENT_NODE
+      ? node
+      : node.nodeType===Node.TEXT_NODE
+        ? node.parentElement
+        : null;
+    if(!target || target.closest("script,style,textarea,input")) return;
+    window.twemoji.parse(target,{
+      folder:"svg",
+      ext:".svg",
+      base:"https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/"
+    });
+  };
+
+  const loadTwemoji=()=>{
+    if(window.twemoji){
+      renderNode(document.body);
+      const observer=new MutationObserver(records=>{
+        records.forEach(record=>record.addedNodes.forEach(renderNode));
+      });
+      observer.observe(document.body,{childList:true,subtree:true});
+      return;
+    }
+    const script=document.createElement("script");
+    script.src="https://cdn.jsdelivr.net/npm/@twemoji/api@14.0.2/dist/twemoji.min.js";
+    script.async=true;
+    script.onload=()=>{
+      renderNode(document.body);
+      const observer=new MutationObserver(records=>{
+        records.forEach(record=>record.addedNodes.forEach(renderNode));
+      });
+      observer.observe(document.body,{childList:true,subtree:true});
+    };
+    script.onerror=()=>console.warn("Twemoji indisponible : les polices emoji du système seront utilisées.");
+    document.head.appendChild(script);
+  };
+  loadTwemoji();
+}
+
 startApp();
