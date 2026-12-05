@@ -800,6 +800,7 @@ signOut=async()=>{
     $("mg-write-answer").focus();
   }
   function submitWriting(){
+    if(!currentTheme||writeIndex>=currentTheme.words.length)return;
     const expected=currentTheme.words[writeIndex][0].replace(/\s/g,"");
     const typed=$("mg-write-answer").value.trim().replace(/\s/g,"");
     if(!typed){$("mg-write-feedback").textContent="Écris d'abord ta réponse.";return;}
