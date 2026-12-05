@@ -857,8 +857,13 @@ signOut=async()=>{
     showScreen("mg-writing-screen");
   };
 
-  /* Micro : demander l'autorisation explicitement avant de lancer la reconnaissance.
-     Les navigateurs qui ne proposent pas SpeechRecognition gardent le mode manuel. */
+  /* Micro : demande d'autorisation, diagnostics et validation via le flux oral existant. */
+  let mgRecognition=null;
+  function mgNormalize(value){
+    return String(value||"").normalize("NFKC").toLowerCase()
+      .replace(/[\\s，。！？、,.!?'"“”]/g,"")
+      .normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+  }
   const recordButton=$("mg-pron-record");
   if(recordButton){
     const fresh=recordButton.cloneNode(true);
@@ -866,39 +871,51 @@ signOut=async()=>{
     fresh.addEventListener("click",async()=>{
       const API=window.SpeechRecognition||window.webkitSpeechRecognition;
       if(!window.isSecureContext){
-        manualMode=true;$("mg-pron-manual").hidden=false;
-        $("mg-pron-status").textContent="Le micro nécessite une page sécurisée (HTTPS). Utilise le mode manuel sur cette page.";
+        $("mg-pron-manual").hidden=false;
+        $("mg-pron-status").textContent="Le microphone nécessite une page sécurisée HTTPS. Utilise le mode manuel ici.";
         return;
       }
       if(!API){
-        manualMode=true;$("mg-pron-manual").hidden=false;
-        $("mg-pron-status").textContent="La reconnaissance vocale n'est pas prise en charge par ce navigateur. Écoute le modèle, répète, puis valide en mode manuel.";
+        $("mg-pron-manual").hidden=false;
+        $("mg-pron-status").textContent="Ce navigateur ne prend pas en charge la reconnaissance vocale. Écoute le modèle, répète à voix haute, puis valide en mode manuel.";
         return;
       }
       try{
-        if(!navigator.mediaDevices?.getUserMedia)throw new Error("no-media-api");
+        if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("NoMediaAPI");
         const stream=await navigator.mediaDevices.getUserMedia({audio:true});
         stream.getTracks().forEach(track=>track.stop());
       }catch(error){
-        manualMode=true;$("mg-pron-manual").hidden=false;
+        $("mg-pron-manual").hidden=false;
         $("mg-pron-status").textContent=error.name==="NotAllowedError"
           ?"Accès au micro refusé. Clique sur le cadenas près de l'adresse du site, autorise le microphone, puis recharge la page."
-          :"Micro introuvable ou inaccessible. Vérifie qu'il est branché et qu'aucune autre application ne le bloque. Tu peux utiliser le mode manuel.";
+          :"Micro introuvable ou inaccessible. Vérifie le micro sélectionné dans Windows et les autorisations du navigateur.";
         return;
       }
-      stopRecognition();
-      const rec=new API();recognition=rec;rec.lang="zh-CN";rec.interimResults=false;rec.maxAlternatives=6;
+      if(mgRecognition){try{mgRecognition.abort();}catch(e){}}
+      const rec=new API();mgRecognition=rec;rec.lang="zh-CN";rec.interimResults=false;rec.maxAlternatives=6;
       fresh.disabled=true;
       $("mg-pron-status").textContent="Micro autorisé. J'écoute… Prononce le mot en mandarin.";
       rec.onresult=event=>{
-        const w=currentTheme.words[pronIndex];
+        const counter=$("mg-pron-counter").textContent.split("/");
+        const index=Math.max(0,Number(counter[0])-1);
+        const word=currentTheme.words[index];
         const alternatives=Array.from(event.results[0]||[]).map(item=>item.transcript||"");
-        const han=normalize(w[0]),pinyin=normalize(w[1]);
+        const han=mgNormalize(word[0]),pinyin=mgNormalize(word[1]);
         const match=alternatives.find(value=>{
-          const heard=normalize(value);
+          const heard=mgNormalize(value);
           return heard===han||heard.includes(han)||heard===pinyin||heard.includes(pinyin);
         });
-        markPronunciation(Boolean(match),match||alternatives[0]||"");
+        if(match){
+          const manual=$("mg-pron-manual");
+          manual.hidden=false;
+          manual.click();
+          manual.hidden=true;
+          $("mg-pron-status").textContent="Reconnu : "+match+" ✓";
+        }else{
+          $("mg-pron-status").textContent="Je n'ai pas reconnu le mot. J'ai entendu : "+(alternatives[0]||"aucune réponse")+". Réessaie en articulant, ou utilise le mode manuel.";
+          $("mg-pron-manual").hidden=false;
+          $("mg-pron-next").disabled=true;
+        }
       };
       rec.onerror=event=>{
         fresh.disabled=false;
@@ -908,10 +925,10 @@ signOut=async()=>{
           "network":"Le service de reconnaissance vocale rencontre un problème réseau.",
           "service-not-allowed":"Le navigateur ou le réseau de l'établissement bloque la reconnaissance vocale."
         };
-        $("mg-pron-status").textContent=messages[event.error]||"Je n'ai pas bien entendu. Vérifie le micro et réessaie, ou utilise le mode manuel.";
+        $("mg-pron-status").textContent=messages[event.error]||"Je n'ai pas bien entendu. Vérifie le micro et réessaie.";
         $("mg-pron-manual").hidden=false;
       };
-      rec.onend=()=>{if(recognition===rec)recognition=null;fresh.disabled=false;};
+      rec.onend=()=>{if(mgRecognition===rec)mgRecognition=null;fresh.disabled=false;};
       try{rec.start();}catch(error){
         fresh.disabled=false;
         $("mg-pron-status").textContent="Impossible de démarrer la reconnaissance. Vérifie les autorisations du micro ou utilise le mode manuel.";
