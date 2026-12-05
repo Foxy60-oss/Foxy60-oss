@@ -746,3 +746,184 @@ signOut=async()=>{
 })();
 
 })();
+
+
+/* MANDARIN GO — entraînement écrit, série quotidienne et accès Accueil */
+(function(){
+  /* La série quotidienne ne doit plus être actualisée par un simple gain d'XP. */
+  const updateStreakAfterLesson=checkDay;
+  checkDay=function(){};
+  const previousShowScreen=showScreen;
+  showScreen=function(id){
+    previousShowScreen(id);
+    if(id==="result-screen" && $("result-title")?.textContent.includes("Étape validée")){
+      updateStreakAfterLesson();
+      updateUI();
+    }
+  };
+
+  /* Étape d'écriture en caractères chinois, entre le quiz et l'oral. */
+  const writeScreen=document.createElement("section");
+  writeScreen.id="mg-writing-screen";
+  writeScreen.className="screen";
+  writeScreen.innerHTML=
+    "<div class='lesson-top'><button class='icon-btn' id='mg-write-exit' type='button' aria-label='Quitter'>✕</button>"+
+    "<div class='lesson-progress'><div id='mg-write-progress'></div></div><span id='mg-write-counter'>1/5</span></div>"+
+    "<div class='lesson-content'><span class='eyebrow'>ENTRAÎNEMENT À L'ÉCRIT</span><h1>Écris en chinois !</h1>"+
+    "<p class='explanation'>Lis la traduction, puis saisis les caractères chinois avec ton clavier Pinyin.</p>"+
+    "<div class='mg-write-card'><div class='mg-write-meaning' id='mg-write-meaning'></div>"+
+    "<button class='sound-btn' id='mg-write-listen' type='button'>🔊 Écouter le mot</button>"+
+    "<label for='mg-write-answer'>Ta réponse en caractères chinois</label>"+
+    "<input id='mg-write-answer' lang='zh-CN' inputmode='text' autocomplete='off' autocapitalize='off' spellcheck='false' placeholder='Écris ici : 你好'/>"+
+    "<p id='mg-write-feedback' aria-live='polite'></p>"+
+    "<div class='mg-write-actions'><button class='secondary-btn' id='mg-write-keyboard' type='button'>⌨️ Clavier chinois</button>"+
+    "<button class='primary-btn' id='mg-write-check' type='button'>Vérifier →</button></div></div>"+
+    "<p class='feature-hint' id='mg-write-score'>Réponses correctes : 0/5 · Il en faut au moins 3.</p></div>";
+  const pronScreen=$("mg-pronunciation-screen");
+  if(pronScreen)pronScreen.parentNode.insertBefore(writeScreen,pronScreen);
+
+  const writeStyle=document.createElement("style");
+  writeStyle.textContent=
+    "#mg-writing-screen{max-width:760px;margin:0 auto}"+
+    ".mg-write-card{padding:24px;margin:18px 0;background:#102541;border:1px solid #315579;border-radius:22px}"+
+    ".mg-write-meaning{font-size:clamp(24px,6vw,34px);font-weight:900;text-align:center;margin:14px 0 20px}"+
+    ".mg-write-card label{display:block;margin:20px 0 8px;font-weight:800}"+
+    "#mg-write-answer{width:100%;box-sizing:border-box;padding:16px;border:2px solid #4779a8;border-radius:13px;background:#081a2e;color:#fff;font-size:26px;text-align:center;font-family:'Segoe UI',sans-serif}"+
+    "#mg-write-feedback{min-height:26px;text-align:center;font-weight:800}"+
+    ".mg-write-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}"+
+    ".mg-write-actions button{flex:1;min-width:140px}"+
+    "@media(max-width:520px){.mg-write-card{padding:16px}.mg-write-actions button{width:100%}}";
+  document.head.appendChild(writeStyle);
+
+  let writeIndex=0,writeScore=0;
+  const previousFinishLesson=finishLesson;
+  function showWritingWord(){
+    const word=currentTheme.words[writeIndex];
+    $("mg-write-meaning").textContent=word[2];
+    $("mg-write-counter").textContent=(writeIndex+1)+"/"+currentTheme.words.length;
+    $("mg-write-progress").style.width=((writeIndex+1)/currentTheme.words.length*100)+"%";
+    $("mg-write-answer").value="";
+    $("mg-write-feedback").textContent="Écris le mot en caractères chinois.";
+    $("mg-write-feedback").style.color="#c7dbf4";
+    $("mg-write-score").textContent="Réponses correctes : "+writeScore+"/"+currentTheme.words.length+" · Il en faut au moins 3.";
+    $("mg-write-answer").focus();
+  }
+  function submitWriting(){
+    const expected=currentTheme.words[writeIndex][0].replace(/\s/g,"");
+    const typed=$("mg-write-answer").value.trim().replace(/\s/g,"");
+    if(!typed){$("mg-write-feedback").textContent="Écris d'abord ta réponse.";return;}
+    if(typed===expected){
+      writeScore++;
+      $("mg-write-feedback").textContent="Exact ! "+expected+" ✓";
+      $("mg-write-feedback").style.color="#70e0ae";
+      $("mg-write-score").textContent="Réponses correctes : "+writeScore+"/"+currentTheme.words.length+" · Il en faut au moins 3.";
+      $("mg-write-check").disabled=true;
+      setTimeout(()=>{
+        writeIndex++;
+        if(writeIndex<currentTheme.words.length){$("mg-write-check").disabled=false;showWritingWord();return;}
+        if(writeScore>=3){
+          $("mg-write-feedback").textContent="Étape écrite réussie ! Passons à la prononciation.";
+          previousFinishLesson();
+        }else{
+          $("mg-write-meaning").textContent="Entraînement à recommencer";
+          $("mg-write-feedback").textContent="Tu as "+writeScore+"/5. Il faut au moins 3 bonnes réponses. Réessaie !";
+          $("mg-write-answer").value="";
+          $("mg-write-check").disabled=false;
+          $("mg-write-check").textContent="Recommencer";
+          $("mg-write-check").onclick=()=>{
+            writeIndex=0;writeScore=0;$("mg-write-check").textContent="Vérifier →";
+            $("mg-write-check").onclick=submitWriting;showWritingWord();
+          };
+        }
+      },650);
+    }else{
+      $("mg-write-feedback").textContent="Pas encore. Vérifie les caractères et réessaie.";
+      $("mg-write-feedback").style.color="#ffb0b0";
+    }
+  }
+  $("mg-write-check").addEventListener("click",submitWriting);
+  $("mg-write-answer").addEventListener("keydown",event=>{if(event.key==="Enter")submitWriting();});
+  $("mg-write-listen").addEventListener("click",()=>speak(currentTheme.words[writeIndex][0]));
+  $("mg-write-keyboard").addEventListener("click",()=>{$("mg-keyboard-help")?.classList.add("open");});
+  $("mg-write-exit").addEventListener("click",()=>showHome());
+
+  finishLesson=function(){
+    if(!currentTheme)return;
+    writeIndex=0;writeScore=0;
+    $("mg-write-check").disabled=false;
+    $("mg-write-check").textContent="Vérifier →";
+    $("mg-write-check").onclick=submitWriting;
+    showWritingWord();
+    showScreen("mg-writing-screen");
+  };
+
+  /* Micro : demander l'autorisation explicitement avant de lancer la reconnaissance.
+     Les navigateurs qui ne proposent pas SpeechRecognition gardent le mode manuel. */
+  const recordButton=$("mg-pron-record");
+  if(recordButton){
+    const fresh=recordButton.cloneNode(true);
+    recordButton.replaceWith(fresh);
+    fresh.addEventListener("click",async()=>{
+      const API=window.SpeechRecognition||window.webkitSpeechRecognition;
+      if(!window.isSecureContext){
+        manualMode=true;$("mg-pron-manual").hidden=false;
+        $("mg-pron-status").textContent="Le micro nécessite une page sécurisée (HTTPS). Utilise le mode manuel sur cette page.";
+        return;
+      }
+      if(!API){
+        manualMode=true;$("mg-pron-manual").hidden=false;
+        $("mg-pron-status").textContent="La reconnaissance vocale n'est pas prise en charge par ce navigateur. Écoute le modèle, répète, puis valide en mode manuel.";
+        return;
+      }
+      try{
+        if(!navigator.mediaDevices?.getUserMedia)throw new Error("no-media-api");
+        const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+        stream.getTracks().forEach(track=>track.stop());
+      }catch(error){
+        manualMode=true;$("mg-pron-manual").hidden=false;
+        $("mg-pron-status").textContent=error.name==="NotAllowedError"
+          ?"Accès au micro refusé. Clique sur le cadenas près de l'adresse du site, autorise le microphone, puis recharge la page."
+          :"Micro introuvable ou inaccessible. Vérifie qu'il est branché et qu'aucune autre application ne le bloque. Tu peux utiliser le mode manuel.";
+        return;
+      }
+      stopRecognition();
+      const rec=new API();recognition=rec;rec.lang="zh-CN";rec.interimResults=false;rec.maxAlternatives=6;
+      fresh.disabled=true;
+      $("mg-pron-status").textContent="Micro autorisé. J'écoute… Prononce le mot en mandarin.";
+      rec.onresult=event=>{
+        const w=currentTheme.words[pronIndex];
+        const alternatives=Array.from(event.results[0]||[]).map(item=>item.transcript||"");
+        const han=normalize(w[0]),pinyin=normalize(w[1]);
+        const match=alternatives.find(value=>{
+          const heard=normalize(value);
+          return heard===han||heard.includes(han)||heard===pinyin||heard.includes(pinyin);
+        });
+        markPronunciation(Boolean(match),match||alternatives[0]||"");
+      };
+      rec.onerror=event=>{
+        fresh.disabled=false;
+        const messages={
+          "not-allowed":"Le navigateur a bloqué le micro. Autorise-le avec le cadenas près de l'adresse du site.",
+          "audio-capture":"Aucun microphone détecté. Vérifie le micro sélectionné dans Windows.",
+          "network":"Le service de reconnaissance vocale rencontre un problème réseau.",
+          "service-not-allowed":"Le navigateur ou le réseau de l'établissement bloque la reconnaissance vocale."
+        };
+        $("mg-pron-status").textContent=messages[event.error]||"Je n'ai pas bien entendu. Vérifie le micro et réessaie, ou utilise le mode manuel.";
+        $("mg-pron-manual").hidden=false;
+      };
+      rec.onend=()=>{if(recognition===rec)recognition=null;fresh.disabled=false;};
+      try{rec.start();}catch(error){
+        fresh.disabled=false;
+        $("mg-pron-status").textContent="Impossible de démarrer la reconnaissance. Vérifie les autorisations du micro ou utilise le mode manuel.";
+        $("mg-pron-manual").hidden=false;
+      }
+    });
+  }
+
+  /* Après connexion, l'espace élève ouvre toujours l'accueil, jamais le profil. */
+  const previousEnterApplication=enterApplication;
+  enterApplication=async user=>{
+    await previousEnterApplication(user);
+    if(currentRole==="student")showHome();
+  };
+})();
