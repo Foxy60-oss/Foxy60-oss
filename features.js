@@ -941,6 +941,6 @@ signOut=async()=>{
   const previousEnterApplication=enterApplication;
   enterApplication=async user=>{
     await previousEnterApplication(user);
-    showHome();
+    if(currentRole==="student")showHome();
   };
 })();
