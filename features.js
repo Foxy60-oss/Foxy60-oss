@@ -751,7 +751,15 @@ signOut=async()=>{
 
 /* MANDARIN GO — entraînement écrit, série quotidienne et accès Accueil */
 (function(){
-  /* La flamme est actualisée uniquement par registerLessonCompletion(), après validation complète. */
+  /* La flamme ne progresse qu'après la validation complète d'une leçon. */
+  const previousShowScreenForStreak=showScreen;
+  showScreen=function(id){
+    previousShowScreenForStreak(id);
+    if(id==="result-screen" && $("result-title")?.textContent.includes("Étape validée")){
+      registerLessonCompletion();
+      updateUI();
+    }
+  };
 
   /* Étape d'écriture en caractères chinois, entre le quiz et l'oral. */
   const writeScreen=document.createElement("section");
