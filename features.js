@@ -718,6 +718,7 @@ signOut=async()=>{
     const first=passed&&!data.lessons.includes(currentTheme.id);
     earnedXP=passed?Math.min(3,Math.max(1,correctAnswers-1)):1;
     if(first)data.lessons.push(currentTheme.id);
+    if(passed)registerLessonCompletion();
     addXP(earnedXP);
     let badge=null;
     if(passed&&data.lessons.length>=1&&unlockBadge("first"))badge=BADGES.find(b=>b.id==="first");
@@ -750,17 +751,7 @@ signOut=async()=>{
 
 /* MANDARIN GO — entraînement écrit, série quotidienne et accès Accueil */
 (function(){
-  /* La série quotidienne ne doit plus être actualisée par un simple gain d'XP. */
-  const updateStreakAfterLesson=checkDay;
-  checkDay=function(){};
-  const previousShowScreen=showScreen;
-  showScreen=function(id){
-    previousShowScreen(id);
-    if(id==="result-screen" && $("result-title")?.textContent.includes("Étape validée")){
-      updateStreakAfterLesson();
-      updateUI();
-    }
-  };
+  /* La flamme est actualisée uniquement par registerLessonCompletion(), après validation complète. */
 
   /* Étape d'écriture en caractères chinois, entre le quiz et l'oral. */
   const writeScreen=document.createElement("section");
@@ -941,6 +932,6 @@ signOut=async()=>{
   const previousEnterApplication=enterApplication;
   enterApplication=async user=>{
     await previousEnterApplication(user);
-    if(currentRole==="student")showHome();
+    showHome();
   };
 })();

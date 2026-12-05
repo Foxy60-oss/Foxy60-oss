@@ -68,7 +68,7 @@ const themes = [
 
 const defaultData = {
   xp:0,gems:0,streak:0,lessons:[],learned:[],
-  dailyXP:0,lastDay:"",dailyRewardDay:"",name:"Explorateur",
+  dailyXP:0,lastDay:"",lastLessonDay:"",dailyResetDay:"",dailyRewardDay:"",name:"Explorateur",
   avatar:"🐼",companion:"🐼",badges:[]
 };
 
@@ -108,6 +108,8 @@ function loadData(){
   if (typeof d.avatar !== "string") d.avatar="🐼";
   if (typeof d.companion !== "string") d.companion="🐼";
   if (typeof d.lastDay !== "string") d.lastDay="";
+  if (typeof d.lastLessonDay !== "string") d.lastLessonDay="";
+  if (typeof d.dailyResetDay !== "string") d.dailyResetDay="";
   if (typeof d.dailyRewardDay !== "string") d.dailyRewardDay="";
   return d;
 }
@@ -192,6 +194,8 @@ async function loadCloudProgress(){
   if(typeof data.avatar!=="string") data.avatar="🐼";
   if(typeof data.companion!=="string") data.companion="🐼";
   if(typeof data.lastDay!=="string") data.lastDay="";
+  if(typeof data.lastLessonDay!=="string") data.lastLessonDay="";
+  if(typeof data.dailyResetDay!=="string") data.dailyResetDay="";
   if(typeof data.dailyRewardDay!=="string") data.dailyRewardDay="";
 
   localStorage.setItem(accountKey,JSON.stringify(data));
@@ -665,6 +669,7 @@ async function enterApplication(user){
   if(profile.display_name) data.name=profile.display_name;
 
   await loadCloudProgress();
+  checkDay();
   showWelcomeForNewAccount(profile.created_at);
 
   $("auth-gate").classList.remove("visible");
@@ -1054,14 +1059,21 @@ function localDay(date=new Date()){
 
 function checkDay(){
   const today=localDay();
-  if(data.lastDay!==today){
-    const yesterday=new Date();
-    yesterday.setDate(yesterday.getDate()-1);
-    data.streak=data.lastDay===localDay(yesterday)?data.streak+1:1;
+  if(data.dailyResetDay!==today){
     data.dailyXP=0;
-    data.lastDay=today;
+    data.dailyResetDay=today;
     saveData();
   }
+}
+
+function registerLessonCompletion(){
+  const today=localDay();
+  if(data.lastLessonDay===today)return;
+  const yesterday=new Date();
+  yesterday.setDate(yesterday.getDate()-1);
+  data.streak=data.lastLessonDay===localDay(yesterday)?data.streak+1:1;
+  data.lastLessonDay=today;
+  saveData();
 }
 
 function levelInfo(){
@@ -1751,7 +1763,6 @@ function initEvents(){
 
 async function startApp(){
   createAuthInterface();
-  checkDay();
   updateUI();
   initEvents();
   renderThemes();
