@@ -861,8 +861,8 @@ signOut=async()=>{
   let mgRecognition=null;
   function mgNormalize(value){
     return String(value||"").normalize("NFKC").toLowerCase()
-      .replace(/[\\s，。！？、,.!?'"“”]/g,"")
-      .normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+      .replace(/[\s，。！？、,.!?'"“”]/g,"")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g,"");
   }
   const recordButton=$("mg-pron-record");
   if(recordButton){
