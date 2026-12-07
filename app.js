@@ -12,6 +12,14 @@ if (!window.supabase) {
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// Échappement HTML pour toutes les valeurs qui pourraient provenir d'un compte,
+// d'une saisie utilisateur, de la base ou du stockage local.
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[character]);
+}
+
 /* -------------------- DONNÉES -------------------- */
 
 const themes = [
@@ -1257,16 +1265,16 @@ function renderThemes(){
     const action=complete?"Revoir le parcours":unlocked?"Commencer cette étape":"Termine l'étape précédente";
     card.innerHTML=`
       <div class="theme-card-top">
-        <span class="theme-emoji">${theme.emoji}</span>
-        <span class="theme-status">${status}</span>
+        <span class="theme-emoji">${escapeHTML(theme.emoji)}</span>
+        <span class="theme-status">${escapeHTML(status)}</span>
       </div>
       <div style="display:flex;align-items:center;gap:8px;margin-top:8px">
-        <span style="display:inline-grid;place-items:center;min-width:27px;height:27px;border-radius:50%;background:${complete?"#1d9b70":unlocked?"#245da5":"#334155"};color:#fff;font-size:12px;font-weight:900">${complete?"✓":index+1}</span>
-        <h3 style="margin:0">${theme.title}</h3>
+        <span style="display:inline-grid;place-items:center;min-width:27px;height:27px;border-radius:50%;background:${complete?"#1d9b70":unlocked?"#245da5":"#334155"};color:#fff;font-size:12px;font-weight:900">${escapeHTML(complete?"✓":index+1)}</span>
+        <h3 style="margin:0">${escapeHTML(theme.title)}</h3>
       </div>
-      <p>${theme.description}</p>
+      <p>${escapeHTML(theme.description)}</p>
       <div class="theme-progress"><div style="width:${complete?100:learned/5*100}%"></div></div>
-      <div class="theme-card-bottom"><span>${action}</span><span>${complete?"✓":unlocked?"→":"🔒"}</span></div>`;
+      <div class="theme-card-bottom"><span>${escapeHTML(action)}</span><span>${complete?"✓":unlocked?"→":"🔒"}</span></div>`;
     card.setAttribute("aria-disabled",unlocked?"false":"true");
     card.addEventListener("click",()=>{
       if(!unlocked){
@@ -1294,17 +1302,17 @@ function openTheme(id){
 
   const words=currentTheme.words.map(w=>`
     <div class="preview-word">
-      <strong>${w[0]}</strong><span>${w[2]}</span>
-      <button class="preview-audio" data-word="${w[0]}" aria-label="Écouter ${w[0]}">🔊</button>
+      <strong>${escapeHTML(w[0])}</strong><span>${escapeHTML(w[2])}</span>
+      <button class="preview-audio" data-word="${escapeHTML(w[0])}" aria-label="Écouter ${escapeHTML(w[0])}">🔊</button>
     </div>`).join("");
 
   const card=document.createElement("article");
   card.className="theme-detail-card";
   card.innerHTML=`
     <div class="detail-hero">
-      <span class="detail-emoji">${currentTheme.emoji}</span>
+      <span class="detail-emoji">${escapeHTML(currentTheme.emoji)}</span>
       <span class="pill">PARCOURS DÉBUTANT</span>
-      <h1>${currentTheme.title}</h1><p>${currentTheme.description}</p>
+      <h1>${escapeHTML(currentTheme.title)}</h1><p>${escapeHTML(currentTheme.description)}</p>
       <div class="detail-meta"><span>📖 5 mots</span><span>⚡ Jusqu'à 20 XP</span><span>🎧 Audio chinois</span></div>
     </div>
     <div class="detail-section">
@@ -1411,7 +1419,7 @@ function showQuestion(){
     const button=document.createElement("button");
     button.className="quiz-option";
     button.style.setProperty("--option-delay",`${i*70}ms`);
-    button.innerHTML=`<span class="option-letter">${String.fromCharCode(65+i)}</span><span>${choice}</span>`;
+    button.innerHTML=`<span class="option-letter">${escapeHTML(String.fromCharCode(65+i))}</span><span>${escapeHTML(choice)}</span>`;
     button.addEventListener("click",()=>selectAnswer(button,choice,word[2]));
     options.appendChild(button);
   });
@@ -1501,7 +1509,7 @@ function renderBadges(){
     const item=document.createElement("div");
     item.className=`badge-item ${unlocked?"unlocked":"locked"}`;
     const rewards={first:3,words5:5,perfect:8,three:10,xp100:12,memory:5};
-    item.innerHTML=`<span>${unlocked?b.icon:"🔒"}</span><strong>${b.title}</strong><small>${b.desc}</small><small class="badge-reward">${unlocked?"✓ Récompense obtenue":"💎 "+rewards[b.id]+" gemmes"}</small>`;
+    item.innerHTML=`<span>${escapeHTML(unlocked?b.icon:"🔒")}</span><strong>${escapeHTML(b.title)}</strong><small>${escapeHTML(b.desc)}</small><small class="badge-reward">${unlocked?"✓ Récompense obtenue":"💎 "+rewards[b.id]+" gemmes"}</small>`;
     list.appendChild(item);
   });
   $("badge-count").textContent=`${data.badges.length}/${BADGES.length} débloqués`;
@@ -1525,8 +1533,8 @@ function showVocabulary(){
   filtered.forEach(w=>{
     const item=document.createElement("article");
     item.className="vocab-item reveal";
-    item.innerHTML=`<div><strong>${w[0]}</strong><p>${w[1]} · ${w[2]}</p></div>
-      <button class="vocab-audio" aria-label="Écouter ${w[0]}">🔊</button>`;
+    item.innerHTML=`<div><strong>${escapeHTML(w[0])}</strong><p>${escapeHTML(w[1])} · ${escapeHTML(w[2])}</p></div>
+      <button class="vocab-audio" aria-label="Écouter ${escapeHTML(w[0])}">🔊</button>`;
     item.querySelector("button").addEventListener("click",()=>speak(w[0]));
     list.appendChild(item);
   });
@@ -1551,7 +1559,7 @@ function renderVocabularyOnly(){
   filtered.forEach(w=>{
     const item=document.createElement("article");
     item.className="vocab-item";
-    item.innerHTML=`<div><strong>${w[0]}</strong><p>${w[1]} · ${w[2]}</p></div><button class="vocab-audio">🔊</button>`;
+    item.innerHTML=`<div><strong>${escapeHTML(w[0])}</strong><p>${escapeHTML(w[1])} · ${escapeHTML(w[2])}</p></div><button class="vocab-audio">🔊</button>`;
     item.querySelector("button").addEventListener("click",()=>speak(w[0]));
     list.appendChild(item);
   });
