@@ -278,3 +278,222 @@ input,select,textarea{max-width:100%;min-width:0}
 @supports(padding:max(0px)){
   .topbar{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
 }
+
+
+
+/* =========================================================
+   MANDARIN GO — REFONTE VISUELLE 2026
+   Direction : dashboard immersif, néons cyan/indigo, glass UI
+   Couche visuelle uniquement : aucune donnée ni logique modifiée.
+   ========================================================= */
+:root{
+  --bg:#070b16;--surface:#101729;--surface-2:#151f35;--surface-3:#1b2944;
+  --line:#283754;--text:#f2f6ff;--muted:#9aa9c5;
+  --blue:#6c8cff;--blue-2:#4c6df0;--cyan:#4ce1df;
+  --gold:#ffd477;--green:#61e5b1;--red:#ff829d;
+  --shadow:0 22px 65px #02051099;
+}
+html{background:#070b16}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,#263b7830,transparent 34%),
+    radial-gradient(ellipse at 92% 18%,#13b8ba16,transparent 28%),
+    linear-gradient(160deg,#070b16 0%,#0a1020 55%,#090e1b 100%);
+  color:var(--text);font-feature-settings:"ss01" on;
+}
+body:before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.16;
+  background-image:linear-gradient(#8295c00a 1px,transparent 1px),linear-gradient(90deg,#8295c00a 1px,transparent 1px);
+  background-size:42px 42px;mask-image:linear-gradient(to bottom,#000,transparent 80%);
+}
+.ambient{opacity:.2;filter:blur(115px)}
+.ambient-one{background:#526fff}.ambient-two{background:#14d5d0}
+.topbar{
+  height:78px;background:#090f1de8;border-bottom:1px solid #293754;
+  box-shadow:0 12px 35px #02051055;backdrop-filter:blur(24px) saturate(145%);
+}
+.brand{font-size:15px;letter-spacing:1px}
+.brand-mark{display:grid;place-items:center;width:39px;height:39px;border-radius:13px;
+  background:linear-gradient(145deg,#293b72,#15213c);border:1px solid #647fff55;
+  box-shadow:0 0 24px #647fff25}
+.brand-blue{color:var(--cyan)}
+.stat,.profile-chip{
+  background:linear-gradient(145deg,#17233a,#10192b);border:1px solid #2c3b59;
+  box-shadow:inset 0 1px #ffffff08;border-radius:12px
+}
+.stat{padding:8px 12px}.stat b{font-variant-numeric:tabular-nums}
+.profile-chip{padding:7px 12px}.profile-chip:hover{border-color:#5d83ff;transform:translateY(-1px)}
+main{max-width:1180px;margin:36px auto;padding:0 26px}
+.screen{animation:mgDashboardEnter .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes mgDashboardEnter{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+.hero-card{
+  min-height:250px;padding:clamp(25px,4vw,46px);border-radius:26px;
+  background:
+    radial-gradient(circle at 82% 28%,#4ce1df24,transparent 22%),
+    radial-gradient(circle at 92% 100%,#7d69ff32,transparent 38%),
+    linear-gradient(115deg,#18294c 0%,#172b4d 48%,#12243e 100%);
+  border:1px solid #526b9c88;box-shadow:0 25px 70px #03081688,inset 0 1px #ffffff12;
+}
+.hero-card:after{border-color:#9bbaff20;right:4%;top:-105px}
+.hero-card h1{letter-spacing:-1.5px}
+.hero-card h1 span{color:#75e8e4;text-shadow:0 0 25px #4ce1df55}
+.hero-card p{color:#bdcbe5}
+.eyebrow,.intro-kicker{color:#76d8e6;letter-spacing:2px}
+.level-line{color:#d8e6ff}
+.level-track,.daily-progress{background:#091323;border:1px solid #344463;height:9px}
+.level-track div,.daily-progress div{background:linear-gradient(90deg,#657cff,#4ce1df);box-shadow:0 0 16px #4ce1df66}
+.hero-mascot{filter:drop-shadow(0 12px 22px #4ce1df35)}
+.mascot-caption{background:#0b1528cc;border-color:#4ce1df55;color:#d9ffff}
+.dashboard-grid{gap:16px;margin-top:18px}
+.daily-card,.streak-card,.theme-card,.challenge-banner,.badge-item,
+.profile-panel,.customize-panel,.profile-level,.result-card,.theme-detail-card,
+.feature-panel,.teacher-panel,.creator-panel,.mg-dashboard,.mg-dash-card{
+  background:linear-gradient(145deg,#141f34,#0e1728);
+  border:1px solid #2b3b58;box-shadow:0 12px 34px #02061055,inset 0 1px #ffffff08;
+}
+.daily-card,.streak-card{border-radius:19px;padding:20px}
+.daily-card h3,.streak-card strong{color:#f4f7ff}
+.pill{background:#172d45;border-color:#3a6379;color:#75e8e4}
+.streak-icon{filter:drop-shadow(0 0 13px #ff9a4c55)}
+.section-heading{margin:42px 0 18px}
+.section-heading h2{letter-spacing:-.5px}
+.section-heading h2 span{color:var(--cyan)}
+.section-note{color:#8e9fbd}
+.themes-grid{gap:16px}
+.theme-card{
+  border-radius:20px;padding:21px;box-shadow:0 9px 24px #02061066,inset 0 1px #ffffff0a;
+  transition:transform .24s,border-color .24s,box-shadow .24s,background .24s
+}
+.theme-card:before{background:radial-gradient(circle at 100% 0,#6d8cff22,transparent 48%)}
+.theme-card:hover{transform:translateY(-5px);border-color:#59d9df;box-shadow:0 18px 38px #050b1b,0 0 24px #4ce1df15}
+.theme-emoji{filter:drop-shadow(0 5px 12px #0008)}
+.theme-status{color:#74e0dc}
+.theme-card h3{font-size:18px;letter-spacing:-.2px}
+.theme-card p{color:#9eacc6}
+.theme-progress{background:#25334d}
+.theme-progress div{background:linear-gradient(90deg,#657cff,#4ce1df);box-shadow:0 0 12px #4ce1df66}
+.theme-card-bottom{color:#83dfe2}
+.challenge-banner{border-radius:20px;background:linear-gradient(110deg,#172748,#121d33);padding:21px 24px}
+.challenge-art{filter:drop-shadow(0 0 15px #8b78ff55)}
+.round-arrow{background:linear-gradient(135deg,#657cff,#3c9fcb);box-shadow:0 7px 20px #536fff44}
+.badges-list{gap:12px}
+.badge-item{border-radius:15px;background:#111d31}
+.badge-item.locked{opacity:.36}
+.badge-item:not(.locked){border-color:#4a6680}
+.bottom-nav{
+  background:#090f1deF;border-top:1px solid #2a3854;backdrop-filter:blur(24px);
+  box-shadow:0 -12px 35px #02051055
+}
+.nav-item{color:#8796b3;transition:color .2s,transform .2s}
+.nav-item.active{color:#71e1e1}
+.nav-item.active span{color:#71e1e1;text-shadow:0 0 18px #4ce1df66}
+.nav-item:hover{color:#eaf5ff;transform:translateY(-2px)}
+.primary-btn{
+  background:linear-gradient(115deg,#7187ff,#4279e8 55%,#31b8c2);
+  border:1px solid #9aabff66;border-radius:13px;
+  box-shadow:0 5px 0 #263f92,0 12px 28px #526fff2b,inset 0 1px #ffffff38;
+}
+.primary-btn:hover{box-shadow:0 7px 0 #263f92,0 16px 34px #526fff55}
+.secondary-btn,.back-btn,.icon-btn{
+  background:linear-gradient(145deg,#1b2b48,#142139);border:1px solid #354969;color:#d7e5ff
+}
+.secondary-btn:hover,.back-btn:hover,.icon-btn:hover{background:#23385b;border-color:#5b82b7}
+input,textarea,select{
+  color:#f2f6ff!important;background:#0b1425!important;border:1px solid #344563!important;
+  border-radius:11px!important;box-shadow:inset 0 1px 5px #0003
+}
+input::placeholder,textarea::placeholder{color:#7586a5}
+input:focus,textarea:focus,select:focus{border-color:#59d9df!important;box-shadow:0 0 0 3px #4ce1df1b!important;outline:0}
+.page-heading h1,.memory-heading h1{letter-spacing:-1px}
+.subtitle,.memory-heading p{color:#9eacc6}
+.profile-panel,.customize-panel,.profile-level{border-radius:19px;padding:20px}
+.profile-avatar-large{filter:drop-shadow(0 8px 18px #4ce1df33)}
+.choice-row button{border:1px solid #344765!important;background:#17243a!important;border-radius:12px!important}
+.choice-row button.selected,.choice-row button.active{border-color:#61dce0!important;box-shadow:0 0 0 2px #4ce1df22,0 0 18px #4ce1df1b}
+.profile-stats>div,.result-stats>div{background:linear-gradient(145deg,#17243b,#101a2d);border:1px solid #2d3e5b;border-radius:15px;padding:15px}
+.profile-stats strong,.result-stats strong{color:#76e2e1}
+.character-card,.quiz-word{
+  background:radial-gradient(circle at 50% 0,#334d84,#182843 66%);
+  border:1px solid #526b9c;border-radius:23px;box-shadow:0 18px 42px #02061066,inset 0 1px #ffffff12
+}
+.chinese-word{color:#9be9eb;text-shadow:0 0 30px #4ce1df35}
+.sound-btn,.preview-audio,.vocab-audio{background:#1b3450;border-color:#3a607b;color:#8ce4e5}
+.quiz-options button,.memory-board button,.vocabulary-item{
+  background:linear-gradient(145deg,#172640,#101a2d);border:1px solid #344765;border-radius:14px
+}
+.quiz-options button:hover,.memory-board button:hover{border-color:#5ddde0;background:#1a304a}
+.quiz-options button.correct{border-color:#61e5b1;background:#153b39}
+.quiz-options button.wrong{border-color:#ff829d;background:#3a202e}
+.quiz-feedback{color:#a9bad5}
+.result-card{border-radius:25px;padding:clamp(25px,5vw,45px)}
+.result-mascot{filter:drop-shadow(0 0 20px #4ce1df44)}
+.result-badge{background:#192d48;border:1px solid #456b89;border-radius:12px}
+.toast{background:#172640;border:1px solid #45617f;box-shadow:0 15px 40px #0008}
+.teacher-panel,.creator-panel,.feature-panel{border-radius:18px;padding:19px;margin:16px 0;color:#eaf2ff}
+.teacher-panel h2,.teacher-panel h3,.creator-panel h2,.creator-panel h3,.feature-panel h3{color:#f3f7ff}
+.teacher-panel button,.creator-panel button,.feature-panel button{
+  border-radius:10px;transition:filter .2s,transform .2s
+}
+.teacher-panel button:hover,.creator-panel button:hover,.feature-panel button:hover{filter:brightness(1.13);transform:translateY(-1px)}
+.teacher-panel table,.creator-panel table{width:100%;border-collapse:collapse}
+.teacher-panel th,.creator-panel th{color:#8de3e3;text-align:left;font-size:11px;letter-spacing:.5px}
+.teacher-panel td,.teacher-panel th,.creator-panel td,.creator-panel th{padding:11px 9px;border-bottom:1px solid #2b3d59}
+.teacher-panel tr:hover td,.creator-panel tr:hover td{background:#ffffff06}
+.pathway{max-width:850px;background:linear-gradient(145deg,#111e33,#0d1728);border-color:#2d405e;box-shadow:0 16px 42px #02061066}
+.pathway-step button{background:linear-gradient(145deg,#1a2a46,#142139);border-color:#344967;border-radius:13px}
+.pathway-step button.current{border-color:#5edbdf;box-shadow:0 0 22px #4ce1df1b}
+.pathway-step button:disabled{opacity:.38}
+.mg-dashboard{
+  background:radial-gradient(ellipse at 90% 0%,#596fff26,transparent 42%),linear-gradient(145deg,#111d33,#0b1425 70%,#102333);
+  border-color:#35496b;border-radius:22px;box-shadow:0 22px 55px #02061077
+}
+.mg-dash-card{background:linear-gradient(145deg,#192844,#101a2d);border-color:#344966;border-radius:15px}
+.mg-dash-main{background:linear-gradient(130deg,#243b68,#153b4d)}
+.mg-dash-main>strong,.mg-dash-big,.mg-dash-goal strong{color:#79e3e1!important}
+.mg-dash-track{background:#091323}
+.mg-dash-track i,.mg-dash-bar i{background:linear-gradient(90deg,#7187ff,#4ce1df);box-shadow:0 0 12px #4ce1df44}
+.mg-dash-kicker,.mg-dash-title>span{color:#70dfe0}
+.mg-dash-reco{background:linear-gradient(120deg,#1b3153,#12313b);border-color:#39747e}
+.intro{
+  background:radial-gradient(circle at 50% 35%,#263d7c 0,transparent 42%),radial-gradient(circle at 80% 80%,#0c858d35,transparent 35%),linear-gradient(145deg,#050914,#101b35 60%,#070d1c)
+}
+.intro-panda{filter:drop-shadow(0 15px 28px #4ce1df45)}
+.intro h1 span{color:#65e2df}
+.intro-chinese{color:#c4e7f2}
+.intro-orbit{border-color:#78dfe522}
+.intro-particles{color:#6edfe011}
+@media(min-width:1100px){
+  main{padding:0 32px}
+  .themes-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  .topbar{height:auto;min-height:68px;padding:10px 4%;gap:8px}
+  .brand{font-size:12px}.brand-mark{width:34px;height:34px;font-size:21px}
+  .topbar-right,.stats{gap:5px}.stat{padding:7px 8px;font-size:11px}
+  .profile-chip{padding:6px 8px;font-size:10px}
+  main{margin:23px auto;padding:0 15px}
+  .hero-card{padding:24px 20px;min-height:210px;border-radius:21px}
+  .hero-mascot-wrap{min-width:95px}.hero-mascot{font-size:75px}
+  .dashboard-grid{grid-template-columns:1fr}
+  .themes-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+  .theme-card{padding:15px}.theme-emoji{font-size:29px}
+  .theme-card h3{font-size:15px}
+  .badges-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:430px){
+  .topbar{align-items:flex-start}.topbar-right{flex-wrap:wrap;justify-content:flex-end}
+  .stat{gap:3px;padding:6px}.stat small{display:none}
+  .profile-chip span:last-child{max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hero-card{align-items:flex-start}.hero-mascot-wrap{min-width:70px}
+  .hero-mascot{font-size:61px}.mascot-caption{font-size:9px;padding:4px 7px}
+  .hero-card h1{font-size:27px}.hero-card p{font-size:12px}
+  .section-heading h2{font-size:20px}
+  .themes-grid{grid-template-columns:1fr}
+  .theme-card{padding:17px}
+  .challenge-banner{padding:16px;gap:12px}.challenge-art{font-size:36px}
+  .challenge-copy h3{font-size:15px}.challenge-copy p{font-size:11px}
+  .profile-stats{gap:8px}.profile-stats>div{padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
