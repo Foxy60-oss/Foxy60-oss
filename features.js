@@ -1003,7 +1003,8 @@ signOut=async()=>{
     if(elapsed>0){
       stats.totalSeconds+=elapsed;
       const day=stats.days[todayKey()];
-      day.minutes=Math.floor((day.minutes*60+elapsed)/60);
+      day.seconds=(day.seconds||day.minutes*60)+elapsed;
+      day.minutes=Math.floor(day.seconds/60);
       stats.lastTick=now;
       saveData();
       renderLearningDashboard();
