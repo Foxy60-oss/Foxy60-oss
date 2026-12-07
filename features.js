@@ -966,3 +966,163 @@ signOut=async()=>{
     if(currentRole==="student")showHome();
   };
 })();
+
+
+/* =========================================================
+   MANDARIN GO — Tableau de bord futuriste et statistiques
+   Les statistiques sont calculées depuis les activités réelles
+   enregistrées dans la progression du compte.
+   ========================================================= */
+(function(){
+  const TOTAL_WORDS=themes.reduce((n,t)=>n+t.words.length,0);
+  const todayKey=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
+  function ensureStats(){
+    if(!data.analytics||typeof data.analytics!=="object")data.analytics={};
+    const a=data.analytics;
+    if(!a.days||typeof a.days!=="object")a.days={};
+    if(!a.skills||typeof a.skills!=="object")a.skills={reading:0,writing:0,listening:0,speaking:0};
+    ["reading","writing","listening","speaking"].forEach(k=>{if(!Number.isFinite(a.skills[k]))a.skills[k]=0;});
+    if(!Number.isFinite(a.totalSeconds))a.totalSeconds=0;
+    if(!Number.isFinite(a.dailyGoal))a.dailyGoal=20;
+    if(!Number.isFinite(a.lastTick))a.lastTick=Date.now();
+    const key=todayKey();
+    if(!a.days[key])a.days[key]={words:0,minutes:0,lessons:0};
+    return a;
+  }
+  let stats=ensureStats();
+  function recordSkill(skill){
+    stats=ensureStats();
+    if(stats.skills[skill]!==undefined)stats.skills[skill]++;
+    saveData();
+  }
+  function tickStudyTime(){
+    if(!currentUser||document.visibilityState==="hidden")return;
+    stats=ensureStats();
+    const now=Date.now();
+    const elapsed=Math.max(0,Math.min(60,Math.floor((now-(stats.lastTick||now))/1000)));
+    if(elapsed>0){
+      stats.totalSeconds+=elapsed;
+      const day=stats.days[todayKey()];
+      day.minutes=Math.floor((day.minutes*60+elapsed)/60);
+      stats.lastTick=now;
+      saveData();
+      renderLearningDashboard();
+    }
+  }
+  stats.lastTick=Date.now();
+  setInterval(tickStudyTime,30000);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")stats.lastTick=Date.now();});
+  const oldNextWord=nextWord;
+  nextWord=function(){
+    const word=currentTheme&&currentTheme.words[wordIndex];
+    if(word){
+      stats=ensureStats();
+      const day=stats.days[todayKey()];
+      day.words++;
+      recordSkill("reading");
+    }
+    return oldNextWord.apply(this,arguments);
+  };
+  const oldSpeak=speak;
+  speak=function(){
+    stats=ensureStats();
+    recordSkill("listening");
+    return oldSpeak.apply(this,arguments);
+  };
+  const oldShowScreen=showScreen;
+  showScreen=function(id){
+    const map={"lesson-screen":"reading","quiz-screen":"writing","mg-writing-screen":"writing","writing-screen":"writing","mg-pronunciation-screen":"speaking"};
+    if(map[id])recordSkill(map[id]);
+    return oldShowScreen.apply(this,arguments);
+  };
+  const oldFinishLesson=finishLesson;
+  finishLesson=function(){
+    stats=ensureStats();
+    stats.days[todayKey()].lessons++;
+    saveData();
+    return oldFinishLesson.apply(this,arguments);
+  };
+
+  const panel=document.createElement("section");
+  panel.id="mg-learning-dashboard";
+  panel.className="mg-dashboard";
+  panel.innerHTML=`
+    <div class="mg-dash-head"><div><span class="mg-dash-kicker">NEURAL LEARNING ANALYTICS</span><h2>Centre de progression</h2><p>Ton évolution, mesurée au fil de tes entraînements.</p></div><span class="mg-dash-orb">◈</span></div>
+    <div class="mg-dash-overview">
+      <article class="mg-dash-card mg-dash-main"><small>PROGRESSION GLOBALE</small><strong id="mg-dash-progress">0%</strong><div class="mg-dash-track"><i id="mg-dash-progress-bar"></i></div><span id="mg-dash-level">Niveau 1 · Curieux</span></article>
+      <article class="mg-dash-card"><small>MOTS MAÎTRISÉS</small><strong id="mg-dash-words">0</strong><span>sur <b id="mg-dash-total-words">0</b> mots du parcours</span></article>
+      <article class="mg-dash-card"><small>CARACTÈRES CHINOIS</small><strong id="mg-dash-chars">0</strong><span>caractères uniques appris</span></article>
+      <article class="mg-dash-card"><small>TEMPS D'APPRENTISSAGE</small><strong id="mg-dash-time">0 min</strong><span>temps cumulé sur ce compte</span></article>
+    </div>
+    <div class="mg-dash-grid">
+      <article class="mg-dash-card"><div class="mg-dash-title"><h3>Objectif quotidien</h3><span>PERSONNALISABLE</span></div><div class="mg-dash-goal"><strong id="mg-dash-today">0</strong><span> / <input id="mg-dash-goal-input" type="number" min="5" max="240" step="5" aria-label="Objectif quotidien en minutes"> min</span></div><div class="mg-dash-track"><i id="mg-dash-goal-bar"></i></div><p id="mg-dash-goal-note">Temps d'apprentissage aujourd'hui</p></article>
+      <article class="mg-dash-card"><div class="mg-dash-title"><h3>Activité du jour</h3><span>AUJOURD'HUI</span></div><strong class="mg-dash-big" id="mg-dash-revised">0</strong><p>mots révisés aujourd'hui</p><p><b id="mg-dash-lessons-today">0</b> leçons terminées</p></article>
+    </div>
+    <article class="mg-dash-card"><div class="mg-dash-title"><h3>Calendrier d'apprentissage</h3><span>35 DERNIERS JOURS</span></div><div class="mg-dash-calendar" id="mg-dash-calendar"></div><p class="mg-dash-legend">Plus la case est lumineuse, plus tu as étudié ce jour-là.</p></article>
+    <div class="mg-dash-grid">
+      <article class="mg-dash-card"><div class="mg-dash-title"><h3>Progression hebdomadaire</h3><span>7 JOURS</span></div><div class="mg-dash-bars" id="mg-dash-week"></div></article>
+      <article class="mg-dash-card"><div class="mg-dash-title"><h3>Progression mensuelle</h3><span>6 MOIS</span></div><div class="mg-dash-bars" id="mg-dash-month"></div></article>
+    </div>
+    <article class="mg-dash-card"><div class="mg-dash-title"><h3>Tableau des compétences</h3><span>ACTIVITÉS ENREGISTRÉES</span></div><div id="mg-dash-skills"></div><p class="mg-dash-legend">Ces indicateurs reflètent les entraînements effectués, pas une certification de niveau.</p></article>
+    <article class="mg-dash-card mg-dash-reco"><div class="mg-dash-title"><h3>Assistant de révision</h3><span>RECOMMANDATION AUTO</span></div><p id="mg-dash-recommendation">Continue tes entraînements pour obtenir une recommandation.</p></article>
+  `;
+  const css=document.createElement("style");
+  css.textContent=`
+    .mg-dashboard{margin:18px 0 24px;padding:clamp(14px,3vw,24px);border:1px solid #28527c;border-radius:24px;background:radial-gradient(ellipse at 90% 0%,#174b7b66,transparent 42%),linear-gradient(145deg,#091a31,#0b2340 58%,#101b38);color:#eaf4ff;box-shadow:0 18px 55px #0005;overflow:hidden}
+    .mg-dash-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}.mg-dash-head h2{margin:5px 0;font-size:clamp(22px,4vw,30px)}.mg-dash-head p,.mg-dash-legend{color:#91abc9;font-size:12px}.mg-dash-kicker,.mg-dash-title>span{font-size:9px;letter-spacing:1.6px;color:#67c9ff;font-weight:900}.mg-dash-orb{width:48px;height:48px;display:grid;place-items:center;border:1px solid #5cc9ff77;border-radius:50%;font-size:28px;color:#76d8ff;box-shadow:0 0 28px #39aaff55}
+    .mg-dash-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}.mg-dash-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}.mg-dash-card{min-width:0;padding:16px;border:1px solid #31577c;border-radius:17px;background:linear-gradient(145deg,#142f4d,#0d213a);box-shadow:inset 0 1px #ffffff08}.mg-dash-card small{display:block;color:#9bb7d5;font-size:9px;letter-spacing:1px;font-weight:900}.mg-dash-card>strong{display:block;font-size:clamp(25px,4vw,36px);color:#f2f8ff;margin:8px 0}.mg-dash-card>span,.mg-dash-card p{color:#a7bfd9;font-size:12px}.mg-dash-main{background:linear-gradient(130deg,#133c62,#102947)}.mg-dash-main>strong{color:#6ed4ff}.mg-dash-track{height:8px;background:#07182a;border-radius:20px;overflow:hidden;margin:12px 0}.mg-dash-track i{display:block;height:100%;width:0;background:linear-gradient(90deg,#398bfa,#56d8ff);border-radius:20px;box-shadow:0 0 12px #42c8ff88;transition:width .5s}.mg-dash-title{display:flex;justify-content:space-between;gap:10px;align-items:center}.mg-dash-title h3{margin:0;font-size:15px}.mg-dash-title>span{white-space:nowrap}.mg-dash-goal{margin:12px 0}.mg-dash-goal strong{font-size:32px;color:#75d5ff}.mg-dash-goal input{width:60px!important;display:inline-block!important;padding:5px!important;margin:0!important;text-align:center}.mg-dash-big{font-size:36px!important;color:#79d7ff!important}.mg-dash-calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:14px}.mg-dash-day{aspect-ratio:1;border:1px solid #294968;border-radius:6px;background:#10243a;position:relative}.mg-dash-day[data-level="1"]{background:#15507a}.mg-dash-day[data-level="2"]{background:#1676a2}.mg-dash-day[data-level="3"]{background:#25a8c9;box-shadow:0 0 10px #27b8e566}.mg-dash-day[data-level="4"]{background:#66d9f4;box-shadow:0 0 14px #4bd7ff99}.mg-dash-bars{display:flex;align-items:end;gap:7px;height:125px;padding-top:12px}.mg-dash-bar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:6px}.mg-dash-bar i{width:100%;max-width:28px;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(0deg,#398bfa,#62dcff);box-shadow:0 0 10px #398bfa55}.mg-dash-bar small{font-size:9px;color:#9bb7d5}.mg-dash-skill{display:grid;grid-template-columns:100px 1fr 32px;gap:10px;align-items:center;margin:14px 0;font-size:12px}.mg-dash-skill .mg-dash-track{margin:0}.mg-dash-skill b{text-align:right;color:#7bd8ff}.mg-dash-reco{border-color:#3a83b9;background:linear-gradient(120deg,#153b5c,#102844)}.mg-dash-reco p{font-size:14px;line-height:1.6;color:#d4eaff}.mg-dash-legend{margin-bottom:0}
+    @media(max-width:680px){.mg-dash-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.mg-dash-grid{grid-template-columns:1fr}.mg-dash-card{padding:13px}.mg-dash-skill{grid-template-columns:82px 1fr 28px}.mg-dash-title{align-items:flex-start;flex-wrap:wrap}}
+  `;
+  document.head.appendChild(css);
+  const profile=$("profile-screen");
+  if(profile){const anchor=profile.querySelector(".profile-stats");if(anchor)anchor.insertAdjacentElement("afterend",panel);else profile.append(panel);}
+  function renderBars(target,items){
+    const max=Math.max(1,...items.map(x=>x.value));
+    target.replaceChildren();
+    items.forEach(item=>{const bar=document.createElement("div");bar.className="mg-dash-bar";const fill=document.createElement("i");fill.style.height=Math.max(3,item.value/max*100)+"%";fill.title=item.value+" min";const label=document.createElement("small");label.textContent=item.label;bar.append(fill,label);target.append(bar);});
+  }
+  function renderLearningDashboard(){
+    if(!panel.isConnected)return;
+    stats=ensureStats();
+    const learned=Array.isArray(data.learned)?data.learned:[];
+    const characters=new Set(learned.join("").split("").filter(ch=>/\p{Script=Han}/u.test(ch)));
+    const pct=Math.round(learned.length/TOTAL_WORDS*100);
+    const level=typeof levelInfo==="function"?levelInfo():{number:1,name:"Curieux"};
+    $("mg-dash-progress").textContent=pct+"%";
+    $("mg-dash-progress-bar").style.width=Math.min(100,pct)+"%";
+    $("mg-dash-level").textContent="Niveau "+level.number+" · "+level.name;
+    $("mg-dash-words").textContent=learned.length;
+    $("mg-dash-total-words").textContent=TOTAL_WORDS;
+    $("mg-dash-chars").textContent=characters.size;
+    const mins=Math.floor(stats.totalSeconds/60);
+    $("mg-dash-time").textContent=mins<60?mins+" min":Math.floor(mins/60)+" h "+(mins%60)+" min";
+    const day=stats.days[todayKey()]||{words:0,minutes:0,lessons:0};
+    const goal=stats.dailyGoal;
+    $("mg-dash-today").textContent=day.minutes;
+    $("mg-dash-goal-input").value=goal;
+    $("mg-dash-goal-bar").style.width=Math.min(100,day.minutes/goal*100)+"%";
+    $("mg-dash-goal-note").textContent=day.minutes>=goal?"Objectif atteint — excellent travail !":"Encore "+Math.max(0,goal-day.minutes)+" min pour atteindre ton objectif.";
+    $("mg-dash-revised").textContent=day.words;
+    $("mg-dash-lessons-today").textContent=day.lessons;
+    const calendar=$("mg-dash-calendar");calendar.replaceChildren();
+    for(let i=34;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");const entry=stats.days[key]||{};const minutes=entry.minutes||0;const cell=document.createElement("div");cell.className="mg-dash-day";cell.dataset.level=minutes===0?0:minutes<10?1:minutes<20?2:minutes<40?3:4;cell.title=key+" · "+minutes+" min · "+(entry.words||0)+" mots révisés";calendar.append(cell);}
+    const week=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");week.push({label:["Di","Lu","Ma","Me","Je","Ve","Sa"][d.getDay()],value:(stats.days[key]||{}).minutes||0});}renderBars($("mg-dash-week"),week);
+    const months=[];for(let i=5;i>=0;i--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-i);let value=0;Object.keys(stats.days).forEach(k=>{if(k.slice(0,7)===d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0"))value+=stats.days[k].minutes||0;});months.push({label:["Jan","Fév","Mar","Avr","Mai","Jun","Jul","Aoû","Sep","Oct","Nov","Déc"][d.getMonth()],value});}renderBars($("mg-dash-month"),months);
+    const labels={reading:"Lecture",writing:"Écriture",listening:"Écoute",speaking:"Expression orale"};
+    const max=Math.max(1,...Object.values(stats.skills));
+    const skills=$("mg-dash-skills");skills.replaceChildren();
+    Object.keys(labels).forEach(k=>{const row=document.createElement("div");row.className="mg-dash-skill";const name=document.createElement("span");name.textContent=labels[k];const track=document.createElement("div");track.className="mg-dash-track";const fill=document.createElement("i");fill.style.width=(stats.skills[k]/max*100)+"%";track.append(fill);const count=document.createElement("b");count.textContent=stats.skills[k];row.append(name,track,count);skills.append(row);});
+    const weakest=Object.keys(labels).sort((a,b)=>stats.skills[a]-stats.skills[b])[0];
+    const advice={reading:"Reprends une leçon et relis les caractères à voix haute pour consolider la lecture.",writing:"Entraîne-toi à saisir les caractères chinois avec le clavier Pinyin.",listening:"Lance davantage les modèles audio puis essaie de reconnaître les mots sans regarder.",speaking:"Fais une session de prononciation : écoute le modèle puis répète chaque mot."};
+    $("mg-dash-recommendation").textContent=stats.skills[weakest]===0?"Commence par une courte session dans chaque compétence. "+advice[weakest]:"Compétence la moins entraînée : "+labels[weakest]+". "+advice[weakest];
+  }
+  $("mg-dash-goal-input").addEventListener("change",()=>{
+    const value=Math.max(5,Math.min(240,Number($("mg-dash-goal-input").value)||20));
+    stats=ensureStats();stats.dailyGoal=value;saveData();renderLearningDashboard();toast("Objectif quotidien réglé sur "+value+" minutes.");
+  });
+  const oldShowProfile=showProfile;
+  showProfile=function(){oldShowProfile.apply(this,arguments);renderLearningDashboard();};
+  const oldUpdateUI=updateUI;
+  updateUI=function(){oldUpdateUI.apply(this,arguments);renderLearningDashboard();};
+  renderLearningDashboard();
+})();
