@@ -524,9 +524,12 @@ function createAuthInterface(){
       if(result.error) throw result.error;
 
       if(!result.data.session){
-        errorBox.textContent="Compte créé ! Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi.";
         mode="login";
+        loginStep="identifier";
         updateAuthMode();
+        errorBox.className="auth-success";
+        errorBox.textContent="Compte créé avec succès ! Vérifie ta boîte mail pour confirmer ton adresse, puis connecte-toi avec ton e-mail et ton mot de passe. Pense aussi à vérifier les courriers indésirables.";
+        $("auth-email").focus();
         return;
       }
 
