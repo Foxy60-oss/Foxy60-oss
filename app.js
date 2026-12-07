@@ -552,6 +552,8 @@ function createAuthInterface(){
 
 function translateAuthError(message){
   const m=(message||"").toLowerCase();
+  if(m.includes("signup_disabled")||m.includes("signups not allowed")) return "La création de comptes est désactivée dans Supabase. L'administrateur doit activer « Allow new users » dans Authentication > Providers > Email.";
+  if(m.includes("too many colons in address")||m.includes("smtp")||m.includes("mail server")) return "L'envoi des e-mails est mal configuré dans Supabase. Vérifie le serveur SMTP dans les paramètres d'authentification.";
   if(m.includes("rate limit")||m.includes("too many requests")||m.includes("429")) return "Trop de demandes d'e-mails ont été envoyées. Attends avant de réessayer. Pour recevoir les e-mails de tous les utilisateurs, MANDARIN GO doit aussi utiliser un service SMTP personnalisé.";
   if(m.includes("invalid login")) return "Adresse e-mail ou mot de passe incorrect.";
   if(m.includes("already registered")) return "Cette adresse e-mail possède déjà un compte.";
