@@ -326,7 +326,7 @@ function createAuthInterface(){
       ?"Étape 1 sur 2 · Identifie-toi"
       :"Étape 2 sur 2 · Entre ton mot de passe";
     $("auth-forgot").classList.toggle("auth-hidden",
-      signup || loginStep!=="password" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("auth-email").value.trim()));
+      signup || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("auth-email").value.trim()));
     $("auth-class-toggle").classList.toggle("auth-hidden",!signup && loginStep==="identifier");
     $("auth-submit").textContent=signup?"Créer mon compte":"Se connecter";
     $("auth-password").autocomplete=signup?"new-password":"current-password";
@@ -336,6 +336,10 @@ function createAuthInterface(){
 
   loginTab.addEventListener("click",()=>{mode="login";loginStep="identifier";$("auth-password").value="";updateAuthMode();});
   signupTab.addEventListener("click",()=>{mode="signup";loginStep="identifier";$("auth-password").value="";updateAuthMode();});
+  $("auth-email").addEventListener("input",()=>{
+    const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("auth-email").value.trim());
+    $("auth-forgot").classList.toggle("auth-hidden",mode==="signup" || !validEmail);
+  });
 
   $("auth-continue").addEventListener("click",()=>{
     const identifier=$("auth-email").value.trim();
