@@ -1126,4 +1126,98 @@ signOut=async()=>{
   const oldUpdateUI=updateUI;
   updateUI=function(){oldUpdateUI.apply(this,arguments);renderLearningDashboard();};
   renderLearningDashboard();
+/* MANDARIN GO — profil d'apprentissage et test de positionnement initial */
+(function addLearningOnboarding(){
+  const style=document.createElement("style");
+  style.textContent=`
+    .mg-onboard-backdrop{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;background:#020914ef;overflow-y:auto}
+    .mg-onboard-card{width:min(620px,100%);max-height:calc(100vh - 32px);overflow-y:auto;padding:clamp(18px,4vw,28px);border:1px solid #315779;border-radius:22px;background:linear-gradient(145deg,#102541,#091a30);color:#eaf2ff;box-shadow:0 24px 80px #0009}
+    .mg-onboard-card h2{margin:6px 0 10px;font-size:clamp(22px,4vw,29px)}
+    .mg-onboard-card p{color:#a9bfd9;line-height:1.55}
+    .mg-onboard-kicker{font-size:11px;font-weight:900;letter-spacing:1.4px;color:#75baff}
+    .mg-onboard-field{display:block;margin:15px 0}.mg-onboard-field span{display:block;margin-bottom:7px;font-size:13px;font-weight:900;color:#d9eaff}
+    .mg-onboard-field select{width:100%;box-sizing:border-box;padding:12px;border:1px solid #365779;border-radius:11px;background:#091b30;color:#f1f7ff;font:inherit}
+    .mg-onboard-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:20px}
+    .mg-onboard-actions button,.mg-onboard-choice,.mg-onboard-audio{border:0;border-radius:11px;padding:12px 15px;background:#398bfa;color:white;font:800 14px Nunito,sans-serif;cursor:pointer}
+    .mg-onboard-choice{display:block;width:100%;margin:9px 0;text-align:left;background:#173554;border:1px solid #365779;color:#eaf2ff}
+    .mg-onboard-choice:disabled{opacity:.7;cursor:default}
+    .mg-onboard-progress{height:7px;margin:15px 0;background:#07182a;border-radius:20px;overflow:hidden}.mg-onboard-progress i{display:block;height:100%;background:linear-gradient(90deg,#398bfa,#65d3ff)}
+    .mg-onboard-feedback{min-height:42px;padding:10px 12px;border-radius:10px;background:#0a1b30;color:#b9d6f5;font-size:13px;line-height:1.5}
+    .mg-onboard-result{padding:16px;border:1px solid #315779;border-radius:14px;background:#142e4b}
+    @media(prefers-reduced-motion:reduce){.mg-onboard-progress i{transition:none}}
+  `;
+  document.head.appendChild(style);
+  const questions=[
+    {type:"Vocabulaire",prompt:"Que signifie « 你好 » ?",options:["Bonjour","Merci","Au revoir"],answer:0,why:"你好 (Nǐ hǎo) est une salutation qui signifie « bonjour »."},
+    {type:"Vocabulaire",prompt:"Que signifie « 谢谢 » ?",options:["S'il te plaît","Merci","Bonne nuit"],answer:1,why:"谢谢 (Xièxie) signifie « merci »."},
+    {type:"Vocabulaire",prompt:"Que signifie « 三 » ?",options:["Un","Deux","Trois"],answer:2,why:"三 (Sān) est le nombre trois."},
+    {type:"Grammaire",prompt:"Quelle phrase signifie « Je ne comprends pas » ?",options:["我不懂","我是学生","再见"],answer:0,why:"我不懂 (Wǒ bù dǒng) signifie « je ne comprends pas »."},
+    {type:"Lecture",prompt:"Lis cette phrase : « 我是学生 ».",options:["Je suis professeur","Je suis élève","Je suis à la maison"],answer:1,why:"我 (je) + 是 (être) + 学生 (élève) : « Je suis élève »."},
+    {type:"Écoute",prompt:"Écoute le mot, puis choisis sa signification.",audio:"再见",options:["Bonjour","Au revoir","Merci"],answer:1,why:"再见 (Zàijiàn) signifie « au revoir »."}
+  ];
+  function openOnboarding(){
+    $("mg-onboarding")?.remove();
+    let index=0,score=0,locked=false;
+    const overlay=document.createElement("div");overlay.id="mg-onboarding";overlay.className="mg-onboard-backdrop";
+    overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-labelledby","mg-onboard-title");
+    const card=document.createElement("div");card.className="mg-onboard-card";overlay.append(card);document.body.append(overlay);
+    function renderProfile(){
+      card.innerHTML=`
+        <span class="mg-onboard-kicker">MANDARIN GO · TON PARCOURS</span><h2 id="mg-onboard-title">Préparons ton apprentissage 🐼</h2>
+        <p>Quelques informations nous aideront à adapter tes séances. Tu pourras modifier tes objectifs plus tard.</p>
+        <label class="mg-onboard-field"><span>Quelle langue parles-tu principalement ?</span><select id="mg-ob-native"><option>Français</option><option>Anglais</option><option>Espagnol</option><option>Autre</option></select></label>
+        <label class="mg-onboard-field"><span>Quelle langue souhaites-tu apprendre ?</span><select id="mg-ob-target"><option>Chinois mandarin</option></select></label>
+        <label class="mg-onboard-field"><span>Ton niveau actuel</span><select id="mg-ob-level"><option>Je débute complètement</option><option>Je connais quelques mots</option><option>Je peux faire des phrases simples</option><option>Je ne sais pas</option></select></label>
+        <label class="mg-onboard-field"><span>Ton objectif principal</span><select id="mg-ob-goal"><option>Étudier</option><option>Voyager</option><option>Parler avec des proches</option><option>Comprendre des films et des chansons</option><option>Travailler</option><option>Préparer un examen</option><option>Apprendre par intérêt personnel</option></select></label>
+        <label class="mg-onboard-field"><span>Temps disponible chaque jour</span><select id="mg-ob-minutes"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select></label>
+        <label class="mg-onboard-field"><span>Fréquence souhaitée</span><select id="mg-ob-frequency"><option>Tous les jours</option><option>3 à 4 fois par semaine</option><option>À mon rythme</option></select></label>
+        <div class="mg-onboard-actions"><button id="mg-ob-start">Enregistrer et commencer le test →</button></div>`;
+      $("mg-ob-start").addEventListener("click",()=>{
+        data.learningProfile={nativeLanguage:$("mg-ob-native").value,targetLanguage:$("mg-ob-target").value,selfLevel:$("mg-ob-level").value,goal:$("mg-ob-goal").value,dailyMinutes:Number($("mg-ob-minutes").value),frequency:$("mg-ob-frequency").value,createdAt:new Date().toISOString()};
+        index=0;score=0;renderQuestion();
+      });
+    }
+    function renderQuestion(){
+      locked=false;const q=questions[index];
+      card.innerHTML=`<span class="mg-onboard-kicker">TEST DE POSITIONNEMENT · ${index+1}/${questions.length}</span>
+        <div class="mg-onboard-progress"><i style="width:${index/questions.length*100}%"></i></div><h2 id="mg-onboard-title">${q.type}</h2><p>${q.prompt}</p>
+        ${q.audio?'<button class="mg-onboard-audio" id="mg-ob-audio" type="button">🔊 Écouter le modèle</button>':""}
+        <div id="mg-ob-options"></div><div id="mg-ob-feedback" class="mg-onboard-feedback" aria-live="polite">Choisis la réponse qui te semble correcte.</div>
+        <div class="mg-onboard-actions"><button id="mg-ob-next" disabled>Question suivante →</button></div>`;
+      const options=$("mg-ob-options");
+      q.options.forEach((label,choice)=>{
+        const b=document.createElement("button");b.type="button";b.className="mg-onboard-choice";b.textContent=label;
+        b.addEventListener("click",()=>{
+          if(locked)return;locked=true;const correct=choice===q.answer;if(correct)score++;
+          options.querySelectorAll("button").forEach((item,i)=>{item.disabled=true;if(i===q.answer)item.style.borderColor="#58d6a5";else if(i===choice&&!correct)item.style.borderColor="#ff9d9d";});
+          $("mg-ob-feedback").textContent=(correct?"Bonne réponse ! ":"Pas tout à fait. ")+q.why;
+          $("mg-ob-next").disabled=false;$("mg-ob-next").textContent=index===questions.length-1?"Voir mon résultat →":"Continuer →";
+        });options.append(b);
+      });
+      if(q.audio)$("mg-ob-audio").addEventListener("click",()=>{
+        if(!("speechSynthesis" in window)){toast("La lecture audio n'est pas disponible sur cet appareil.");return;}
+        speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(q.audio);u.lang="zh-CN";u.rate=.78;speechSynthesis.speak(u);
+      });
+      $("mg-ob-next").addEventListener("click",()=>{if(!locked)return;index++;if(index<questions.length)renderQuestion();else renderResult();});
+    }
+    function renderResult(){
+      const level=score>=5?"Débutant avec de bonnes bases":score>=3?"Débutant":"Débutant complet";
+      const explanation=score>=5?"Tu reconnais déjà plusieurs mots et expressions simples. Nous allons consolider la grammaire et l'écoute.":score>=3?"Tu reconnais quelques mots chinois. Nous allons renforcer le vocabulaire essentiel et les phrases simples.":"C'est un bon point de départ. Nous allons commencer par les salutations, les nombres et les expressions du quotidien.";
+      data.placementTest={score,total:questions.length,estimatedLevel:level,explanation,completedAt:new Date().toISOString(),version:1};
+      data.learningProfile.completedAt=new Date().toISOString();data.learningProfile.estimatedLevel=level;saveData();
+      card.innerHTML=`<span class="mg-onboard-kicker">TEST TERMINÉ · TON POINT DE DÉPART</span><h2 id="mg-onboard-title">Ton niveau estimé : ${level}</h2>
+        <div class="mg-onboard-result"><strong>${score}/${questions.length} bonnes réponses</strong><p>${explanation}</p></div>
+        <p>Cette évaluation est indicative et porte sur les premières notions de MANDARIN GO. Elle ne constitue pas une certification officielle.</p>
+        <div class="mg-onboard-actions"><button id="mg-ob-finish">Accéder à mon tableau de bord →</button></div>`;
+      $("mg-ob-finish").addEventListener("click",()=>{overlay.remove();updateUI();showHome();toast("Ton parcours d'apprentissage est prêt ! 🐼");});
+    }
+    renderProfile();
+  }
+  const previousEnterApplication=enterApplication;
+  enterApplication=async function(user){
+    await previousEnterApplication(user);
+    if(currentRole==="student"&&(!data.learningProfile||!data.learningProfile.completedAt))openOnboarding();
+  };
+})();
+
 })();
