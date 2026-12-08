@@ -1617,3 +1617,66 @@ signOut=async()=>{
   }
   start.addEventListener("click",open);
 })();
+
+
+/* MANDARIN GO — dialogues guidés en situations quotidiennes */
+(function addGuidedDialogues(){
+  if(document.getElementById("mg-dialogue-panel"))return;
+  const panel=document.createElement("section");panel.id="mg-dialogue-panel";panel.className="feature-panel";
+  panel.innerHTML="<h3>💬 Dialogues pratiques</h3><p class='feature-hint'>Entraîne-toi dans de petites situations de la vie quotidienne et choisis la réponse chinoise la plus adaptée.</p><button id='mg-dialogue-start' type='button'>Lancer un dialogue</button><p class='feature-hint' id='mg-dialogue-summary' aria-live='polite'></p>";
+  const dashboard=document.getElementById("mg-learning-dashboard"),profile=document.getElementById("profile-screen");
+  if(dashboard)dashboard.append(panel);else if(profile)profile.append(panel);else return;
+  const css=document.createElement("style");
+  css.textContent=".mg-dialog-backdrop{position:fixed;inset:0;z-index:10005;display:grid;place-items:center;padding:16px;background:#020914ed}.mg-dialog-card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px;border:1px solid #315779;border-radius:20px;background:#102541;color:#eaf2ff;box-shadow:0 24px 80px #0009}.mg-dialog-card h2{font-size:clamp(24px,6vw,32px)}.mg-dialog-line{padding:14px;border-radius:12px;background:#091b30;color:#d9eaff;line-height:1.6}.mg-dialog-option{display:block;width:100%;margin:8px 0;padding:12px;text-align:left;border:1px solid #365779;border-radius:10px;background:#173554;color:#eaf2ff;cursor:pointer}.mg-dialog-option:disabled{opacity:.85}.mg-dialog-feedback{min-height:44px;margin:12px 0;padding:11px;border-radius:10px;background:#091b30;color:#c7dbf4;font-size:13px;line-height:1.5}.mg-dialog-next{padding:11px 15px;border:0;border-radius:10px;background:#398bfa;color:white;font-weight:900}";
+  document.head.append(css);
+  const scenarios=[
+    {title:"Faire connaissance",goal:"Saluer quelqu'un et dire son nom.",turns:[
+      {speaker:"Ami",line:"你好！",translation:"Bonjour !",options:[{text:"你好！",han:"你好！",why:"你好 (Nǐ hǎo) signifie « bonjour »."},{text:"谢谢！",han:"谢谢！",why:"谢谢 signifie « merci »."},{text:"再见！",han:"再见！",why:"再见 signifie « au revoir »."}],answer:0},
+      {speaker:"Ami",line:"你叫什么名字？",translation:"Comment t'appelles-tu ?",options:[{text:"我叫安娜。",han:"我叫安娜。",why:"我叫… (Wǒ jiào…) signifie « Je m'appelle… »."},{text:"我很好。",han:"我很好。",why:"我很好 signifie « Je vais bien »."},{text:"再见。",han:"再见。",why:"再见 signifie « au revoir »."}],answer:0},
+      {speaker:"Ami",line:"很高兴认识你！",translation:"Ravi de te rencontrer !",options:[{text:"我也是！",han:"我也是！",why:"我也是 (Wǒ yě shì) signifie « Moi aussi ! »."},{text:"我不喝水。",han:"我不喝水。",why:"Cette phrase signifie « Je ne bois pas d'eau »."},{text:"多少钱？",han:"多少钱？",why:"Cette question signifie « Combien ça coûte ? »."}],answer:0}
+    ]},
+    {title:"Au restaurant",goal:"Commander poliment une boisson.",turns:[
+      {speaker:"Serveur",line:"您好！您想喝什么？",translation:"Bonjour ! Que souhaitez-vous boire ?",options:[{text:"我想喝水。",han:"我想喝水。",why:"我想喝… signifie « Je voudrais boire… »."},{text:"我叫小明。",han:"我叫小明。",why:"Cela signifie « Je m'appelle Xiaoming »."},{text:"我去学校。",han:"我去学校。",why:"Cela signifie « Je vais à l'école »."}],answer:0},
+      {speaker:"Serveur",line:"好的。还要别的吗？",translation:"D'accord. Autre chose ?",options:[{text:"不要了，谢谢。",han:"不要了，谢谢。",why:"不要了，谢谢 signifie « Non merci, ce sera tout »."},{text:"我不认识你。",han:"我不认识你。",why:"Cela signifie « Je ne te connais pas »."},{text:"今天星期一。",han:"今天星期一。",why:"Cela signifie « Aujourd'hui, nous sommes lundi »."}],answer:0},
+      {speaker:"Serveur",line:"一共十块钱。",translation:"Cela fait dix yuans au total.",options:[{text:"谢谢！",han:"谢谢！",why:"谢谢 (Xièxie) signifie « merci »."},{text:"早上好！",han:"早上好！",why:"早上好 signifie « bonjour » le matin."},{text:"我叫小红。",han:"我叫小红。",why:"Cela signifie « Je m'appelle Xiaohong »."}],answer:0}
+    ]}
+  ];
+  const start=document.getElementById("mg-dialogue-start"),summary=document.getElementById("mg-dialogue-summary");
+  let overlay=null,scenario=null,index=0,score=0,locked=false;
+  function speak(han){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(han);u.lang="zh-CN";u.rate=.78;speechSynthesis.speak(u);}
+  function open(){
+    scenario=scenarios[Math.floor(Math.random()*scenarios.length)];index=0;score=0;
+    overlay=document.createElement("div");overlay.className="mg-dialog-backdrop";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+    const card=document.createElement("div");card.className="mg-dialog-card";overlay.append(card);document.body.append(overlay);render();
+  }
+  function render(){
+    locked=false;const turn=scenario.turns[index],card=overlay.querySelector(".mg-dialog-card");card.replaceChildren();
+    const label=document.createElement("p");label.className="feature-hint";label.textContent="DIALOGUE · "+scenario.title+" · "+(index+1)+"/"+scenario.turns.length;
+    const title=document.createElement("h2");title.textContent=scenario.goal;
+    const line=document.createElement("div");line.className="mg-dialog-line";line.textContent=turn.speaker+" : "+turn.line+"  —  "+turn.translation;
+    const listen=document.createElement("button");listen.className="mg-dialog-option";listen.textContent="🔊 Écouter la phrase";listen.addEventListener("click",()=>speak(turn.line));
+    const prompt=document.createElement("p");prompt.textContent="Que répondrais-tu ?";
+    const choices=document.createElement("div"),feedback=document.createElement("div");feedback.className="mg-dialog-feedback";feedback.setAttribute("aria-live","polite");feedback.textContent="Choisis la réponse la plus adaptée.";
+    const next=document.createElement("button");next.className="mg-dialog-next";next.textContent=index===scenario.turns.length-1?"Voir le résultat":"Continuer";next.disabled=true;
+    const quit=document.createElement("button");quit.className="mg-dialog-option";quit.textContent="Quitter le dialogue";quit.addEventListener("click",()=>{speechSynthesis?.cancel?.();overlay.remove();overlay=null;});
+    turn.options.forEach((option,i)=>{
+      const b=document.createElement("button");b.className="mg-dialog-option";b.textContent=option.text;
+      b.addEventListener("click",()=>{
+        if(locked)return;locked=true;const correct=i===turn.answer;if(correct)score++;
+        [...choices.children].forEach((el,j)=>{el.disabled=true;if(j===turn.answer)el.style.borderColor="#58d6a5";});
+        if(!correct)b.style.borderColor="#ff9d9d";
+        feedback.textContent=(correct?"Bonne réponse ! ":"Pas tout à fait. La réponse attendue est « "+turn.options[turn.answer].text+" ». ")+option.why;
+        if(typeof recordSkill==="function")recordSkill("speaking");saveData();next.disabled=false;
+      });choices.append(b);
+    });
+    next.addEventListener("click",()=>{
+      index++;if(index<scenario.turns.length){render();return;}
+      card.replaceChildren();const result=document.createElement("h2");result.textContent=score+"/"+scenario.turns.length+" réponses adaptées";
+      const message=document.createElement("p");message.textContent=score===scenario.turns.length?"Excellent ! Tu as suivi le dialogue avec succès.":"Relis les explications, puis rejoue le dialogue pour mémoriser les expressions.";
+      const done=document.createElement("button");done.className="mg-dialog-next";done.textContent="Terminer";done.addEventListener("click",()=>{overlay.remove();overlay=null;summary.textContent="Dernier dialogue : "+scenario.title+" · "+score+"/"+scenario.turns.length+". Tu peux recommencer pour t'entraîner.";});
+      card.append(result,message,done);
+    });
+    card.append(label,title,line,listen,prompt,choices,feedback,next,quit);
+  }
+  start.addEventListener("click",open);
+})();
