@@ -1561,3 +1561,59 @@ signOut=async()=>{
   }
   start.addEventListener("click",open);
 })();
+
+
+/* MANDARIN GO — dictée de caractères chinois */
+(function addChineseDictation(){
+  if(document.getElementById("mg-dictation-panel"))return;
+  const panel=document.createElement("section");
+  panel.id="mg-dictation-panel";panel.className="feature-panel";
+  panel.innerHTML="<h3>📝 Dictée de chinois</h3><p class='feature-hint'>Écoute un mot, puis écris les caractères chinois que tu entends. Le pinyin et la traduction t'aideront à comprendre tes erreurs.</p><button id='mg-dictation-start' type='button'>Commencer la dictée</button><p class='feature-hint' id='mg-dictation-summary' aria-live='polite'></p>";
+  const dashboard=document.getElementById("mg-learning-dashboard"),profile=document.getElementById("profile-screen");
+  if(dashboard)dashboard.append(panel);else if(profile)profile.append(panel);else return;
+  const css=document.createElement("style");
+  css.textContent=".mg-dict-backdrop{position:fixed;inset:0;z-index:10004;display:grid;place-items:center;padding:16px;background:#020914ed}.mg-dict-card{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px;border:1px solid #315779;border-radius:20px;background:#102541;color:#eaf2ff;box-shadow:0 24px 80px #0009}.mg-dict-card h2{font-size:clamp(25px,6vw,34px)}.mg-dict-input{box-sizing:border-box;width:100%;padding:13px;border:1px solid #47709a;border-radius:10px;background:#091b30;color:#fff;font-size:23px;text-align:center}.mg-dict-btn{margin:8px 6px 8px 0;padding:11px 15px;border:0;border-radius:10px;background:#398bfa;color:white;font-weight:900}.mg-dict-feedback{min-height:44px;margin:12px 0;padding:11px;border-radius:10px;background:#091b30;color:#c7dbf4;font-size:13px;line-height:1.5}";
+  document.head.append(css);
+  const start=document.getElementById("mg-dictation-start"),summary=document.getElementById("mg-dictation-summary");
+  let overlay=null,session=[],index=0,score=0,locked=false;
+  function play(han){
+    if(!("speechSynthesis" in window)){summary.textContent="La lecture audio n'est pas disponible sur ce navigateur.";return;}
+    speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(han);u.lang="zh-CN";u.rate=.7;speechSynthesis.speak(u);
+  }
+  function open(){
+    const bank=themes.filter((theme,i)=>typeof isThemeUnlocked!=="function"||isThemeUnlocked(i)).flatMap(t=>t.words.map(w=>({han:w[0],pinyin:w[1],meaning:w[2],note:w[3]})));
+    if(!bank.length){summary.textContent="Débloque une leçon pour commencer la dictée.";return;}
+    session=(typeof shuffle==="function"?shuffle(bank.slice()):bank.slice().sort(()=>Math.random()-.5)).slice(0,5);
+    index=0;score=0;overlay=document.createElement("div");overlay.className="mg-dict-backdrop";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+    const card=document.createElement("div");card.className="mg-dict-card";overlay.append(card);document.body.append(overlay);render();
+  }
+  function render(){
+    locked=false;const word=session[index],card=overlay.querySelector(".mg-dict-card");card.replaceChildren();
+    const label=document.createElement("p");label.className="feature-hint";label.textContent="DICTÉE · "+(index+1)+"/"+session.length;
+    const title=document.createElement("h2");title.textContent="Écris ce que tu entends";
+    const listen=document.createElement("button");listen.className="mg-dict-btn";listen.textContent="🔊 Réécouter";listen.addEventListener("click",()=>play(word.han));
+    const input=document.createElement("input");input.className="mg-dict-input";input.lang="zh-CN";input.autocomplete="off";input.placeholder="Écris les caractères chinois";input.setAttribute("aria-label","Réponse en caractères chinois");
+    const hint=document.createElement("p");hint.className="feature-hint";hint.textContent="Traduction : "+word.meaning;
+    const feedback=document.createElement("div");feedback.className="mg-dict-feedback";feedback.setAttribute("aria-live","polite");feedback.textContent="Écoute le mot puis saisis ta réponse.";
+    const validate=document.createElement("button");validate.className="mg-dict-btn";validate.textContent="Vérifier";
+    const next=document.createElement("button");next.className="mg-dict-btn";next.textContent=index===session.length-1?"Voir le résultat":"Mot suivant";next.hidden=true;
+    const close=document.createElement("button");close.className="mg-dict-btn";close.textContent="Quitter";close.addEventListener("click",()=>{speechSynthesis?.cancel?.();overlay.remove();overlay=null;});
+    validate.addEventListener("click",()=>{
+      if(locked)return;const answer=input.value.replace(/\s/g,"").trim();if(!answer){feedback.textContent="Écris d'abord ta réponse.";return;}
+      locked=true;const correct=answer===word.han;if(correct)score++;
+      feedback.textContent=(correct?"Bonne réponse ! ":"La bonne réponse est « "+word.han+" ». ")+word.pinyin+" signifie « "+word.meaning+" ». "+word.note;
+      if(typeof recordSkill==="function")recordSkill("writing");
+      if(!correct){if(!data.analytics||typeof data.analytics!=="object")data.analytics={};data.analytics.dictationErrors=(Number(data.analytics.dictationErrors)||0)+1;}
+      saveData();input.disabled=true;validate.disabled=true;next.hidden=false;
+    });
+    next.addEventListener("click",()=>{
+      index++;if(index<session.length){render();return;}
+      card.replaceChildren();const result=document.createElement("h2");result.textContent=score+"/"+session.length+" mots correctement écrits";
+      const message=document.createElement("p");message.textContent=score>=4?"Très bonne dictée !":"Continue à associer les sons aux caractères. Réécoute les mots manqués.";
+      const done=document.createElement("button");done.className="mg-dict-btn";done.textContent="Terminer";done.addEventListener("click",()=>{overlay.remove();overlay=null;summary.textContent="Dernier résultat : "+score+"/"+session.length+" · Erreurs de dictée enregistrées pour guider tes révisions.";});
+      card.append(result,message,done);
+    });
+    card.append(label,title,listen,hint,input,feedback,validate,next,close);play(word.han);input.focus();
+  }
+  start.addEventListener("click",open);
+})();
