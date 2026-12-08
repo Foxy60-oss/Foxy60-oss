@@ -1348,3 +1348,76 @@ signOut=async()=>{
   updateUI=function(){previousUpdateUI.apply(this,arguments);refresh();};
   refresh();
 })();
+
+
+/* MANDARIN GO — atelier d'exercices variés avec corrections */
+(function addPracticeWorkshop(){
+  const bank=themes.flatMap(theme=>theme.words.map(w=>({han:w[0],pinyin:w[1],meaning:w[2],note:w[3],theme:theme.title})));
+  const phrases=[
+    {target:"你好",parts:["你","好"],meaning:"Bonjour"},
+    {target:"谢谢",parts:["谢","谢"],meaning:"Merci"},
+    {target:"再见",parts:["见","再"],meaning:"Au revoir"},
+    {target:"我不懂",parts:["懂","我","不"],meaning:"Je ne comprends pas"}
+  ];
+  const css=document.createElement("style");
+  css.textContent=".mg-workshop{margin:18px 0;padding:18px;border:1px solid #315579;border-radius:18px;background:#102541;color:#eaf2ff}.mg-workshop p{color:#a9bfd9;font-size:13px;line-height:1.5}.mg-workshop button{cursor:pointer}.mg-workshop-launch{padding:11px 15px;border:0;border-radius:10px;background:#398bfa;color:white;font-weight:900}.mg-workshop-backdrop{position:fixed;inset:0;z-index:10002;display:grid;place-items:center;padding:16px;background:#020914ed}.mg-workshop-card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:23px;border:1px solid #315779;border-radius:20px;background:#102541;color:#eaf2ff;box-shadow:0 24px 80px #0009}.mg-workshop-card h2{margin:12px 0;font-size:clamp(25px,6vw,36px)}.mg-workshop-option{display:block;width:100%;margin:8px 0;padding:12px;text-align:left;border:1px solid #365779;border-radius:10px;background:#173554;color:#eaf2ff}.mg-workshop-option:disabled{opacity:.85}.mg-workshop-feedback{min-height:44px;margin:12px 0;padding:11px;border-radius:10px;background:#091b30;color:#c7dbf4;font-size:13px;line-height:1.55}.mg-workshop-next{padding:11px 15px;border:0;border-radius:10px;background:#398bfa;color:white;font-weight:900}.mg-workshop-next:disabled{opacity:.45}.mg-workshop-muted{color:#a9bfd9;font-size:12px}";
+  document.head.appendChild(css);
+  const panel=document.createElement("section");panel.className="mg-workshop";
+  panel.innerHTML='<h3>✏️ Atelier d’exercices</h3><p>Entraîne-toi avec des traductions, des phrases à remettre dans l’ordre et des associations mot-signification.</p><button class="mg-workshop-launch" id="mg-workshop-open">Commencer un entraînement</button>';
+  const review=document.querySelector(".mg-review-panel");
+  const profile=$("profile-screen");
+  if(review&&review.isConnected)review.insertAdjacentElement("afterend",panel);else if(profile)profile.append(panel);
+  const tasks=[];
+  bank.forEach((w,i)=>{
+    const distractors=shuffle(bank.filter(x=>x.han!==w.han&&x.meaning!==w.meaning)).slice(0,2);
+    tasks.push({type:"Vocabulaire",prompt:"Que signifie « "+w.han+" » ?",answer:w.meaning,choices:shuffle([w.meaning,...distractors.map(x=>x.meaning)]),explanation:w.han+" se prononce "+w.pinyin+" et signifie « "+w.meaning+" ». "+w.note,skill:"reading",word:w.han});
+    tasks.push({type:"Traduction",prompt:"Quel mot chinois correspond à « "+w.meaning+" » ?",answer:w.han,choices:shuffle([w.han,...distractors.map(x=>x.han)]),explanation:w.meaning+" se dit "+w.han+" ("+w.pinyin+"). "+w.note,skill:"writing",word:w.han});
+  });
+  phrases.forEach(p=>tasks.push({type:"Remettre dans l’ordre",prompt:"Remets les caractères dans le bon ordre pour former : "+p.meaning,answer:p.target,choices:shuffle([p.parts.join(" "),p.parts.slice().reverse().join(" "),p.parts.slice(1).concat(p.parts[0]).join(" ")]),explanation:"La bonne expression est "+p.target+" : "+p.meaning+".",skill:"writing",word:p.target}));
+  let session=[],index=0,score=0,locked=false,overlay=null;
+  function open(){
+    session=shuffle(tasks).slice(0,8);index=0;score=0;locked=false;
+    overlay=document.createElement("div");overlay.className="mg-workshop-backdrop";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+    const card=document.createElement("div");card.className="mg-workshop-card";overlay.append(card);document.body.append(overlay);render();
+  }
+  function render(){
+    locked=false;
+    const card=overlay.querySelector(".mg-workshop-card"),task=session[index];
+    card.replaceChildren();
+    const label=document.createElement("div");label.className="mg-workshop-muted";label.textContent="ENTRAÎNEMENT · "+(index+1)+"/"+session.length+" · "+task.type;
+    const title=document.createElement("h2");title.textContent=task.prompt;
+    const hint=document.createElement("p");hint.className="mg-workshop-muted";hint.textContent="Prends ton temps. Une explication sera affichée après ta réponse.";
+    const options=document.createElement("div"),feedback=document.createElement("div");feedback.className="mg-workshop-feedback";feedback.setAttribute("aria-live","polite");feedback.textContent="Choisis une réponse.";
+    const next=document.createElement("button");next.className="mg-workshop-next";next.textContent=index===session.length-1?"Voir mon résultat":"Question suivante";next.disabled=true;
+    const close=document.createElement("button");close.className="mg-workshop-option";close.textContent="Quitter l'entraînement";close.addEventListener("click",()=>{overlay.remove();overlay=null;});
+    task.choices.forEach(choice=>{
+      const b=document.createElement("button");b.className="mg-workshop-option";b.textContent=choice;
+      b.addEventListener("click",()=>{
+        if(locked)return;locked=true;
+        const correct=choice===task.answer;if(correct)score++;
+        [...options.children].forEach(x=>{x.disabled=true;if(x.textContent===task.answer)x.style.borderColor="#55c58a";});
+        if(!correct)b.style.borderColor="#e28b8b";
+        feedback.textContent=(correct?"Bonne réponse ! ":"Pas tout à fait. La bonne réponse est « "+task.answer+" ». ")+task.explanation;
+        if(typeof recordSkill==="function")recordSkill(task.skill);
+        if(task.word&&data.reviewSchedule&&data.reviewSchedule[task.word]&&!correct){
+          data.reviewSchedule[task.word].dueAt=new Date(Date.now()+24*60*60*1000).toISOString();
+          data.reviewSchedule[task.word].lastResult="retry";data.reviewSchedule[task.word].repetitions=0;data.reviewSchedule[task.word].intervalDays=1;
+        }
+        saveData();next.disabled=false;
+      });
+      options.append(b);
+    });
+    next.addEventListener("click",()=>{
+      index++;
+      if(index<session.length){render();return;}
+      card.replaceChildren();
+      const done=document.createElement("div");done.className="mg-workshop-muted";done.textContent="ATELIER TERMINÉ";
+      const result=document.createElement("h2");result.textContent=score+"/"+session.length+" bonnes réponses";
+      const message=document.createElement("p");message.textContent=score===session.length?"Excellent travail ! Tu maîtrises bien ces notions.":score>=5?"Bon travail ! Revois les explications des réponses manquées.":"Continue à pratiquer : les erreurs t'aident à savoir quoi réviser.";
+      const finish=document.createElement("button");finish.className="mg-workshop-next";finish.textContent="Terminer";finish.addEventListener("click",()=>{overlay.remove();overlay=null;});
+      card.append(done,result,message,finish);
+    });
+    card.append(label,title,hint,options,feedback,next,close);
+  }
+  $("mg-workshop-open").addEventListener("click",open);
+})();
