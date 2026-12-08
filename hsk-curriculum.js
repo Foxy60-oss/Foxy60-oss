@@ -41,6 +41,7 @@
     for(const level of HSK_LEVELS){
       const key=String(level.level);
       if(!data.hskProgress[key]) data.hskProgress[key]={skills:{},units:{},examPassed:false,examBest:0};
+    if(!data.hskReview || typeof data.hskReview!=="object") data.hskReview={};
       if(!data.hskProgress[key].skills) data.hskProgress[key].skills={};
       if(!data.hskProgress[key].units) data.hskProgress[key].units={};
     }
@@ -198,6 +199,12 @@
     let index=0,score=0,finished=false;
     const target=$("theme-detail");target.innerHTML="";
     const skill=HSK_SKILLS.find(s=>s.id===skillId);
+    questions=questions.map(q=>{
+      if(!q.a || q.a.length<2 || q.input || q.speaking) return q;
+      const correct=q.a[q.ok];
+      const choices=q.a.slice().sort(()=>Math.random()-.5);
+      return {...q,a:choices,ok:choices.indexOf(correct)};
+    });
     const wrap=document.createElement("div");wrap.className="hsk-wrap";
     const back=document.createElement("button");back.className="hsk-back";back.textContent="← Retour au niveau";back.addEventListener("click",()=>openHskLevel(levelNumber));wrap.appendChild(back);
     const box=document.createElement("section");box.className="hsk-exercise";wrap.appendChild(box);target.appendChild(wrap);showScreen("theme-screen");
@@ -215,13 +222,32 @@
         submit.addEventListener("click",()=>{if(finished)return;const ok=normalizeChinese(input.value)===normalizeChinese(q.answer);if(ok)score++;feedback.textContent=ok?"✓ Bonne réponse !":"La bonne réponse était : "+q.answer;feedback.style.color=ok?"#8ee6b0":"#ffaaaa";submit.disabled=true;input.disabled=true;next.disabled=false;});
       }else if(q.speaking){
         const speakButton=document.createElement("button");speakButton.className="hsk-action";speakButton.textContent="🔊 Écouter le modèle";speakButton.addEventListener("click",()=>speak(q.audio));box.appendChild(speakButton);
-        const info=document.createElement("p");info.className="hsk-note";info.textContent="Répète à voix haute. Si ton navigateur le permet, tu peux vérifier la reconnaissance vocale ; sinon, coche l'auto-évaluation après avoir répété.";box.appendChild(info);
-        const check=document.createElement("label");check.style.display="block";check.style.marginTop="14px";check.innerHTML='<input type="checkbox"> J’ai répété à voix haute et comparé ma prononciation au modèle';box.appendChild(check);
-        const submit=document.createElement("button");submit.className="hsk-action";submit.textContent="Valider ma pratique";box.appendChild(submit);
-        submit.addEventListener("click",()=>{if(!check.querySelector("input").checked){feedback.textContent="Écoute le modèle puis répète-le avant de valider.";return;}score++;feedback.textContent="Pratique enregistrée. Continue à t’entraîner régulièrement.";feedback.style.color="#8ee6b0";submit.disabled=true;next.disabled=false;});
+        const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+        if(Recognition){
+          const record=document.createElement("button");record.className="hsk-action";record.textContent="🎙️ Tester ma prononciation";box.appendChild(record);
+          record.addEventListener("click",()=>{
+            const recognition=new Recognition();recognition.lang="zh-CN";recognition.interimResults=false;recognition.maxAlternatives=3;
+            record.disabled=true;feedback.textContent="Écoute en cours… prononce l’expression.";
+            recognition.onresult=(event)=>{
+              const heard=event.results[0][0].transcript;
+              const ok=normalizeChinese(heard)===normalizeChinese(q.answer);
+              if(ok)score++;
+              feedback.textContent=(ok?"✓ Prononciation reconnue : ":"À retravailler. Le navigateur a entendu : ")+heard;
+              feedback.style.color=ok?"#8ee6b0":"#ffaaaa";next.disabled=false;
+            };
+            recognition.onerror=()=>{feedback.textContent="Reconnaissance vocale indisponible. Réécoute le modèle et réessaie plus tard.";record.disabled=false;};
+            recognition.onend=()=>{record.disabled=false;};
+            try{recognition.start();}catch(e){record.disabled=false;feedback.textContent="Impossible de démarrer le micro dans ce navigateur.";}
+          });
+          const info=document.createElement("p");info.className="hsk-note";info.textContent="La reconnaissance dépend du navigateur et du microphone. Aucun enregistrement audio n'est conservé par l'application.";box.appendChild(info);
+        }else{
+          const check=document.createElement("label");check.style.display="block";check.style.marginTop="14px";check.innerHTML='<input type="checkbox"> J’ai répété à voix haute et comparé ma prononciation au modèle';box.appendChild(check);
+          const submit=document.createElement("button");submit.className="hsk-action";submit.textContent="Valider ma pratique";box.appendChild(submit);
+          submit.addEventListener("click",()=>{if(!check.querySelector("input").checked){feedback.textContent="Écoute le modèle puis répète-le avant de valider.";return;}score++;feedback.textContent="Auto-évaluation enregistrée. Continue à t’entraîner régulièrement.";feedback.style.color="#8ee6b0";submit.disabled=true;next.disabled=false;});
+        }
       }else{
         const opts=document.createElement("div");opts.className="hsk-options";box.appendChild(opts);
-        q.a.forEach((answer,i)=>{const b=document.createElement("button");b.className="hsk-option";b.textContent=answer;b.addEventListener("click",()=>{if(finished||next.disabled===false)return;const ok=i===q.ok;if(ok)score++;b.classList.add(ok?"correct":"wrong");if(!ok)opts.children[q.ok]?.classList.add("correct");Array.from(opts.children).forEach(x=>x.disabled=true);feedback.textContent=ok?"✓ Exact !":(q.why||"La bonne réponse : "+q.a[q.ok]);feedback.style.color=ok?"#8ee6b0":"#ffaaaa";next.disabled=false;});opts.appendChild(b);});
+        q.a.forEach((answer,i)=>{const b=document.createElement("button");b.className="hsk-option";b.textContent=answer;b.addEventListener("click",()=>{if(finished||next.disabled===false)return;const ok=i===q.ok;if(ok)score++;if(q.reviewWord){const state=data.hskReview[q.reviewWord]||{interval:0,mistakes:0};if(ok){state.interval=Math.min(30,Math.max(1,(state.interval||0)*2));state.dueAt=Date.now()+state.interval*86400000;}else{state.interval=0;state.mistakes=(state.mistakes||0)+1;state.dueAt=Date.now()+3600000;}data.hskReview[q.reviewWord]=state;saveData();}b.classList.add(ok?"correct":"wrong");if(!ok)opts.children[q.ok]?.classList.add("correct");Array.from(opts.children).forEach(x=>x.disabled=true);feedback.textContent=ok?"✓ Exact !":(q.why||"La bonne réponse : "+q.a[q.ok]);feedback.style.color=ok?"#8ee6b0":"#ffaaaa";next.disabled=false;});opts.appendChild(b);});
       }
       box.appendChild(next);
     }
@@ -245,6 +271,17 @@
     render();
   }
 
+  function startHskReview(levelNumber){
+    if(levelNumber!==1){showToast("Les révisions détaillées de ce niveau seront ajoutées avec ses leçons.");return;}
+    ensureProgress();
+    const all=getHskWords();
+    const now=Date.now();
+    const due=all.filter(w=>!data.hskReview[w.hanzi] || (data.hskReview[w.hanzi].dueAt||0)<=now);
+    const selected=(due.length?due:all).slice(0,8);
+    const questions=selected.map(w=>({q:"Révision : quel mot chinois signifie « "+w.fr+" » ?",a:[w.hanzi,...all.filter(x=>x.hanzi!==w.hanzi).slice(0,2).map(x=>x.hanzi)],ok:0,reviewWord:w.hanzi}));
+    runHskQuestions(levelNumber,"review",questions,false);
+  }
+
   function startHskExam(levelNumber){
     if(levelNumber!==1){showToast("L'examen blanc détaillé de ce niveau sera ajouté avec ses leçons.");return;}
     const mixed=[
@@ -262,6 +299,7 @@
   window.renderThemes=renderHskDashboard;
   window.openHskLevel=openHskLevel;
   window.startHskExam=startHskExam;
+  window.startHskReview=startHskReview;
   ensureProgress();
   injectStyles();
 })();
