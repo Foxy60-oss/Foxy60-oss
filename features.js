@@ -1421,3 +1421,56 @@ signOut=async()=>{
   }
   $("mg-workshop-open").addEventListener("click",open);
 })();
+
+
+/* MANDARIN GO — suivi des erreurs fréquentes et révisions ciblées */
+(function addMistakeTracking(){
+  const allWords=new Map(themes.flatMap(theme=>theme.words.map(w=>[w[0],{han:w[0],pinyin:w[1],meaning:w[2],note:w[3],theme:theme.title}])));
+  function errors(){
+    if(!data.analytics||typeof data.analytics!=="object")data.analytics={};
+    if(!data.analytics.errors||typeof data.analytics.errors!=="object")data.analytics.errors={};
+    return data.analytics.errors;
+  }
+  const panel=document.createElement("article");
+  panel.className="mg-dash-card";
+  panel.innerHTML="<div class='mg-dash-title'><h3>À retravailler</h3><span>ERREURS FRÉQUENTES</span></div><div id='mg-dash-errors'><p class='mg-dash-legend'>Les mots à revoir apparaîtront ici après tes entraînements.</p></div>";
+  const dashboard=$("mg-learning-dashboard");
+  if(dashboard)dashboard.append(panel);
+  function render(){
+    const target=$("mg-dash-errors");
+    if(!target)return;
+    const items=Object.entries(errors())
+      .map(([han,entry])=>({word:allWords.get(han),count:Number(entry&&entry.count)||0,lastAt:entry&&entry.lastAt}))
+      .filter(x=>x.word&&x.count>0)
+      .sort((a,b)=>b.count-a.count||(Date.parse(b.lastAt||0)-Date.parse(a.lastAt||0)))
+      .slice(0,5);
+    target.replaceChildren();
+    if(!items.length){
+      const empty=document.createElement("p");empty.className="mg-dash-legend";empty.textContent="Aucune erreur enregistrée pour le moment. Continue tes exercices !";target.append(empty);return;
+    }
+    items.forEach(item=>{
+      const row=document.createElement("div");row.className="feature-row";
+      const title=document.createElement("strong");title.textContent=item.word.han+" · "+item.word.meaning;
+      const detail=document.createElement("p");detail.className="mg-dash-legend";detail.textContent=item.word.pinyin+" · "+item.word.theme+" · "+item.count+" erreur(s)";
+      row.append(title,detail);target.append(row);
+    });
+  }
+  const previousSelectAnswer=selectAnswer;
+  selectAnswer=function(button,choice,answer){
+    const word=currentTheme&&currentTheme.words[questionIndex];
+    const wasWrong=choice!==answer;
+    const result=previousSelectAnswer.apply(this,arguments);
+    if(word&&wasWrong){
+      const list=errors(),entry=list[word[0]]||{count:0};
+      entry.count=(Number(entry.count)||0)+1;
+      entry.lastAt=new Date().toISOString();
+      list[word[0]]=entry;
+      saveData();
+    }
+    render();
+    return result;
+  };
+  const previousUpdateUI=updateUI;
+  updateUI=function(){previousUpdateUI.apply(this,arguments);render();};
+  render();
+})();
