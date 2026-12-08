@@ -1474,3 +1474,90 @@ signOut=async()=>{
   updateUI=function(){previousUpdateUI.apply(this,arguments);render();};
   render();
 })();
+
+
+/* MANDARIN GO — atelier dédié à la compréhension orale */
+(function addListeningWorkshop(){
+  if(document.getElementById("mg-listening-panel"))return;
+  const panel=document.createElement("section");
+  panel.id="mg-listening-panel";
+  panel.className="feature-panel";
+  panel.innerHTML="<h3>🎧 Compréhension orale</h3><p class='feature-hint'>Écoute un mot en mandarin, puis retrouve sa signification. Tu peux réécouter autant de fois que nécessaire.</p><button id='mg-listening-start' type='button'>Commencer l'écoute</button><p class='feature-hint' id='mg-listening-status' aria-live='polite'></p>";
+  const dashboard=document.getElementById("mg-learning-dashboard");
+  const profile=document.getElementById("profile-screen");
+  if(dashboard)dashboard.append(panel);else if(profile)profile.append(panel);else return;
+  const css=document.createElement("style");
+  css.textContent=".mg-listen-backdrop{position:fixed;inset:0;z-index:10003;display:grid;place-items:center;padding:16px;background:#020914ed}.mg-listen-card{width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:22px;border:1px solid #315779;border-radius:20px;background:#102541;color:#eaf2ff;box-shadow:0 24px 80px #0009}.mg-listen-card h2{font-size:clamp(25px,6vw,34px)}.mg-listen-choice{display:block;width:100%;margin:8px 0;padding:12px;text-align:left;border:1px solid #365779;border-radius:10px;background:#173554;color:#eaf2ff;cursor:pointer}.mg-listen-choice:disabled{opacity:.85}.mg-listen-feedback{min-height:44px;margin:12px 0;padding:11px;border-radius:10px;background:#091b30;color:#c7dbf4;font-size:13px;line-height:1.5}.mg-listen-actions{display:flex;gap:8px;flex-wrap:wrap}.mg-listen-actions button{padding:10px 14px;border:0;border-radius:10px;background:#398bfa;color:white;font-weight:900}";
+  document.head.append(css);
+  const start=document.getElementById("mg-listening-start");
+  const status=document.getElementById("mg-listening-status");
+  let overlay=null,session=[],index=0,score=0,locked=false;
+  function availableWords(){
+    return themes.filter((theme,i)=>typeof isThemeUnlocked!=="function"||isThemeUnlocked(i))
+      .flatMap(theme=>theme.words.map(w=>({han:w[0],pinyin:w[1],meaning:w[2],note:w[3]})));
+  }
+  function play(word){
+    if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){
+      status.textContent="La lecture audio n'est pas prise en charge par ce navigateur.";
+      return;
+    }
+    speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(word);
+    utterance.lang="zh-CN";utterance.rate=.72;
+    speechSynthesis.speak(utterance);
+  }
+  function open(){
+    const bank=availableWords();
+    if(bank.length<3){status.textContent="Débloque d'abord quelques mots pour accéder à cet entraînement.";return;}
+    session=(typeof shuffle==="function"?shuffle(bank.slice()):bank.slice().sort(()=>Math.random()-.5)).slice(0,6);
+    index=0;score=0;locked=false;
+    overlay=document.createElement("div");overlay.className="mg-listen-backdrop";
+    overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+    const card=document.createElement("div");card.className="mg-listen-card";overlay.append(card);document.body.append(overlay);
+    render();
+  }
+  function render(){
+    locked=false;
+    const card=overlay.querySelector(".mg-listen-card"),word=session[index];
+    card.replaceChildren();
+    const kicker=document.createElement("p");kicker.className="feature-hint";kicker.textContent="ÉCOUTE · "+(index+1)+"/"+session.length;
+    const title=document.createElement("h2");title.textContent="Quel mot viens-tu d'entendre ?";
+    const listen=document.createElement("button");listen.className="mg-listen-choice";listen.textContent="🔊 Écouter le mot";listen.addEventListener("click",()=>play(word.han));
+    const hint=document.createElement("p");hint.className="feature-hint";hint.textContent="Essaie d'abord sans regarder les caractères chinois.";
+    const choices=document.createElement("div"),feedback=document.createElement("div");feedback.className="mg-listen-feedback";feedback.setAttribute("aria-live","polite");feedback.textContent="Écoute puis sélectionne la bonne signification.";
+    const actions=document.createElement("div");actions.className="mg-listen-actions";
+    const next=document.createElement("button");next.textContent=index===session.length-1?"Voir le résultat":"Continuer";next.disabled=true;
+    const close=document.createElement("button");close.textContent="Quitter";close.addEventListener("click",()=>{speechSynthesis?.cancel?.();overlay.remove();overlay=null;});
+    const options=(typeof shuffle==="function"?shuffle([word,...session.filter(x=>x.han!==word.han)].slice(0,3)): [word,...session.filter(x=>x.han!==word.han)].slice(0,3));
+    options.forEach(option=>{
+      const button=document.createElement("button");button.className="mg-listen-choice";button.textContent=option.meaning;
+      button.addEventListener("click",()=>{
+        if(locked)return;locked=true;
+        const correct=option.han===word.han;if(correct)score++;
+        [...choices.children].forEach(b=>{b.disabled=true;if(b.textContent===word.meaning)b.style.borderColor="#58d6a5";});
+        if(!correct)button.style.borderColor="#ff9d9d";
+        feedback.textContent=(correct?"Bonne réponse ! ":"Pas tout à fait. La bonne réponse est « "+word.meaning+" ». ")+word.han+" se prononce "+word.pinyin+". "+word.note;
+        if(!data.analytics||typeof data.analytics!=="object")data.analytics={};
+        data.analytics.listening=data.analytics.listening||{attempts:0,correct:0};
+        data.analytics.listening.attempts++;
+        if(correct)data.analytics.listening.correct++;
+        if(typeof recordSkill==="function")recordSkill("listening");
+        saveData();next.disabled=false;
+      });
+      choices.append(button);
+    });
+    next.addEventListener("click",()=>{
+      index++;
+      if(index<session.length){render();return;}
+      card.replaceChildren();
+      const result=document.createElement("h2");result.textContent=score+"/"+session.length+" bonnes réponses";
+      const message=document.createElement("p");message.textContent=score>=5?"Très bonne écoute ! Continue à pratiquer pour mémoriser les sons.": "Bon entraînement. Réécoute les mots manqués et réessaie plus tard.";
+      const done=document.createElement("button");done.textContent="Terminer";done.addEventListener("click",()=>{overlay.remove();overlay=null;status.textContent="Dernier résultat : "+score+"/"+session.length+" · Tu peux refaire un entraînement quand tu veux.";});
+      card.append(result,message,done);
+    });
+    actions.append(next,close);
+    card.append(kicker,title,listen,hint,choices,feedback,actions);
+    play(word.han);
+  }
+  start.addEventListener("click",open);
+})();
