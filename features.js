@@ -1221,3 +1221,130 @@ signOut=async()=>{
 })();
 
 })();
+
+
+/* MANDARIN GO — répétition espacée des mots */
+(function addSpacedRepetition(){
+  const DAY=24*60*60*1000;
+  const words=themes.flatMap(theme=>theme.words.map(w=>({han:w[0],pinyin:w[1],meaning:w[2],note:w[3],theme:theme.title})));
+  const byHan=new Map(words.map(w=>[w.han,w]));
+  function schedule(){
+    if(!data.reviewSchedule||typeof data.reviewSchedule!=="object")data.reviewSchedule={};
+    return data.reviewSchedule;
+  }
+  function dueItems(){
+    const now=Date.now(),queue=schedule();
+    return Object.keys(queue).map(key=>({word:byHan.get(key),entry:queue[key]}))
+      .filter(x=>x.word&&x.entry&&Date.parse(x.entry.dueAt)<=now)
+      .sort((a,b)=>Date.parse(a.entry.dueAt)-Date.parse(b.entry.dueAt));
+  }
+  function addWord(han){
+    const queue=schedule();
+    if(!byHan.has(han)||queue[han])return;
+    queue[han]={intervalDays:1,repetitions:0,dueAt:new Date(Date.now()+DAY).toISOString(),lastResult:"new"};
+    saveData();
+  }
+  function answerWord(han,correct){
+    const queue=schedule(),entry=queue[han]||{intervalDays:1,repetitions:0};
+    if(correct){
+      const intervals=[1,3,7,14,30,60];
+      entry.repetitions=(entry.repetitions||0)+1;
+      entry.intervalDays=intervals[Math.min(entry.repetitions-1,intervals.length-1)];
+      entry.lastResult="correct";
+    }else{
+      entry.repetitions=0;
+      entry.intervalDays=1;
+      entry.lastResult="retry";
+    }
+    entry.dueAt=new Date(Date.now()+entry.intervalDays*DAY).toISOString();
+    entry.lastReviewedAt=new Date().toISOString();
+    queue[han]=entry;
+    saveData();
+  }
+  const css=document.createElement("style");
+  css.textContent=".mg-review-panel{margin:18px 0;padding:18px;border:1px solid #315579;border-radius:18px;background:#102541;color:#eaf2ff}.mg-review-panel h3{margin:0 0 7px}.mg-review-muted{color:#a9bfd9;font-size:13px;line-height:1.5}.mg-review-btn{margin-top:12px;padding:11px 15px;border:0;border-radius:10px;background:#398bfa;color:white;font-weight:900;cursor:pointer}.mg-review-backdrop{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:16px;background:#020914ed}.mg-review-card{width:min(520px,100%);padding:24px;border:1px solid #315779;border-radius:20px;background:#102541;color:#eaf2ff;box-shadow:0 24px 80px #0009}.mg-review-card h2{font-size:clamp(28px,7vw,42px);text-align:center;margin:20px 0 5px}.mg-review-card .mg-review-option{display:block;width:100%;margin:8px 0;padding:12px;text-align:left;border:1px solid #365779;border-radius:10px;background:#173554;color:#eaf2ff;cursor:pointer}.mg-review-card .mg-review-option:disabled{opacity:.8}.mg-review-feedback{min-height:44px;margin-top:12px;padding:10px;border-radius:10px;background:#091b30;color:#c7dbf4;font-size:13px;line-height:1.5}";
+  document.head.appendChild(css);
+  const panel=document.createElement("section");
+  panel.className="mg-review-panel";
+  panel.innerHTML='<h3>🧠 Révision intelligente</h3><p class="mg-review-muted" id="mg-review-summary">Tes mots difficiles reviendront au bon moment.</p><button class="mg-review-btn" id="mg-review-start">Réviser mes mots</button>';
+  const profile=$("profile-screen");
+  const dashboard=$("mg-learning-dashboard");
+  if(dashboard&&dashboard.isConnected)dashboard.insertAdjacentElement("afterend",panel);
+  else if(profile)profile.append(panel);
+  function refresh(){
+    if(!panel.isConnected)return;
+    const due=dueItems();
+    const total=Object.keys(schedule()).length;
+    $("mg-review-summary").textContent=due.length
+      ?due.length+" mot(s) à revoir maintenant · "+total+" mot(s) suivis au total."
+      :"Aucun mot en retard. "+total+" mot(s) sont programmés pour une prochaine révision.";
+    $("mg-review-start").disabled=!due.length;
+    $("mg-review-start").style.opacity=due.length? "1":".55";
+  }
+  let index=0,queue=[],locked=false,overlay=null;
+  function openReview(){
+    queue=dueItems().slice(0,10);index=0;
+    if(!queue.length){refresh();return;}
+    overlay=document.createElement("div");overlay.className="mg-review-backdrop";
+    overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");
+    const card=document.createElement("div");card.className="mg-review-card";overlay.append(card);
+    document.body.append(overlay);
+    render();
+  }
+  function render(){
+    locked=false;
+    const card=overlay.querySelector(".mg-review-card");
+    const item=queue[index],word=item.word;
+    card.replaceChildren();
+    const kicker=document.createElement("p");kicker.className="mg-review-muted";kicker.textContent="RÉVISION · "+(index+1)+"/"+queue.length;
+    const title=document.createElement("h2");title.textContent=word.han;
+    const pinyin=document.createElement("p");pinyin.className="mg-review-muted";pinyin.style.textAlign="center";pinyin.textContent="Retrouve la signification de ce mot.";
+    const listen=document.createElement("button");listen.className="mg-review-option";listen.textContent="🔊 Écouter la prononciation";listen.addEventListener("click",()=>speak(word.han));
+    const options=document.createElement("div");
+    const distractors=shuffle(words.filter(w=>w.han!==word.han&&w.meaning!==word.meaning)).slice(0,3);
+    const choices=shuffle([word,...distractors.slice(0,2)]);
+    const feedback=document.createElement("div");feedback.className="mg-review-feedback";feedback.setAttribute("aria-live","polite");
+    const next=document.createElement("button");next.className="mg-review-btn";next.textContent="Continuer";next.disabled=true;
+    choices.forEach(choice=>{
+      const button=document.createElement("button");button.className="mg-review-option";button.textContent=choice.meaning;
+      button.addEventListener("click",()=>{
+        if(locked)return;locked=true;
+        const correct=choice.han===word.han;
+        answerWord(word.han,correct);
+        [...options.children].forEach(b=>{b.disabled=true;if(b.textContent===word.meaning)b.style.borderColor="#55c58a";});
+        feedback.textContent=correct
+          ?"Bonne réponse ! "+word.han+" ("+word.pinyin+") signifie « "+word.meaning+" ». Prochaine révision dans "+schedule()[word.han].intervalDays+" jour(s)."
+          :"On reprend ce mot demain. "+word.han+" ("+word.pinyin+") signifie « "+word.meaning+" ». "+word.note;
+        next.disabled=false;refresh();
+      });
+      options.append(button);
+    });
+    next.addEventListener("click",()=>{
+      index++;
+      if(index<queue.length)render();
+      else{overlay.remove();overlay=null;refresh();showToast("Révisions terminées. Bravo ! 🐼");}
+    });
+    const close=document.createElement("button");close.className="mg-review-option";close.textContent="Fermer";close.addEventListener("click",()=>{overlay.remove();overlay=null;refresh();});
+    card.append(kicker,title,pinyin,listen,options,feedback,next,close);
+  }
+  $("mg-review-start").addEventListener("click",openReview);
+  const previousNextWord=nextWord;
+  nextWord=function(){
+    const word=currentTheme&&currentTheme.words[wordIndex];
+    if(word)addWord(word[0]);
+    const result=previousNextWord.apply(this,arguments);
+    refresh();
+    return result;
+  };
+  const previousSelectAnswer=selectAnswer;
+  selectAnswer=function(button,choice,answer){
+    const word=currentTheme&&currentTheme.words[questionIndex];
+    const result=previousSelectAnswer.apply(this,arguments);
+    if(word&&byHan.has(word[0]))answerWord(word[0],choice===answer);
+    refresh();
+    return result;
+  };
+  const previousUpdateUI=updateUI;
+  updateUI=function(){previousUpdateUI.apply(this,arguments);refresh();};
+  refresh();
+})();
