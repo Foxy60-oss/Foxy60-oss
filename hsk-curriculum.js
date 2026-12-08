@@ -302,4 +302,6 @@
   window.startHskReview=startHskReview;
   ensureProgress();
   injectStyles();
+  // startApp() a déjà pu afficher l'ancien parcours avant le chargement de ce module.
+  renderHskDashboard();
 })();
