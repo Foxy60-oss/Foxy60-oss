@@ -501,9 +501,16 @@ function createAuthInterface(){
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
           throw new Error("Pour créer un compte, saisis une adresse e-mail valide.");
         }
+        if(password.length<10){
+          throw new Error("Choisis un mot de passe d'au moins 10 caractères.");
+        }
         result=await db.auth.signUp({
-          email,password,
-          options:{data:{display_name:displayName}}
+          email,
+          password,
+          options:{
+            data:{display_name:displayName},
+            emailRedirectTo:window.location.origin+window.location.pathname
+          }
         });
       }else{
         const {data:loginData,error:loginError}=await db.functions.invoke("account-login",{
@@ -557,7 +564,8 @@ function translateAuthError(message){
   if(m.includes("rate limit")||m.includes("too many requests")||m.includes("429")) return "Trop de demandes d'e-mails ont été envoyées. Attends avant de réessayer. Pour recevoir les e-mails de tous les utilisateurs, MANDARIN GO doit aussi utiliser un service SMTP personnalisé.";
   if(m.includes("invalid login")) return "Adresse e-mail ou mot de passe incorrect.";
   if(m.includes("already registered")) return "Cette adresse e-mail possède déjà un compte.";
-  if(m.includes("password")) return "Le mot de passe doit contenir au moins 6 caractères.";
+  if(m.includes("password") && (m.includes("least") || m.includes("10"))) return "Choisis un mot de passe d'au moins 10 caractères.";
+  if(m.includes("password")) return "Vérifie les exigences du mot de passe et réessaie.";
   if(m.includes("email")) return "Vérifie ton adresse e-mail.";
   return message||"Une erreur est survenue. Réessaie.";
 }
