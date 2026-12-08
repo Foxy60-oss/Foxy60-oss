@@ -374,8 +374,11 @@ function createAuthInterface(){
     const email=$("auth-email").value.trim();
     const errorBox=$("auth-error");
     errorBox.textContent="";
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
-      errorBox.textContent="Saisis ton adresse e-mail complète pour recevoir le lien de réinitialisation.";
+    const validEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    const validAlias=email.toLowerCase()==="@directeur";
+    const validUsername=/^[\p{L}\p{N}_. -]{2,24}$/u.test(email);
+    if(!validEmail && !validAlias && !validUsername){
+      errorBox.textContent="Saisis ton e-mail, ton pseudo ou @Directeur pour recevoir le lien de réinitialisation.";
       $("auth-email").focus();
       return;
     }
@@ -395,11 +398,13 @@ function createAuthInterface(){
     },1000);
     button.textContent="Envoi en cours...";
     try{
-      const redirectTo=window.location.origin+window.location.pathname;
-      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo});
+      const {data:recoveryData,error}=await db.functions.invoke("account-login",{
+        body:{action:"recover",identifier:email}
+      });
       if(error) throw error;
+      if(recoveryData?.error) throw new Error(recoveryData.error);
       errorBox.className="auth-success";
-      errorBox.textContent="Si un compte correspond à cette adresse, un e-mail de réinitialisation vient d'être envoyé. Vérifie aussi tes courriers indésirables.";
+      errorBox.textContent=(recoveryData?.message || "Si un compte MANDARIN GO correspond à ces informations, un e-mail de réinitialisation a été envoyé.")+" Vérifie aussi tes courriers indésirables.";
     }catch(error){
       errorBox.className="auth-error";
       errorBox.textContent=translateAuthError(error.message);
