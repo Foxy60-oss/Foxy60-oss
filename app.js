@@ -322,7 +322,7 @@ function createAuthInterface(){
     loginTab.classList.toggle("active",!signup);
     signupTab.classList.toggle("active",signup);
     nameWrap.classList.toggle("auth-hidden",!signup);
-    $("auth-email").readOnly=!signup && loginStep==="password";
+    $("auth-email").readOnly=false; // L’adresse reste modifiable même à l’étape du mot de passe.
     $("auth-email").placeholder=signup?"Ton adresse e-mail":"Ton pseudo, ton e-mail ou @Directeur";
     $("auth-password-wrap").classList.toggle("auth-hidden",!signup && loginStep==="identifier");
     $("auth-password").required=signup || loginStep==="password";
