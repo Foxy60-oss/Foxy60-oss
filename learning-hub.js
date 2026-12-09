@@ -33,22 +33,22 @@ style.textContent=`
 `;
 document.head.append(style);
 
-/* Navigation à cinq destinations, en gardant les écrans pédagogiques existants. */
+/* Navigation principale : cinq rubriques, les outils sont rangés dans leurs sous-espaces. */
 const nav=$("application")?.querySelector(".bottom-nav");
 if(nav){
  nav.classList.add("mg-hub-nav");
  nav.innerHTML=`
  <button class="nav-item active" data-mg-target="home-screen" data-screen="home-screen"><span>⌂</span><small>Accueil</small></button>
- <button class="nav-item" data-mg-target="mg-learn-screen" data-screen="mg-learn-screen"><span>▤</span><small>Apprendre</small></button>
- <button class="nav-item" data-mg-target="mg-review-screen" data-screen="mg-review-screen"><span>↻</span><small>Réviser</small></button>
- <button class="nav-item" data-mg-target="mg-practice-screen" data-screen="mg-practice-screen"><span>◉</span><small>Pratiquer</small></button>
- <button class="nav-item" data-mg-target="mg-progress-screen" data-screen="mg-progress-screen"><span>▥</span><small>Progression</small></button>
+ <button class="nav-item" data-mg-target="mg-learn-screen" data-screen="mg-learn-screen"><span>📘</span><small>Apprendre</small></button>
+ <button class="nav-item" data-mg-target="mg-practice-screen" data-screen="mg-practice-screen"><span>🎧</span><small>Entraîner</small></button>
+ <button class="nav-item" data-mg-target="mg-class-screen" data-screen="mg-class-screen"><span>🎓</span><small>Classe</small></button>
  <button class="nav-item" data-mg-target="profile-screen" data-screen="profile-screen"><span>☺</span><small>Profil</small></button>`;
  nav.querySelectorAll("[data-mg-target]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.mgTarget)));
 }
 function go(id){
  if(id==="home-screen"){showHome();return;}
  if(id==="profile-screen"){showProfile();return;}
+ if(id==="mg-class-screen"){renderClassSpace();return;}
  if(id==="mg-learn-screen")renderLearn();
  if(id==="mg-review-screen")renderReview();
  if(id==="mg-practice-screen")renderPractice();
@@ -65,8 +65,9 @@ function makeScreen(id,title,subtitle){
 }
 const learn=makeScreen("mg-learn-screen","Apprendre 📘","Parcours, vocabulaire et découverte de la langue.");
 const review=makeScreen("mg-review-screen","Révisions intelligentes 🧠","Les mots reviennent progressivement pour t'aider à les retenir.");
-const practice=makeScreen("mg-practice-screen","Pratiquer 🎧","Entraîne ton oreille, tes tons, ton écriture et tes dialogues.");
+const practice=makeScreen("mg-practice-screen","S'entraîner 🎧","Tous les exercices réunis dans un même espace.");
 const progress=makeScreen("mg-progress-screen","Ma progression 📊","Retrouve ici tes statistiques, tes objectifs et les compétences travaillées.");
+const classSpace=makeScreen("mg-class-screen","Mon espace de classe 🎓","Retrouve tes classes, tes échanges et les outils liés à ton rôle.");
 const dashboard=document.getElementById("mg-learning-dashboard");
 if(dashboard)progress.querySelector(".mg-hub-content").append(dashboard);
 function card(title,desc,action,label="Ouvrir"){
@@ -83,9 +84,11 @@ function renderLearn(){
  root.append(hero);
  const grid=document.createElement("div");grid.className="mg-hub-grid";
  grid.append(
-  card("Parcours HSK 1 à 6","Six compétences par niveau : écouter, parler, lire, écrire, vocabulaire et grammaire.",()=>{go("home-screen");toast("Retrouve le parcours HSK dans l'accueil.");},"Voir les niveaux"),
+  card("Parcours HSK 1 à 6","Six compétences par niveau : écouter, parler, lire, écrire, vocabulaire et grammaire.",()=>{go("home-screen");toast("Le parcours HSK est disponible sur l'accueil.");},"Voir les niveaux"),
+  card("Mes mots chinois","Retrouve les mots découverts pendant tes leçons.",()=>showVocabulary(),"Ouvrir mes mots"),
   card("Dictionnaire chinois","Recherche en français, caractères ou pinyin. Écoute, ajoute aux favoris et consulte l'historique.",openDictionary,"Ouvrir le dictionnaire"),
-  card("Culture chinoise","Fêtes, usages, régions, cuisine et expressions de la vie quotidienne.",openCulture,"Découvrir la culture")
+  card("Culture chinoise","Fêtes, usages, régions, cuisine et expressions de la vie quotidienne.",openCulture,"Découvrir la culture"),
+  card("Ma progression","Statistiques, objectifs quotidiens et compétences travaillées.",()=>go("mg-progress-screen"),"Voir ma progression")
  );
  root.append(grid);
  const heading=document.createElement("h2");heading.textContent="Leçons et thèmes";root.append(heading);
@@ -169,7 +172,8 @@ function renderPractice(){
  const hero=document.createElement("div");hero.className="mg-hub-hero";hero.innerHTML='<span class="mg-hub-pill">ÉCOUTER · PARLER · ÉCRIRE</span><h2>Entraîne-toi dans plusieurs formats</h2><p class="mg-hub-muted">Le microphone et la reconnaissance vocale dépendent du navigateur et de ses autorisations.</p>';root.append(hero);
  const grid=document.createElement("div");grid.className="mg-hub-grid";
  grid.append(
-  card("Prononciation","Écoute un modèle puis répète les mots des leçons.",()=>openTheme(themes.find(t=>isThemeUnlocked(themes.indexOf(t)))?.id||themes[0].id),"Ouvrir l'entraînement"),
+  card("Révisions intelligentes","Revois les mots au bon moment grâce aux révisions espacées.",()=>go("mg-review-screen"),"Réviser maintenant"),
+  card("Prononciation","Écoute un modèle puis répète les mots des leçons.",()=>{const b=$("mg-pron-start");if(b)b.click();else openTheme(themes.find(t=>isThemeUnlocked(themes.indexOf(t)))?.id||themes[0].id);},"Ouvrir l'entraînement"),
   card("Écriture des caractères","Saisis les caractères chinois et vérifie ta réponse.",()=>{const b=$("mg-write-keyboard");go("home-screen");toast("Commence une leçon pour accéder à l'exercice d'écriture.");},"Voir les leçons"),
   card("Compréhension orale","Écoute les mots puis retrouve leur sens.",()=>{go("home-screen");toast("L'exercice d'écoute est disponible dans les leçons.");},"S'entraîner"),
   card("Dialogues pratiques","Situations courantes avec choix de réponses.",()=>{const b=$("mg-dialogue-start");if(b)b.click();else toast("Le module de dialogues sera accessible après le chargement du parcours.");},"Démarrer un dialogue"),
@@ -182,6 +186,36 @@ function renderPractice(){
  const options=[["1er ton","mā",1],["2e ton","má",2],["3e ton","mǎ",3],["4e ton","mà",4]];
  options.forEach(([label,pinyin,n])=>{const b=document.createElement("button");b.className="mg-hub-btn";b.textContent=label+" · "+pinyin;b.onclick=()=>{const good=n===1;feedback.textContent=good?"Exact : 妈 (mā) utilise le premier ton, haut et stable.":"Pas tout à fait. Ici, 妈 (mā) utilise le premier ton, haut et stable.";};choices.append(b);});
  const feedback=document.createElement("p");feedback.className="mg-hub-muted";feedback.setAttribute("aria-live","polite");tone.append(choices,feedback);root.append(tone);
+}
+function renderClassSpace(){
+ const root=classSpace.querySelector(".mg-hub-content");root.replaceChildren();
+ const hero=document.createElement("div");hero.className="mg-hub-hero";
+ hero.innerHTML='<span class="mg-hub-pill">ESPACE SELON TON COMPTE</span><h2>Ta classe, au même endroit</h2><p class="mg-hub-muted">Les outils affichés dépendent de ton rôle et de tes classes.</p>';
+ root.append(hero);
+ const grid=document.createElement("div");grid.className="mg-hub-grid";
+ const add=(title,desc,label,action)=>{
+  const box=document.createElement("article");box.className="mg-hub-card";
+  const h=document.createElement("h3");h.textContent=title;
+  const p=document.createElement("p");p.textContent=desc;
+  const b=document.createElement("button");b.className="mg-hub-btn";b.textContent=label;b.addEventListener("click",action);
+  box.append(h,p,b);grid.append(box);
+ };
+ if(currentRole==="creator"){
+  add("Espace créateur","Gestion des utilisateurs, sécurité et suggestions.", "Ouvrir l'espace créateur",()=>showCreatorDashboard());
+ }else if(currentRole==="teacher"){
+  add("Espace professeur","Gère tes classes et suis la progression des élèves.","Gérer mes classes",()=>showTeacherDashboard());
+ }else{
+  add("Ma classe","Retrouve les informations et les retours de ton professeur.","Ouvrir ma classe",()=>showStudentDashboard());
+ }
+ add("Discussions","Échange uniquement dans les salons auxquels ton compte a accès.","Ouvrir les discussions",()=>{
+  if(typeof window.loadMandarinDiscussions==="function"){showScreen("discussion-screen");window.loadMandarinDiscussions();}
+  else if(document.getElementById("discussion-screen"))showScreen("discussion-screen");
+  else toast("Les discussions ne sont pas disponibles pour le moment.");
+ });
+ root.append(grid);
+ document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id==="mg-class-screen"));
+ document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.mgTarget==="mg-class-screen"));
+ window.scrollTo({top:0,behavior:"smooth"});
 }
 function addProfileSettings(){
  const profile=$("profile-screen");if(!profile||$("mg-settings-panel"))return;
