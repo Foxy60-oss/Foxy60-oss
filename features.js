@@ -470,6 +470,7 @@ async function loadDiscussionClasses(){
     discussionLoading=false;
   }
 }
+window.loadMandarinDiscussions=loadDiscussionClasses;
 
 function renderDiscussionMessages(messages){
   const target=$("mg-discussion-messages");
