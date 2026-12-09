@@ -2506,21 +2506,12 @@ function enableEmojiRendering(){
     observer.observe(document.body,{childList:true,subtree:true,characterData:true});
   };
 
-  const loadFallbackScript=()=>{
-    const fallback=document.createElement("script");
-    fallback.src="https://unpkg.com/twemoji@14.0.2/dist/twemoji.min.js";
-    fallback.async=true;
-    fallback.onload=observeEmojiChanges;
-    fallback.onerror=()=>console.warn("Les bibliothèques emoji sont bloquées. La police emoji intégrée à Windows sera utilisée.");
-    document.head.appendChild(fallback);
-  };
-
   if(window.twemoji){observeEmojiChanges();return;}
   const script=document.createElement("script");
   script.src="https://cdn.jsdelivr.net/npm/@twemoji/api@14.0.2/dist/twemoji.min.js";
   script.async=true;
   script.onload=observeEmojiChanges;
-  script.onerror=loadFallbackScript;
+  script.onerror=()=>console.warn("La bibliothèque emoji est bloquée. La police emoji intégrée au système sera utilisée.");
   document.head.appendChild(script);
 }
 enableEmojiRendering();
