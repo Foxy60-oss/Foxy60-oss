@@ -38,11 +38,11 @@ const nav=$("application")?.querySelector(".bottom-nav");
 if(nav){
  nav.classList.add("mg-hub-nav");
  nav.innerHTML=`
- <button class="nav-item active" data-mg-target="home-screen"><span>⌂</span><small>Accueil</small></button>
- <button class="nav-item" data-mg-target="mg-learn-screen"><span>▤</span><small>Apprendre</small></button>
- <button class="nav-item" data-mg-target="mg-review-screen"><span>↻</span><small>Réviser</small></button>
- <button class="nav-item" data-mg-target="mg-practice-screen"><span>◉</span><small>Pratiquer</small></button>
- <button class="nav-item" data-mg-target="profile-screen"><span>☺</span><small>Profil</small></button>`;
+ <button class="nav-item active" data-mg-target="home-screen" data-screen="home-screen"><span>⌂</span><small>Accueil</small></button>
+ <button class="nav-item" data-mg-target="mg-learn-screen" data-screen="mg-learn-screen"><span>▤</span><small>Apprendre</small></button>
+ <button class="nav-item" data-mg-target="mg-review-screen" data-screen="mg-review-screen"><span>↻</span><small>Réviser</small></button>
+ <button class="nav-item" data-mg-target="mg-practice-screen" data-screen="mg-practice-screen"><span>◉</span><small>Pratiquer</small></button>
+ <button class="nav-item" data-mg-target="profile-screen" data-screen="profile-screen"><span>☺</span><small>Profil</small></button>`;
  nav.querySelectorAll("[data-mg-target]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.mgTarget)));
 }
 function go(id){
