@@ -2581,3 +2581,108 @@ function enableEmojiRendering(){
 }
 enableEmojiRendering();
 startApp();
+
+
+/* -------------------- SUGGESTIONS DU SITE : SUIVI CRÉATEUR -------------------- */
+// Les suggestions marquées « Traitée » sont supprimées automatiquement
+// par un trigger Supabase après la mise à jour du statut.
+const ensureCreatorScreenWithSuggestions = ensureCreatorScreen;
+ensureCreatorScreen = function(){
+  ensureCreatorScreenWithSuggestions();
+  if(!$("creator-suggestions")){
+    const panel=document.createElement("section");
+    panel.id="creator-suggestions";
+    panel.className="teacher-panel";
+    panel.innerHTML='<h3>Messages · Suggestions des utilisateurs 💬</h3><p class="auth-note">Les suggestions traitées sont supprimées automatiquement.</p><div id="creator-suggestions-list">Chargement des suggestions…</div>';
+    $("creator-screen").insertBefore(panel,$("creator-signout"));
+  }
+};
+
+async function renderCreatorSuggestions(){
+  if(currentRole!=="creator" || !$("creator-suggestions-list")) return;
+  const target=$("creator-suggestions-list");
+  target.textContent="Chargement des suggestions…";
+  const {data:suggestions,error}=await db
+    .from("platform_suggestions")
+    .select("id,sender_name,sender_role,category,message,status,created_at")
+    .order("created_at",{ascending:false})
+    .limit(100);
+  if(error){
+    target.textContent="Impossible de charger les suggestions pour le moment.";
+    console.warn("Suggestions Créateur :",error.message);
+    return;
+  }
+  target.replaceChildren();
+  if(!suggestions?.length){
+    const empty=document.createElement("p");
+    empty.className="auth-note";
+    empty.textContent="Aucune suggestion en attente. Les messages traités ne sont plus affichés ici.";
+    target.appendChild(empty);
+    return;
+  }
+
+  const labels={new:"Nouvelle",read:"Lue",planned:"Prévue",done:"Traitée"};
+  suggestions.forEach(suggestion=>{
+    const card=document.createElement("article");
+    card.style.cssText="padding:14px;margin:12px 0;border:1px solid #365577;border-radius:13px;background:#0b1d32";
+    const top=document.createElement("div");
+    top.style.cssText="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap";
+    const heading=document.createElement("strong");
+    const roleLabel=suggestion.sender_role==="teacher"?"Professeur":suggestion.sender_role==="creator"?"Créateur":"Élève";
+    heading.textContent=(suggestion.sender_name||"Utilisateur")+" · "+roleLabel;
+    const date=document.createElement("small");
+    date.style.color="#9db2cb";
+    date.textContent=suggestion.created_at?new Date(suggestion.created_at).toLocaleString("fr-FR"):"";
+    top.append(heading,date);
+    const category=document.createElement("p");
+    category.style.cssText="margin:9px 0 4px;color:#8fc2ff;font-weight:800";
+    category.textContent=suggestion.category||"Autre";
+    const body=document.createElement("p");
+    body.style.cssText="margin:5px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere";
+    body.textContent=suggestion.message||"";
+    const controls=document.createElement("div");
+    controls.style.cssText="display:flex;align-items:center;gap:10px;flex-wrap:wrap";
+    const label=document.createElement("label");
+    label.textContent="Statut :";
+    const select=document.createElement("select");
+    select.setAttribute("aria-label","Statut de la suggestion");
+    select.style.cssText="padding:9px;border-radius:9px;background:#091b30;color:white;border:1px solid #365577";
+    ["new","read","planned","done"].forEach(value=>{
+      const option=document.createElement("option");
+      option.value=value;
+      option.textContent=labels[value];
+      select.appendChild(option);
+    });
+    select.value=suggestion.status||"new";
+    select.addEventListener("change",async()=>{
+      select.disabled=true;
+      const nextStatus=select.value;
+      const {error:updateError}=await db
+        .from("platform_suggestions")
+        .update({status:nextStatus})
+        .eq("id",suggestion.id);
+      if(updateError){
+        showToast("Statut non modifié : "+updateError.message);
+        select.disabled=false;
+        select.value=suggestion.status||"new";
+        return;
+      }
+      if(nextStatus==="done"){
+        showToast("Suggestion traitée et supprimée automatiquement.");
+      }else{
+        showToast("Statut de la suggestion mis à jour.");
+      }
+      await renderCreatorSuggestions();
+    });
+    label.appendChild(select);
+    controls.appendChild(label);
+    card.append(top,category,body,controls);
+    target.appendChild(card);
+  });
+}
+
+const loadCreatorDashboardWithSuggestions=loadCreatorDashboard;
+loadCreatorDashboard=async function(){
+  await loadCreatorDashboardWithSuggestions();
+  await renderCreatorSuggestions();
+};
