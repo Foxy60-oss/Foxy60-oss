@@ -1218,3 +1218,180 @@ input:focus,textarea:focus,select:focus{
     radial-gradient(circle at 12% 80%,rgba(255,49,111,.10),transparent 28%),
     linear-gradient(145deg,#050509,#111020 60%,#050509)!important;
 }
+
+
+/* =========================================================
+   MANDARIN GO — BLUE SPECTRUM
+   Palette complète fournie : 48 nuances de bleu.
+   ========================================================= */
+:root{
+  --blue-very-pale:#EAF8FF; --blue-ice:#D7FFFE; --blue-mist:#D6EAF5;
+  --blue-porcelain:#DDEBF7; --blue-baby:#A2CFFE; --blue-powder:#B0E0E6;
+  --blue-light:#ADD8E6; --blue-pastel:#A2BFFE; --blue-periwinkle:#C1C6FC;
+  --blue-sky-light:#87CEFA; --blue-sky:#87CEEB; --blue-azure-light:#74BBFB;
+  --blue-robin:#98EFF9; --blue-merble:#7BF2DA; --blue-turquoise-light:#7DE3E8;
+  --blue-maya:#73C2FB; --blue-denim-light:#5DADEC; --blue-carolina:#56A0D3;
+  --blue-cornflower:#6495ED; --blue-steel-light:#B0C4DE; --blue-aero:#7CB9E8;
+  --blue-french:#318CE7; --blue-brilliant:#3399FF; --blue-dodger:#1E90FF;
+  --blue-electric:#0652FF; --blue-cyan:#00FFFF; --blue-azure:#007FFF;
+  --blue-medium:#0000CD; --blue-classic:#0000FF; --blue-royal:#4169E1;
+  --blue-cobalt:#0047AB; --blue-ultramarine:#3F00FF; --blue-sapphire:#0F52BA;
+  --blue-cerulean:#2A52BE; --blue-lapis:#26619C; --blue-denim:#1560BD;
+  --blue-ocean:#0077BE; --blue-navy-medium:#003F7F; --blue-yale:#0F4D92;
+  --blue-persian:#1C39BB; --blue-indigo:#00416A; --blue-slate-dark:#483D8B;
+  --blue-steel-dark:#4682B4; --blue-petrol:#005B7F; --blue-night:#191970;
+  --blue-navy:#000080; --blue-navy-dark:#00008B; --blue-ink:#071A2F;
+  --blue-midnight:#003366; --blue-deep:#001F3F;
+
+  --bg:#001F3F;
+  --surface:#071A2F;
+  --surface-2:#003366;
+  --surface-3:#0F4D92;
+  --line:rgba(116,187,251,.34);
+  --text:#EAF8FF;
+  --muted:#B0C4DE;
+  --blue:#3399FF;
+  --blue-2:#1E90FF;
+  --cyan:#7DE3E8;
+  --ice:#D7FFFE;
+  --spectrum:linear-gradient(110deg,#A2CFFE 0%,#87CEFA 16%,#74BBFB 32%,#3399FF 50%,#1E90FF 68%,#4169E1 84%,#0F52BA 100%);
+  --shadow:0 20px 55px rgba(0,12,35,.42);
+}
+html{color-scheme:dark}
+body{
+  color:var(--text)!important;
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(116,187,251,.22),transparent 30%),
+    radial-gradient(ellipse at 88% 18%,rgba(0,127,255,.17),transparent 28%),
+    radial-gradient(ellipse at 50% 100%,rgba(25,25,112,.34),transparent 40%),
+    linear-gradient(145deg,#001F3F 0%,#071A2F 52%,#191970 100%)!important;
+}
+body:before{
+  background:
+    linear-gradient(rgba(135,206,250,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(135,206,250,.035) 1px,transparent 1px)!important;
+  background-size:44px 44px!important;
+}
+body:after{display:none!important}
+.intro-particles{display:none!important}
+.topbar{
+  background:rgba(0,31,63,.91)!important;
+  border-bottom:1px solid rgba(135,206,250,.30)!important;
+  border-image:none!important;
+  box-shadow:0 12px 38px rgba(0,12,35,.38)!important;
+}
+.brand-mark{
+  background:linear-gradient(145deg,#3399FF,#0F52BA)!important;
+  border:1px solid rgba(234,248,255,.56)!important;
+  box-shadow:0 0 18px rgba(51,153,255,.30)!important;
+}
+.hero-card,.daily-card,.streak-card,.profile-panel,.customize-panel,.profile-level,
+.teacher-panel,.creator-panel,.feature-panel,.theme-card,.challenge-banner,
+.pathway,.mg-dashboard,.mg-dash-card,.result-card,.auth-box,
+#discussion-screen .mg-discussion-intro,#pronunciation-screen .mg-pron-card,
+#writing-screen .mg-write-card,#discussion-screen .mg-discussion-chat{
+  background:linear-gradient(145deg,rgba(15,77,146,.58),rgba(7,26,47,.96))!important;
+  border:1px solid rgba(135,206,250,.30)!important;
+  box-shadow:0 18px 48px rgba(0,12,35,.38),inset 0 1px rgba(234,248,255,.09)!important;
+}
+.hero-card{
+  background:
+    radial-gradient(circle at 82% 18%,rgba(135,206,250,.24),transparent 30%),
+    linear-gradient(115deg,rgba(15,77,146,.88),rgba(0,31,63,.96) 70%,rgba(25,25,112,.78))!important;
+  border-color:rgba(135,206,250,.48)!important;
+}
+.hero-card h1 span,.chinese-word,#pronunciation-screen .mg-pron-character{
+  color:#D7FFFE!important;
+  background:none!important;
+  -webkit-text-fill-color:currentColor!important;
+  text-shadow:0 0 14px rgba(116,187,251,.46),0 0 30px rgba(51,153,255,.24)!important;
+}
+.section-heading h2,.page-heading h1,.memory-heading h1{
+  text-shadow:0 0 22px rgba(116,187,251,.18)!important;
+}
+.primary-btn,.auth-submit{
+  color:#fff!important;
+  background:linear-gradient(110deg,#74BBFB 0%,#3399FF 42%,#1E90FF 70%,#0F52BA 100%)!important;
+  border:1px solid rgba(234,248,255,.52)!important;
+  box-shadow:0 8px 26px rgba(30,144,255,.24),inset 0 1px rgba(255,255,255,.30)!important;
+  text-shadow:0 1px 3px rgba(0,20,50,.35);
+}
+.primary-btn:hover,.auth-submit:hover{
+  filter:brightness(1.12) saturate(1.08);
+  box-shadow:0 12px 34px rgba(51,153,255,.32),0 0 24px rgba(135,206,250,.18),inset 0 1px rgba(255,255,255,.4)!important;
+}
+.secondary-btn,.back-btn,.icon-btn,.sound-btn,.preview-audio,.vocab-audio{
+  background:rgba(15,77,146,.38)!important;
+  border:1px solid rgba(116,187,251,.40)!important;
+  color:#DDEBF7!important;
+}
+.secondary-btn:hover,.back-btn:hover,.icon-btn:hover,.sound-btn:hover{
+  border-color:#87CEFA!important;
+  box-shadow:0 0 18px rgba(51,153,255,.20)!important;
+}
+.stat,.profile-chip,.pill,.badge-item,.profile-stats>div,.result-stats>div{
+  background:rgba(0,51,102,.55)!important;
+  border:1px solid rgba(116,187,251,.28)!important;
+}
+.theme-card{
+  background:linear-gradient(145deg,rgba(15,77,146,.50),rgba(7,26,47,.96))!important;
+}
+.theme-card:before{
+  background:radial-gradient(circle at 90% 5%,rgba(135,206,250,.18),transparent 48%)!important;
+}
+.theme-card:hover,.daily-card:hover,.streak-card:hover{
+  border-color:rgba(135,206,250,.72)!important;
+  box-shadow:0 20px 55px rgba(0,12,35,.45),0 0 24px rgba(51,153,255,.16)!important;
+}
+.bottom-nav{
+  background:rgba(0,31,63,.94)!important;
+  border:1px solid rgba(116,187,251,.42)!important;
+  border-image:none!important;
+  box-shadow:0 18px 50px rgba(0,12,35,.52),0 0 22px rgba(51,153,255,.12)!important;
+}
+.bottom-nav .nav-item{color:#B0C4DE!important}
+.bottom-nav .nav-item.active{
+  background:linear-gradient(120deg,rgba(162,207,254,.18),rgba(51,153,255,.22),rgba(15,82,186,.20))!important;
+  border-color:rgba(135,206,250,.42)!important;
+  color:#EAF8FF!important;
+  box-shadow:inset 0 0 18px rgba(116,187,251,.13),0 0 16px rgba(51,153,255,.12)!important;
+}
+input,textarea,select,.auth-box input{
+  background:rgba(0,31,63,.82)!important;
+  border:1px solid rgba(116,187,251,.34)!important;
+  color:#EAF8FF!important;
+}
+input::placeholder,textarea::placeholder{color:#B0C4DE!important}
+input:focus,textarea:focus,select:focus{
+  border-color:#87CEFA!important;
+  box-shadow:0 0 0 3px rgba(51,153,255,.16),0 0 20px rgba(51,153,255,.14)!important;
+}
+.quiz-options button,.memory-board button,.vocabulary-item,
+.character-card,.quiz-word,.result-badge{
+  background:linear-gradient(145deg,rgba(15,77,146,.62),rgba(7,26,47,.96))!important;
+  border:1px solid rgba(116,187,251,.34)!important;
+}
+.quiz-options button:hover,.memory-board button:hover{
+  border-color:#87CEFA!important;
+  box-shadow:0 0 20px rgba(51,153,255,.16)!important;
+}
+.level-track,.daily-progress,.theme-progress,.mg-dash-track{
+  background:rgba(0,31,63,.92)!important;
+}
+.level-track div,.daily-progress div,.theme-progress div,.mg-dash-track i,.mg-dash-bar i{
+  background:linear-gradient(90deg,#A2CFFE,#74BBFB,#3399FF,#4169E1,#0F52BA)!important;
+  box-shadow:0 0 12px rgba(51,153,255,.42),0 0 22px rgba(116,187,251,.20)!important;
+}
+.toast{
+  background:rgba(7,26,47,.97)!important;
+  border:1px solid rgba(116,187,251,.48)!important;
+  box-shadow:0 18px 48px rgba(0,12,35,.50),0 0 20px rgba(51,153,255,.14)!important;
+}
+.intro{
+  background:
+    radial-gradient(circle at 50% 32%,rgba(51,153,255,.25),transparent 38%),
+    linear-gradient(145deg,#001F3F,#0F4D92 60%,#071A2F)!important;
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
