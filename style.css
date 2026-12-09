@@ -784,3 +784,198 @@ input:focus,textarea:focus,select:focus{
 @media(prefers-reduced-motion:reduce){
   .theme-card:hover,.quiz-options button:hover,.memory-board button:hover{transform:none}
 }
+
+
+/* =========================================================
+   MANDARIN GO — HOLOGRAM BLUE
+   Translucent glass surfaces, cyan holographic edges,
+   subtle scanlines and restrained electronic motion.
+   ========================================================= */
+:root{
+  --bg:#050f20;
+  --surface:rgba(12,30,54,.78);
+  --surface-2:rgba(18,48,79,.72);
+  --surface-3:rgba(29,75,116,.62);
+  --line:rgba(99,190,255,.30);
+  --text:#eff9ff;
+  --muted:#9bbbd5;
+  --blue:#398bfa;
+  --blue-2:#2478dc;
+  --cyan:#68e4ff;
+  --ice:#b8f4ff;
+  --holo-glow:rgba(64,194,255,.24);
+  --shadow:0 24px 70px rgba(0,5,18,.48);
+}
+body{
+  background:
+    radial-gradient(ellipse at 14% 6%,rgba(29,132,226,.20),transparent 32%),
+    radial-gradient(ellipse at 88% 26%,rgba(32,212,255,.11),transparent 30%),
+    linear-gradient(145deg,#050d1c 0%,#071a30 52%,#061426 100%);
+  position:relative;
+  isolation:isolate;
+}
+body:before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    linear-gradient(rgba(99,190,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(99,190,255,.035) 1px,transparent 1px);
+  background-size:42px 42px;
+  mask-image:linear-gradient(to bottom,rgba(0,0,0,.7),transparent 88%);
+}
+body:after{
+  content:"";position:fixed;inset:0;z-index:10;pointer-events:none;opacity:.10;
+  background:repeating-linear-gradient(to bottom,transparent 0 3px,rgba(113,222,255,.12) 4px,transparent 5px);
+  mix-blend-mode:screen;
+}
+.topbar{
+  background:rgba(5,16,32,.72)!important;
+  border-bottom:1px solid rgba(104,228,255,.25)!important;
+  backdrop-filter:blur(24px) saturate(155%);
+  box-shadow:0 10px 40px rgba(0,0,0,.24),0 1px 0 rgba(127,225,255,.08);
+}
+.brand-mark{
+  background:linear-gradient(145deg,rgba(57,139,250,.95),rgba(22,201,237,.72))!important;
+  border:1px solid rgba(177,245,255,.72)!important;
+  box-shadow:0 0 14px rgba(57,190,255,.42),inset 0 0 16px rgba(255,255,255,.22)!important;
+}
+.hero-card,.daily-card,.streak-card,.profile-panel,.customize-panel,.profile-level,
+.teacher-panel,.creator-panel,.feature-panel,.theme-card,.challenge-banner,
+.pathway,.mg-dashboard,.mg-dash-card,.result-card,.auth-box,
+#discussion-screen .mg-discussion-intro,#pronunciation-screen .mg-pron-card,
+#writing-screen .mg-write-card,#discussion-screen .mg-discussion-chat{
+  background:linear-gradient(145deg,rgba(18,48,79,.78),rgba(7,22,42,.78))!important;
+  border:1px solid rgba(103,207,255,.28)!important;
+  backdrop-filter:blur(20px) saturate(145%);
+  box-shadow:0 18px 48px rgba(0,4,18,.34),inset 0 1px 0 rgba(206,246,255,.12),inset 0 0 28px rgba(58,166,255,.035)!important;
+  position:relative;
+}
+.hero-card{
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 82% 18%,rgba(104,228,255,.24),transparent 28%),
+    linear-gradient(115deg,rgba(16,54,91,.92),rgba(8,28,52,.78) 68%,rgba(10,55,83,.84))!important;
+  border-color:rgba(108,220,255,.52)!important;
+}
+.hero-card:before,.theme-card:after,.daily-card:after,.streak-card:after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(115deg,transparent 20%,rgba(162,238,255,.07) 48%,transparent 72%);
+  transform:translateX(-110%);animation:holoSweep 9s ease-in-out infinite;
+}
+.hero-card:after{
+  border:1px solid rgba(113,225,255,.22);
+  box-shadow:inset 0 0 36px rgba(52,176,255,.08),0 0 32px rgba(49,169,255,.12);
+  pointer-events:none;
+}
+.section-heading h2,.page-heading h1,.memory-heading h1{
+  text-shadow:0 0 22px rgba(72,191,255,.16);
+}
+.hero-card h1 span,.chinese-word,#pronunciation-screen .mg-pron-character{
+  color:#b5f3ff!important;
+  text-shadow:0 0 12px rgba(75,218,255,.45),0 0 34px rgba(47,159,255,.25);
+}
+.stat,.profile-chip,.pill,.badge-item,.profile-stats>div,.result-stats>div{
+  background:rgba(15,42,69,.68)!important;
+  border:1px solid rgba(107,201,255,.24)!important;
+  backdrop-filter:blur(14px);
+}
+.theme-card{
+  overflow:hidden;
+  border-radius:22px;
+  transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease;
+}
+.theme-card:before{
+  background:radial-gradient(circle at 90% 5%,rgba(70,213,255,.18),transparent 48%)!important;
+}
+.theme-card:hover,.daily-card:hover,.streak-card:hover{
+  transform:translateY(-5px);
+  border-color:rgba(111,231,255,.72)!important;
+  box-shadow:0 20px 55px rgba(0,8,24,.46),0 0 25px rgba(56,186,255,.16),inset 0 1px rgba(209,250,255,.18)!important;
+}
+.primary-btn,.auth-submit{
+  color:#f4fdff!important;
+  background:linear-gradient(115deg,#398bfa 0%,#20b8e9 100%)!important;
+  border:1px solid rgba(178,245,255,.64)!important;
+  border-radius:15px;
+  box-shadow:0 0 0 1px rgba(69,189,255,.12),0 8px 26px rgba(26,153,239,.28),inset 0 1px 0 rgba(255,255,255,.32)!important;
+  transition:transform .2s,filter .2s,box-shadow .2s;
+}
+.primary-btn:hover,.auth-submit:hover{
+  transform:translateY(-2px);filter:brightness(1.12);
+  box-shadow:0 0 22px rgba(66,196,255,.32),0 12px 32px rgba(26,153,239,.30),inset 0 1px 0 rgba(255,255,255,.36)!important;
+}
+.secondary-btn,.back-btn,.icon-btn,.sound-btn,.preview-audio,.vocab-audio{
+  background:rgba(17,48,78,.68)!important;
+  border:1px solid rgba(104,202,255,.34)!important;
+  color:#d5f5ff!important;backdrop-filter:blur(12px);
+}
+.secondary-btn:hover,.back-btn:hover,.icon-btn:hover,.sound-btn:hover{
+  border-color:rgba(122,232,255,.78)!important;
+  box-shadow:0 0 18px rgba(65,195,255,.18);
+}
+.bottom-nav{
+  background:rgba(5,19,37,.78)!important;
+  border:1px solid rgba(109,215,255,.38)!important;
+  backdrop-filter:blur(26px) saturate(170%);
+  box-shadow:0 18px 50px rgba(0,0,0,.48),0 0 24px rgba(42,172,255,.12),inset 0 1px rgba(208,248,255,.12)!important;
+}
+.nav-item.active{
+  background:rgba(35,119,178,.24)!important;
+  color:#b6f4ff!important;
+  box-shadow:inset 0 0 18px rgba(58,197,255,.12),0 0 16px rgba(58,197,255,.08);
+}
+input,textarea,select,.auth-box input{
+  background:rgba(5,20,38,.78)!important;
+  border:1px solid rgba(104,194,255,.30)!important;
+  box-shadow:inset 0 2px 9px rgba(0,0,0,.24),0 1px 0 rgba(189,242,255,.05);
+}
+input:focus,textarea:focus,select:focus{
+  border-color:rgba(105,231,255,.86)!important;
+  box-shadow:0 0 0 3px rgba(53,181,255,.15),0 0 22px rgba(50,180,255,.14)!important;
+}
+.quiz-options button,.memory-board button,.vocabulary-item,
+.character-card,.quiz-word,.result-badge{
+  background:linear-gradient(145deg,rgba(23,66,103,.82),rgba(8,27,49,.86))!important;
+  border:1px solid rgba(106,202,255,.32)!important;
+  box-shadow:inset 0 1px rgba(207,247,255,.10),0 12px 28px rgba(0,5,18,.20);
+}
+.quiz-options button:hover,.memory-board button:hover{
+  border-color:rgba(119,235,255,.82)!important;
+  box-shadow:0 0 22px rgba(56,193,255,.18),inset 0 1px rgba(220,251,255,.16);
+}
+.quiz-options button.correct{border-color:#72e8c1!important;box-shadow:0 0 20px rgba(75,226,174,.14)}
+.quiz-options button.wrong{border-color:#ff91ad!important}
+.level-track,.daily-progress,.theme-progress,.mg-dash-track{background:rgba(3,14,28,.8)!important}
+.level-track div,.daily-progress div,.theme-progress div,.mg-dash-track i,.mg-dash-bar i{
+  background:linear-gradient(90deg,#398bfa,#58e0ff)!important;
+  box-shadow:0 0 12px rgba(69,198,255,.46),0 0 24px rgba(57,139,250,.20);
+}
+.toast{
+  background:rgba(13,40,67,.92)!important;
+  border:1px solid rgba(108,219,255,.42)!important;
+  backdrop-filter:blur(20px);
+  box-shadow:0 18px 48px rgba(0,0,0,.45),0 0 20px rgba(51,177,255,.12)!important;
+}
+.intro{
+  background:
+    radial-gradient(circle at 50% 32%,rgba(42,157,233,.26),transparent 38%),
+    linear-gradient(145deg,#040c19,#092440 60%,#050f20)!important;
+}
+.intro:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(transparent 49.8%,rgba(101,221,255,.08) 50%,transparent 50.2%);
+  background-size:100% 7px;opacity:.28;
+}
+@keyframes holoSweep{
+  0%,72%,100%{transform:translateX(-110%)}
+  88%{transform:translateX(110%)}
+}
+@keyframes holoFloat{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-5px)}
+}
+@media(hover:hover){
+  .brand-mark,.hero-mascot,.challenge-art{animation:holoFloat 5s ease-in-out infinite}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
