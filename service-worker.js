@@ -6,6 +6,8 @@ const FILES = [
   "./style.css",
   "./app.js",
   "./features.js",
+  "./learning-hub.js",
+  "./hsk-curriculum.js",
   "./manifest.json",
   "./icon.svg"
 ];
