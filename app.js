@@ -1020,13 +1020,21 @@ async function createClass(){
     return;
   }
 
-  const code="MG"+Math.random().toString(36).slice(2,8).toUpperCase();
+  // Code de classe généré avec le générateur cryptographique du navigateur.
+  const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const randomBytes=new Uint8Array(16);
+  if(!window.crypto?.getRandomValues){
+    showToast("Ce navigateur ne permet pas de générer un code sécurisé.");
+    return;
+  }
+  window.crypto.getRandomValues(randomBytes);
+  const code="MG"+Array.from(randomBytes,byte=>alphabet[byte&31]).join("");
 
-  const {error}=await db.from("classes").insert({
+  const {data:createdClass,error}=await db.from("classes").insert({
     name:name,
     join_code:code,
     teacher_id:currentUser.id
-  });
+  }).select("join_code").single();
 
   if(error){
     showToast("Erreur : "+error.message);
@@ -1034,7 +1042,7 @@ async function createClass(){
   }
 
   $("new-class-name").value="";
-  showToast("Classe créée ! Code : "+code);
+  showToast("Classe créée ! Code : "+(createdClass?.join_code||code));
 
   if(currentRole==="creator"){
     loadCreatorDashboard();
