@@ -183,12 +183,12 @@ function addProfileSettings(){
  const panel=document.createElement("section");panel.id="mg-settings-panel";panel.className="feature-panel";
  panel.innerHTML='<h3>⚙️ Préférences d’apprentissage</h3><label for="mg-goal-select">Objectif quotidien</label><select id="mg-goal-select" class="mg-hub-input"><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="15">15 minutes</option><option value="30">30 minutes</option></select><label for="mg-native-language">Langue maternelle</label><select id="mg-native-language" class="mg-hub-input"><option>Français</option><option>Anglais</option><option>Espagnol</option><option>Arabe</option><option>Autre</option></select><label for="mg-font-size">Taille du texte</label><input id="mg-font-size" class="mg-hub-input" type="range" min="90" max="125" step="5"><label><input id="mg-reminders" type="checkbox"> Activer les rappels dans cette application</label><p class="mg-hub-muted">Les préférences sont enregistrées sur cet appareil et synchronisées avec les données de progression si la synchronisation du compte est active.</p><button id="mg-save-settings" class="mg-hub-btn">Enregistrer les préférences</button><button id="mg-export-data" class="mg-hub-btn">Exporter mes progrès</button>';
  const anchor=profile.querySelector(".profile-stats");if(anchor)anchor.insertAdjacentElement("afterend",panel);else profile.append(panel);
- $("mg-goal-select").value=String(data.mgPreferences.dailyGoal||10);
+ if(!data.analytics||typeof data.analytics!=="object")data.analytics={};\n if(![5,10,15,30].includes(Number(data.analytics.dailyGoal)))data.analytics.dailyGoal=10;\n $("mg-goal-select").value=String(data.analytics.dailyGoal);
  $("mg-native-language").value=data.learningProfile?.nativeLanguage||"Français";
  $("mg-font-size").value=data.mgPreferences.fontScale||100;
  $("mg-reminders").checked=!!data.mgPreferences.notifications;
  $("mg-save-settings").onclick=()=>{
-  data.mgPreferences.dailyGoal=Number($("mg-goal-select").value);
+  data.mgPreferences.dailyGoal=Number($("mg-goal-select").value);\n  if(!data.analytics||typeof data.analytics!=="object")data.analytics={};\n  data.analytics.dailyGoal=data.mgPreferences.dailyGoal;
   data.mgPreferences.fontScale=Number($("mg-font-size").value);
   data.mgPreferences.notifications=$("mg-reminders").checked;
   data.learningProfile={...(data.learningProfile||{}),nativeLanguage:$("mg-native-language").value};
