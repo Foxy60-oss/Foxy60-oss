@@ -747,6 +747,7 @@ async function enterApplication(user){
 
   removeTeacherNavigation();
   removeCreatorNavigation();
+  removeStudentNavigation();
 
   if(currentRole==="creator"){
     addCreatorNavigation();
@@ -1863,6 +1864,7 @@ function initEvents(){
   $("result-home").addEventListener("click",showHome);
   $("save-profile").addEventListener("click",saveProfile);
   $("reset-progress").addEventListener("click",resetProgress);
+  $("profile-signout").addEventListener("click",signOut);
 
   $("vocab-search").addEventListener("input",()=>{
     if($("vocabulary-screen").classList.contains("active")) renderVocabularyOnly();
