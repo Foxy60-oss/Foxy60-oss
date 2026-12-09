@@ -42,6 +42,7 @@ if(nav){
  <button class="nav-item" data-mg-target="mg-learn-screen" data-screen="mg-learn-screen"><span>▤</span><small>Apprendre</small></button>
  <button class="nav-item" data-mg-target="mg-review-screen" data-screen="mg-review-screen"><span>↻</span><small>Réviser</small></button>
  <button class="nav-item" data-mg-target="mg-practice-screen" data-screen="mg-practice-screen"><span>◉</span><small>Pratiquer</small></button>
+ <button class="nav-item" data-mg-target="mg-progress-screen" data-screen="mg-progress-screen"><span>▥</span><small>Progression</small></button>
  <button class="nav-item" data-mg-target="profile-screen" data-screen="profile-screen"><span>☺</span><small>Profil</small></button>`;
  nav.querySelectorAll("[data-mg-target]").forEach(b=>b.addEventListener("click",()=>go(b.dataset.mgTarget)));
 }
@@ -51,6 +52,7 @@ function go(id){
  if(id==="mg-learn-screen")renderLearn();
  if(id==="mg-review-screen")renderReview();
  if(id==="mg-practice-screen")renderPractice();
+ if(id==="mg-progress-screen"){const dash=document.getElementById("mg-learning-dashboard");if(dash&&!progress.querySelector("#mg-learning-dashboard"))progress.querySelector(".mg-hub-content").append(dash);}
  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
  document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.mgTarget===id));
  window.scrollTo({top:0,behavior:"smooth"});
@@ -64,6 +66,9 @@ function makeScreen(id,title,subtitle){
 const learn=makeScreen("mg-learn-screen","Apprendre 📘","Parcours, vocabulaire et découverte de la langue.");
 const review=makeScreen("mg-review-screen","Révisions intelligentes 🧠","Les mots reviennent progressivement pour t'aider à les retenir.");
 const practice=makeScreen("mg-practice-screen","Pratiquer 🎧","Entraîne ton oreille, tes tons, ton écriture et tes dialogues.");
+const progress=makeScreen("mg-progress-screen","Ma progression 📊","Retrouve ici tes statistiques, tes objectifs et les compétences travaillées.");
+const dashboard=document.getElementById("mg-learning-dashboard");
+if(dashboard)progress.querySelector(".mg-hub-content").append(dashboard);
 function card(title,desc,action,label="Ouvrir"){
  const el=document.createElement("article");el.className="mg-hub-card";
  const h=document.createElement("h3");h.textContent=title;
@@ -201,7 +206,9 @@ function addProfileSettings(){
  };
 }
 const oldShowProfile=showProfile;
-showProfile=function(){oldShowProfile();addProfileSettings();};
+showProfile=function(){oldShowProfile();addProfileSettings();const gems=$("mg-profile-gems");if(gems)gems.textContent=String(data.gems||0);};
+const oldUpdateUI=updateUI;
+updateUI=function(){oldUpdateUI();const gems=$("mg-profile-gems");if(gems)gems.textContent=String(data.gems||0);};
 if(data.mgPreferences.fontScale)document.documentElement.style.fontSize=data.mgPreferences.fontScale+"%";
 renderLearn();
 })();
