@@ -240,6 +240,10 @@ function createAuthInterface(){
     .auth-success{color:#8ee6b0;font-size:13px;line-height:1.5;margin-top:12px}
     .auth-note{font-size:12px;line-height:1.5;color:#9db2cb;margin-top:18px}
     .auth-hidden{display:none!important}
+    .auth-entry{text-align:center}
+    .auth-entry .auth-submit{margin-top:8px}
+    .auth-entry .auth-switch{margin-top:16px}
+    #auth-entry-back{text-align:left;margin:0 0 10px}
     #teacher-screen{display:none}
     #teacher-screen.active{display:block}
     .teacher-panel{background:#102541;border:1px solid #294666;border-radius:20px;
@@ -265,6 +269,14 @@ function createAuthInterface(){
       <div class="auth-logo">🐼</div>
       <h2>Bienvenue sur MANDARIN GO</h2>
       <p class="auth-sub">Connecte-toi pour retrouver ta progression.</p>
+      <section id="auth-entry" class="auth-entry">
+        <p class="auth-note">Accède à ton espace d’apprentissage avec ton adresse e-mail.</p>
+        <button id="auth-entry-email" class="auth-submit" type="button">✉️ Continuer avec une adresse e-mail</button>
+        <button id="auth-entry-identifier" class="auth-switch" type="button">J’utilise un pseudo ou un compte Directeur</button>
+        <p class="auth-note">Nouveau sur MANDARIN GO ? Tu pourras créer ton compte à l’étape suivante.</p>
+      </section>
+      <div id="auth-flow" class="auth-hidden">
+      <button id="auth-entry-back" class="auth-switch" type="button">← Retour</button>
       <div class="auth-tabs" id="auth-tabs">
         <button id="auth-login-tab" class="active">Connexion</button>
         <button id="auth-signup-tab">Créer un compte</button>
@@ -304,12 +316,37 @@ function createAuthInterface(){
       </div>
       <div id="auth-error" class="auth-error" role="alert"></div>
       <p class="auth-note">Pour protéger les élèves, utilise un pseudo plutôt que des informations personnelles inutiles.</p>
+      </div>
     </div>`;
   document.body.appendChild(gate);
 
   let mode="login";
   let showClass=false;
   let loginStep="identifier";
+  let authMethod="email";
+
+  function openAuthFlow(method){
+    authMethod=method;
+    mode="login";
+    loginStep="identifier";
+    $("auth-password").value="";
+    $("auth-entry").classList.add("auth-hidden");
+    $("auth-flow").classList.remove("auth-hidden");
+    $("auth-email").type=method==="email"?"email":"text";
+    $("auth-email").inputMode=method==="email"?"email":"text";
+    $("auth-email").autocomplete=method==="email"?"email":"username";
+    $("auth-email").value="";
+    updateAuthMode();
+    $("auth-email").focus();
+  }
+
+  $("auth-entry-email").addEventListener("click",()=>openAuthFlow("email"));
+  $("auth-entry-identifier").addEventListener("click",()=>openAuthFlow("identifier"));
+  $("auth-entry-back").addEventListener("click",()=>{
+    $("auth-flow").classList.add("auth-hidden");
+    $("auth-entry").classList.remove("auth-hidden");
+    $("auth-error").textContent="";
+  });
 
   const loginTab=$("auth-login-tab");
   const signupTab=$("auth-signup-tab");
@@ -323,7 +360,7 @@ function createAuthInterface(){
     signupTab.classList.toggle("active",signup);
     nameWrap.classList.toggle("auth-hidden",!signup);
     $("auth-email").readOnly=false; // L’adresse reste modifiable même à l’étape du mot de passe.
-    $("auth-email").placeholder=signup?"Ton adresse e-mail":"Ton pseudo, ton e-mail ou @Directeur";
+    $("auth-email").placeholder=signup||authMethod==="email"?"Ton adresse e-mail":"Ton pseudo, ton e-mail ou @Directeur";
     $("auth-password-wrap").classList.toggle("auth-hidden",!signup && loginStep==="identifier");
     $("auth-password").required=signup || loginStep==="password";
     $("auth-continue").classList.toggle("auth-hidden",signup || loginStep!=="identifier");
@@ -354,8 +391,10 @@ function createAuthInterface(){
     const isEmail=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier);
     const isDirector=identifier.toLowerCase()==="@directeur";
     const isUsername=/^[\p{L}\p{N}_. -]{2,24}$/u.test(identifier);
-    if(!isEmail && !isDirector && !isUsername){
-      $("auth-error").textContent="Entre un e-mail valide, un pseudo de 2 à 24 caractères ou @Directeur.";
+    if(authMethod==="email"?!isEmail:(!isEmail && !isDirector && !isUsername)){
+      $("auth-error").textContent=authMethod==="email"
+        ?"Entre une adresse e-mail valide."
+        :"Entre un e-mail valide, un pseudo de 2 à 24 caractères ou @Directeur.";
       $("auth-email").focus();
       return;
     }
@@ -1841,6 +1880,8 @@ async function startApp(){
 
   const showPasswordRecovery=(session)=>{
     if(!session?.user?.id) return false;
+    $("auth-entry").classList.add("auth-hidden");
+    $("auth-flow").classList.remove("auth-hidden");
     passwordRecoveryActive=true;
     recoveryUserId=session.user.id;
     $("auth-tabs").classList.add("auth-hidden");
