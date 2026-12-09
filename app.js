@@ -20,6 +20,22 @@ function escapeHTML(value){
   })[character]);
 }
 
+/* -------------------- PROTECTION DE NAVIGATION -------------------- */
+// MANDARIN GO est une application monopage : ses écrans internes ne sont
+// pas des fichiers HTML séparés. Refuser son affichage dans une iframe externe.
+(function protectFraming(){
+  if (window.self === window.top) return;
+  try {
+    window.top.location.replace(window.location.href);
+  } catch (error) {
+    document.documentElement.innerHTML =
+      '<head><meta charset="utf-8"><title>Accès refusé</title></head>' +
+      '<body style="margin:0;background:#081426;color:#eef5ff;font:16px sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px">' +
+      '<main><h1>MANDARIN GO</h1><p>Cette application ne peut pas être intégrée dans une page externe.</p>' +
+      '<a href="https://foxy60-oss.github.io/mandarin-go/" style="color:#75b7ff">Ouvrir le site officiel</a></main></body>';
+  }
+})();
+
 /* -------------------- DONNÉES -------------------- */
 
 const themes = [
@@ -1223,10 +1239,19 @@ function showToast(message){
 }
 
 function showScreen(id){
-  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s.id===id));
+  // Aucun écran applicatif ne peut être affiché sans session vérifiée.
+  if(!currentUser){
+    $("application")?.classList.add("hidden");
+    $("auth-gate")?.classList.add("visible");
+    return false;
+  }
+  const target=document.getElementById(id);
+  if(!target || !target.classList.contains("screen")) return false;
+  document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active",s===target));
   document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.screen===id));
   window.scrollTo({top:0,behavior:"smooth"});
   observeReveals();
+  return true;
 }
 
 function showHome(){
