@@ -1929,6 +1929,8 @@ async function startApp(){
     const params=new URLSearchParams(window.location.hash.slice(1));
     const recoveryError=params.get("error_description")||params.get("error");
     if(recoveryError){
+      $("auth-entry").classList.add("auth-hidden");
+      $("auth-flow").classList.remove("auth-hidden");
       $("auth-gate").classList.add("visible");
       $("auth-error").textContent="Le lien de réinitialisation est invalide ou expiré. Demande un nouvel e-mail.";
     }else{
@@ -1938,10 +1940,14 @@ async function startApp(){
         if(!verifiedError && verifiedData?.user?.id===recoveryData.session.user.id){
           showPasswordRecovery(recoveryData.session);
         }else{
+          $("auth-entry").classList.add("auth-hidden");
+          $("auth-flow").classList.remove("auth-hidden");
           $("auth-gate").classList.add("visible");
           $("auth-error").textContent="La vérification du lien a échoué. Demande un nouveau lien de réinitialisation.";
         }
       }else{
+        $("auth-entry").classList.add("auth-hidden");
+        $("auth-flow").classList.remove("auth-hidden");
         $("auth-gate").classList.add("visible");
         $("auth-error").textContent="La session de réinitialisation n'a pas pu être ouverte. Demande un nouveau lien et ouvre-le dans le même navigateur.";
       }
