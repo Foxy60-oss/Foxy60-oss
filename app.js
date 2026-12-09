@@ -844,6 +844,16 @@ function ensureCreatorScreen(){
     <div class="teacher-panel">
       <h3>Gestion des comptes</h3>
       <p class="auth-note">Tu peux attribuer le rôle Professeur ou Élève. Le rôle Créateur ne peut être attribué que depuis Supabase.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+        <input id="creator-user-search" type="search" maxlength="80" placeholder="Rechercher un utilisateur..." aria-label="Rechercher un utilisateur" style="flex:1;min-width:190px">
+        <select id="creator-user-role-filter" aria-label="Filtrer par rôle" style="min-width:145px;padding:10px;border-radius:10px;background:#091b30;color:white;border:1px solid #365577">
+          <option value="all">Tous les rôles</option>
+          <option value="student">Élèves</option>
+          <option value="teacher">Professeurs</option>
+          <option value="creator">Créateur</option>
+        </select>
+      </div>
+      <p class="auth-note" id="creator-user-count" aria-live="polite"></p>
       <div id="creator-users">Chargement...</div>
     </div>
     <button id="creator-signout" class="secondary-btn">Se déconnecter</button>`;
@@ -876,7 +886,7 @@ async function loadCreatorDashboard(){
 
   const [classesResult,profilesResult,progressResult]=await Promise.all([
     db.from("classes").select("id,name,join_code,teacher_id,created_at").order("created_at",{ascending:false}),
-    db.from("profiles").select("id,display_name,role").order("display_name"),
+    db.from("profiles").select("id,display_name,role,created_at").order("display_name"),
     db.from("student_progress").select("student_id,data")
   ]);
 
@@ -924,53 +934,83 @@ async function loadCreatorDashboard(){
     }
   }
 
-  usersTarget.innerHTML="";
-  if(!profiles.length){
-    usersTarget.textContent="Aucun compte trouvé.";
-    return;
+  const searchInput=$("creator-user-search");
+  const roleFilter=$("creator-user-role-filter");
+  const countLabel=$("creator-user-count");
+
+  function renderCreatorUsers(){
+    if(currentRole!=="creator") return;
+    const search=(searchInput?.value||"").trim().toLocaleLowerCase("fr");
+    const role=roleFilter?.value||"all";
+    const filtered=profiles.filter(profile=>{
+      const name=(profile.display_name||"Utilisateur").toLocaleLowerCase("fr");
+      return name.includes(search)&&(role==="all"||profile.role===role);
+    });
+
+    usersTarget.innerHTML="";
+    if(countLabel) countLabel.textContent=`${filtered.length} utilisateur(s) affiché(s) sur ${profiles.length} compte(s).`;
+    if(!filtered.length){
+      usersTarget.textContent="Aucun utilisateur ne correspond à cette recherche.";
+      return;
+    }
+
+    filtered.forEach(profile=>{
+      const row=document.createElement("div");
+      row.className="teacher-student";
+      row.style.gap="12px";
+      const identity=document.createElement("div");
+      identity.style.minWidth="0";
+      const name=document.createElement("strong");
+      name.textContent=profile.display_name||"Utilisateur";
+      const meta=document.createElement("small");
+      meta.style.display="block";
+      meta.style.color="#9db2cb";
+      const roleLabel=profile.role==="creator"?"Créateur":profile.role==="teacher"?"Professeur":"Élève";
+      const xp=Number(progressByUser.get(profile.id)?.xp||0);
+      const joined=profile.created_at?new Date(profile.created_at).toLocaleDateString("fr-FR"):"Date inconnue";
+      meta.textContent=`${roleLabel} · ${xp.toLocaleString("fr-FR")} XP · Inscription : ${joined}`;
+      identity.append(name,meta);
+
+      const actions=document.createElement("div");
+      actions.style.display="flex";
+      actions.style.alignItems="center";
+      actions.style.gap="6px";
+      const select=document.createElement("select");
+      select.setAttribute("aria-label",`Rôle de ${profile.display_name||"cet utilisateur"}`);
+      select.style.maxWidth="145px";
+      select.style.padding="8px";
+      select.style.borderRadius="9px";
+      select.style.background="#091b30";
+      select.style.color="white";
+      select.style.border="1px solid #365577";
+      [["student","Élève"],["teacher","Professeur"]].forEach(([value,label])=>{
+        const option=document.createElement("option");
+        option.value=value;
+        option.textContent=label;
+        select.appendChild(option);
+      });
+      if(profile.role==="creator"){
+        select.disabled=true;
+        select.title="Le rôle Créateur est protégé.";
+      }else{
+        select.value=profile.role;
+        select.addEventListener("change",()=>changeUserRole(profile.id,select.value));
+      }
+      actions.appendChild(select);
+      row.append(identity,actions);
+      usersTarget.appendChild(row);
+    });
   }
 
-  profiles.forEach(profile=>{
-    const row=document.createElement("div");
-    row.className="teacher-student";
-    const identity=document.createElement("div");
-    identity.style.minWidth="0";
-    const name=document.createElement("strong");
-    name.textContent=profile.display_name||"Utilisateur";
-    const meta=document.createElement("small");
-    meta.style.display="block";
-    meta.style.color="#9db2cb";
-    meta.textContent=`${profile.role==="creator"?"Créateur":profile.role==="teacher"?"Professeur":"Élève"} · ${progressByUser.get(profile.id)?.xp||0} XP`;
-    identity.append(name,meta);
-
-    const actions=document.createElement("div");
-    actions.style.display="flex";
-    actions.style.alignItems="center";
-    actions.style.gap="6px";
-    const select=document.createElement("select");
-    select.style.maxWidth="145px";
-    select.style.padding="8px";
-    select.style.borderRadius="9px";
-    select.style.background="#091b30";
-    select.style.color="white";
-    select.style.border="1px solid #365577";
-    [["student","Élève"],["teacher","Professeur"]].forEach(([value,label])=>{
-      const option=document.createElement("option");
-      option.value=value;
-      option.textContent=label;
-      select.appendChild(option);
-    });
-    if(profile.role==="creator"){
-      select.disabled=true;
-      select.title="Le rôle Créateur est protégé.";
-    }else{
-      select.value=profile.role;
-      select.addEventListener("change",()=>changeUserRole(profile.id,select.value));
-    }
-    actions.appendChild(select);
-    row.append(identity,actions);
-    usersTarget.appendChild(row);
-  });
+  if(searchInput && !searchInput.dataset.bound){
+    searchInput.addEventListener("input",renderCreatorUsers);
+    searchInput.dataset.bound="true";
+  }
+  if(roleFilter && !roleFilter.dataset.bound){
+    roleFilter.addEventListener("change",renderCreatorUsers);
+    roleFilter.dataset.bound="true";
+  }
+  renderCreatorUsers();
 }
 
 function showCreatorDashboard(){
