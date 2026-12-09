@@ -1067,3 +1067,154 @@ input:focus,textarea:focus,select:focus{
   .bottom-nav .nav-item span{font-size:19px!important}
   .bottom-nav .nav-item small{font-size:9px!important}
 }
+
+
+/* =========================================================
+   MANDARIN GO — NEON SPECTRUM THEME
+   Inspired by the uploaded rainbow neon palette:
+   dark base, vivid spectrum accents, luminous gradients.
+   ========================================================= */
+:root{
+  --bg:#050509;
+  --surface:rgba(13,13,22,.94);
+  --surface-2:rgba(20,19,32,.92);
+  --surface-3:rgba(29,25,43,.90);
+  --line:rgba(174,151,255,.28);
+  --text:#f8f7ff;
+  --muted:#b9b5c9;
+  --blue:#28b8ff;
+  --blue-2:#7b55ff;
+  --cyan:#21e6d2;
+  --spectrum:linear-gradient(100deg,#ff2638 0%,#ff8b22 12%,#ffe34a 23%,#ff3e8b 35%,#bd35ff 48%,#655bff 60%,#16a8ff 72%,#16e1dc 83%,#23df79 92%,#a4ed24 100%);
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(255,35,92,.10),transparent 25%),
+    radial-gradient(ellipse at 88% 18%,rgba(37,156,255,.12),transparent 27%),
+    radial-gradient(ellipse at 50% 100%,rgba(171,42,255,.09),transparent 34%),
+    #050509!important;
+  color:var(--text);
+}
+body:before{
+  background:
+    linear-gradient(rgba(165,144,255,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(165,144,255,.035) 1px,transparent 1px)!important;
+  background-size:44px 44px!important;
+}
+.topbar{
+  background:rgba(7,7,13,.90)!important;
+  border-bottom:1px solid transparent!important;
+  border-image:var(--spectrum) 1!important;
+  box-shadow:0 12px 38px rgba(0,0,0,.42)!important;
+}
+.brand-mark{
+  background:var(--spectrum)!important;
+  border:1px solid rgba(255,255,255,.55)!important;
+  box-shadow:0 0 18px rgba(255,65,160,.28),0 0 26px rgba(38,183,255,.22)!important;
+}
+.hero-card,.daily-card,.streak-card,.profile-panel,.customize-panel,.profile-level,
+.teacher-panel,.creator-panel,.feature-panel,.theme-card,.challenge-banner,
+.pathway,.mg-dashboard,.mg-dash-card,.result-card,.auth-box,
+#discussion-screen .mg-discussion-intro,#pronunciation-screen .mg-pron-card,
+#writing-screen .mg-write-card,#discussion-screen .mg-discussion-chat{
+  background:
+    linear-gradient(145deg,rgba(20,19,31,.96),rgba(8,8,15,.97)) padding-box,
+    var(--spectrum) border-box!important;
+  border:1px solid transparent!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.48),
+    0 0 18px rgba(183,61,255,.08),
+    inset 0 1px rgba(255,255,255,.08)!important;
+  backdrop-filter:blur(20px) saturate(135%);
+}
+.hero-card{
+  background:
+    radial-gradient(circle at 82% 18%,rgba(39,180,255,.17),transparent 30%),
+    linear-gradient(115deg,rgba(26,17,37,.98),rgba(9,10,19,.97) 68%,rgba(26,14,34,.96)) padding-box,
+    var(--spectrum) border-box!important;
+  box-shadow:0 22px 60px rgba(0,0,0,.50),0 0 30px rgba(175,49,255,.13),inset 0 0 30px rgba(255,255,255,.025)!important;
+}
+.hero-card h1 span,.chinese-word,#pronunciation-screen .mg-pron-character{
+  color:#fff!important;
+  background:var(--spectrum);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 10px rgba(150,94,255,.22));
+}
+.section-heading h2,.page-heading h1,.memory-heading h1{
+  text-shadow:0 0 22px rgba(186,86,255,.18);
+}
+.primary-btn,.auth-submit{
+  color:#fff!important;
+  background:var(--spectrum)!important;
+  border:1px solid rgba(255,255,255,.46)!important;
+  box-shadow:0 8px 26px rgba(160,50,255,.20),0 0 22px rgba(25,190,255,.14),inset 0 1px rgba(255,255,255,.34)!important;
+  text-shadow:0 1px 3px rgba(0,0,0,.35);
+}
+.primary-btn:hover,.auth-submit:hover{
+  filter:brightness(1.14) saturate(1.16);
+  box-shadow:0 12px 34px rgba(194,47,255,.28),0 0 28px rgba(25,190,255,.20),inset 0 1px rgba(255,255,255,.42)!important;
+}
+.secondary-btn,.back-btn,.icon-btn,.sound-btn,.preview-audio,.vocab-audio{
+  background:rgba(20,18,31,.92)!important;
+  border:1px solid rgba(164,132,255,.40)!important;
+  color:#f0eaff!important;
+}
+.secondary-btn:hover,.back-btn:hover,.icon-btn:hover,.sound-btn:hover{
+  border-color:rgba(52,220,255,.78)!important;
+  box-shadow:0 0 18px rgba(160,73,255,.18),0 0 18px rgba(29,208,255,.10)!important;
+}
+.stat,.profile-chip,.pill,.badge-item,.profile-stats>div,.result-stats>div{
+  background:rgba(17,15,27,.88)!important;
+  border:1px solid rgba(158,128,255,.28)!important;
+}
+.theme-card:hover,.daily-card:hover,.streak-card:hover{
+  border-color:transparent!important;
+  box-shadow:0 20px 55px rgba(0,0,0,.50),0 0 22px rgba(255,49,150,.13),0 0 25px rgba(35,187,255,.12)!important;
+}
+.bottom-nav{
+  background:rgba(7,7,14,.94)!important;
+  border-color:rgba(137,113,207,.42)!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 22px rgba(155,63,255,.10)!important;
+}
+.bottom-nav .nav-item.active{
+  background:linear-gradient(120deg,rgba(255,48,105,.18),rgba(178,55,255,.20),rgba(28,186,255,.18),rgba(30,218,156,.14))!important;
+  border-color:rgba(178,154,255,.38)!important;
+  color:#fff!important;
+}
+input,textarea,select,.auth-box input{
+  background:rgba(7,7,14,.92)!important;
+  border:1px solid rgba(146,124,206,.34)!important;
+  color:#f8f7ff!important;
+}
+input:focus,textarea:focus,select:focus{
+  border-color:rgba(70,208,255,.82)!important;
+  box-shadow:0 0 0 3px rgba(176,63,255,.12),0 0 20px rgba(35,188,255,.12)!important;
+}
+.quiz-options button,.memory-board button,.vocabulary-item,
+.character-card,.quiz-word,.result-badge{
+  background:linear-gradient(145deg,rgba(29,23,43,.96),rgba(9,9,16,.96))!important;
+  border:1px solid rgba(148,119,216,.34)!important;
+}
+.quiz-options button:hover,.memory-board button:hover{
+  border-color:rgba(52,214,255,.78)!important;
+  box-shadow:0 0 20px rgba(171,56,255,.14),0 0 18px rgba(31,198,255,.12)!important;
+}
+.level-track,.daily-progress,.theme-progress,.mg-dash-track{
+  background:rgba(3,3,8,.95)!important;
+}
+.level-track div,.daily-progress div,.theme-progress div,.mg-dash-track i,.mg-dash-bar i{
+  background:var(--spectrum)!important;
+  box-shadow:0 0 12px rgba(182,59,255,.34),0 0 22px rgba(29,194,255,.22)!important;
+}
+.toast{
+  background:rgba(13,11,22,.96)!important;
+  border:1px solid rgba(167,128,255,.48)!important;
+  box-shadow:0 18px 48px rgba(0,0,0,.55),0 0 20px rgba(170,58,255,.12)!important;
+}
+.intro{
+  background:
+    radial-gradient(circle at 50% 32%,rgba(181,48,255,.16),transparent 38%),
+    radial-gradient(circle at 12% 80%,rgba(255,49,111,.10),transparent 28%),
+    linear-gradient(145deg,#050509,#111020 60%,#050509)!important;
+}
