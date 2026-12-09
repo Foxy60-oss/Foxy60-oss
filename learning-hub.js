@@ -6,7 +6,7 @@
 const $=id=>document.getElementById(id);
 const toast=m=>typeof showToast==="function"&&showToast(m);
 const allWords=()=>themes.flatMap(t=>t.words.map(w=>({han:w[0],pinyin:w[1],fr:w[2],note:w[3],theme:t.title})));
-const words=allWords();
+const words=allWords().filter(w=>{const i=themes.findIndex(t=>t.title===w.theme);return typeof isThemeUnlocked==="function"?isThemeUnlocked(i):i===0;});
 const ensure=()=>{
  if(!data.favorites||!Array.isArray(data.favorites))data.favorites=[];
  if(!data.wordHistory||!Array.isArray(data.wordHistory))data.wordHistory=[];
@@ -127,7 +127,7 @@ function schedule(han,known){
 }
 function renderReview(){
  const root=review.querySelector(".mg-hub-content");root.replaceChildren();
- const due=words.filter(w=>data.favorites.includes(w.han)||!data.reviewCards[w.han]||(data.reviewCards[w.han].dueAt||0)<=Date.now());
+ const due=words.filter(w=>(data.learned.includes(w.han)||data.favorites.includes(w.han)||!!data.reviewCards[w.han])&&(!data.reviewCards[w.han]||(data.reviewCards[w.han].dueAt||0)<=Date.now()));
  const h=document.createElement("div");h.className="mg-hub-hero";h.innerHTML='<span class="mg-hub-pill">RÉPÉTITION ESPACÉE</span><h2>'+due.length+' mot(s) à revoir</h2><p class="mg-hub-muted">Les mots difficiles reviennent plus tôt. Les mots connus réapparaissent après un intervalle plus long.</p>';root.append(h);
  const list=document.createElement("div");list.className="mg-hub-grid";root.append(list);
  if(!due.length){list.append(card("Tout est à jour !","Tu peux revoir tes favoris ou découvrir une nouvelle leçon.",()=>go("mg-learn-screen"),"Apprendre"));return;}
