@@ -332,7 +332,39 @@ discussionNav.addEventListener("click",async()=>{
   await loadDiscussionClasses();
 });
 const bottomNav=document.querySelector(".bottom-nav");
-if(bottomNav) bottomNav.appendChild(discussionNav);
+if(bottomNav){
+  bottomNav.appendChild(discussionNav);
+  // Apply layout directly to the shared navigation container so dynamically
+  // inserted tabs cannot escape the same bar or inherit old flex sizing.
+  const setImportant=(el,styles)=>{
+    Object.entries(styles).forEach(([key,value])=>el.style.setProperty(key,value,"important"));
+  };
+  setImportant(bottomNav,{
+    position:"fixed",left:"50%",right:"auto",bottom:"18px",
+    transform:"translateX(-50%)",width:"min(920px, calc(100vw - 32px))",
+    maxWidth:"920px",minWidth:"0",height:"76px",
+    display:"grid",gridTemplateColumns:"repeat(4, minmax(0, 1fr))",
+    gridAutoFlow:"row",alignItems:"stretch",justifyItems:"stretch",
+    gap:"8px",padding:"8px 12px",boxSizing:"border-box",
+    border:"1px solid rgba(109,215,255,.48)",borderRadius:"24px",
+    background:"linear-gradient(110deg, rgba(8,27,49,.94), rgba(9,35,59,.90), rgba(8,27,49,.94))",
+    backdropFilter:"blur(26px) saturate(170%)",overflow:"hidden",zIndex:"999"
+  });
+  const styleNavItems=()=>{
+    bottomNav.querySelectorAll(".nav-item").forEach(item=>setImportant(item,{
+      width:"100%",minWidth:"0",maxWidth:"none",height:"100%",
+      minHeight:"0",margin:"0",padding:"7px 4px",boxSizing:"border-box",
+      display:"flex",flexDirection:"column",alignItems:"center",
+      justifyContent:"center",gap:"4px",whiteSpace:"nowrap",
+      borderRadius:"16px",transform:"none"
+    }));
+  };
+  styleNavItems();
+  if(window.matchMedia("(max-width: 600px)").matches){
+    setImportant(bottomNav,{width:"calc(100vw - 20px)",bottom:"10px",height:"68px",padding:"6px",gap:"4px",borderRadius:"20px"});
+    styleNavItems();
+  }
+}
 
 function discussionLabel(room){
   if(room.room_type==="students")return "Discussion entre élèves";
