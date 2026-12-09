@@ -816,11 +816,6 @@ function ensureCreatorScreen(){
       <div class="teacher-panel"><strong id="creator-classes-count">—</strong><p>Classes</p></div>
       <div class="teacher-panel"><strong id="creator-xp-total">—</strong><p>XP cumulés</p></div>
     </div>
-    <div class="teacher-panel" id="creator-security-panel">
-      <h3>🛡️ Sécurité et tentatives suspectes</h3>
-      <p class="auth-note">MANDARIN GO bloque automatiquement les connexions après trop d'échecs. Les identifiants et adresses IP ne sont pas affichés ici.</p>
-      <div id="creator-security-alerts">Chargement des alertes...</div>
-    </div>
     <div class="teacher-panel">
       <h3>Créer une classe</h3>
       <input id="new-class-name" maxlength="50" placeholder="Nom de la classe">
@@ -859,17 +854,14 @@ async function changeUserRole(userId, role){
 async function loadCreatorDashboard(){
   const classesTarget=$("creator-classes");
   const usersTarget=$("creator-users");
-  const securityTarget=$("creator-security-alerts");
   if(!classesTarget || !usersTarget) return;
   classesTarget.textContent="Chargement...";
   usersTarget.textContent="Chargement...";
-  if(securityTarget) securityTarget.textContent="Analyse des dernières tentatives...";
 
-  const [classesResult,profilesResult,progressResult,securityResult]=await Promise.all([
+  const [classesResult,profilesResult,progressResult]=await Promise.all([
     db.from("classes").select("id,name,join_code,teacher_id,created_at").order("created_at",{ascending:false}),
     db.from("profiles").select("id,display_name,role").order("display_name"),
-    db.from("student_progress").select("student_id,data"),
-    db.from("login_security_alerts").select("id,ip_hash,identifier_hash,attempt_count,created_at").order("created_at",{ascending:false}).limit(15)
+    db.from("student_progress").select("student_id,data")
   ]);
 
   const failure=classesResult.error||profilesResult.error||progressResult.error;
@@ -885,39 +877,6 @@ async function loadCreatorDashboard(){
   const progressByUser=new Map(progresses.map(p=>[p.student_id,p.data||{}]));
   const totalXP=progresses.reduce((sum,p)=>sum+Number(p.data?.xp||0),0);
   const teachers=profiles.filter(p=>p.role==="teacher");
-
-  if(securityTarget){
-    securityTarget.innerHTML="";
-    if(securityResult.error){
-      securityTarget.textContent="Les alertes de sécurité sont momentanément indisponibles.";
-    }else{
-      const alerts=securityResult.data||[];
-      if(!alerts.length){
-        securityTarget.textContent="Aucune alerte critique enregistrée récemment. La protection anti-abus est active.";
-      }else{
-        const summary=document.createElement("p");
-        summary.textContent=alerts.length+" alerte(s) récente(s) nécessitent ton attention.";
-        securityTarget.appendChild(summary);
-        alerts.forEach(alert=>{
-          const card=document.createElement("div");
-          card.className="teacher-class";
-          const title=document.createElement("strong");
-          title.textContent=alert.identifier_hash==="ip-wide"
-            ?"Seuil de tentatives global atteint"
-            :"Trop d'échecs sur un même identifiant depuis un réseau";
-          const details=document.createElement("p");
-          details.textContent=alert.identifier_hash==="ip-wide"
-            ?alert.attempt_count+" tentatives échouées en 15 minutes depuis le même réseau."
-            :alert.attempt_count+" tentatives échouées en 15 minutes pour un même identifiant et un même réseau.";
-          const meta=document.createElement("small");
-          meta.style.color="#9db2cb";
-          meta.textContent="Empreinte réseau anonymisée : "+String(alert.ip_hash||"").slice(0,10)+" · "+new Date(alert.created_at).toLocaleString("fr-FR");
-          card.append(title,details,meta);
-          securityTarget.appendChild(card);
-        });
-      }
-    }
-  }
 
   $("creator-students-count").textContent=profiles.length;
   $("creator-teachers-count").textContent=teachers.length;
