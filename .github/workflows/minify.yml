@@ -1,0 +1,91 @@
+name: Minifier le code public de ZENORA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  minify:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le site
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Installer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Installer les outils de minification
+        run: npm install --no-save terser clean-css
+
+      - name: Minifier JavaScript et CSS
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const terser = require('terser');
+          const CleanCSS = require('clean-css');
+
+          (async () => {
+            const jsFiles = [
+              'app.js',
+              'features.js',
+              'hsk-curriculum.js',
+              'learning-hub.js',
+              'zenora-upgrade.js',
+              'service-worker.js'
+            ];
+
+            for (const file of jsFiles) {
+              if (!fs.existsSync(file)) continue;
+              const source = fs.readFileSync(file, 'utf8');
+              const result = await terser.minify(source, {
+                compress: false,
+                mangle: true,
+                format: { comments: false }
+              });
+              if (result.error) throw result.error;
+              if (!result.code) throw new Error('Minification vide : ' + file);
+              fs.writeFileSync(file, result.code + '\n');
+              console.log('JavaScript minifié : ' + file);
+            }
+
+            const cssFile = 'style.css';
+            if (fs.existsSync(cssFile)) {
+              const source = fs.readFileSync(cssFile, 'utf8');
+              const result = new CleanCSS({ level: 1 }).minify(source);
+              if (result.errors.length) throw new Error(result.errors.join('\n'));
+              if (!result.styles) throw new Error('Minification CSS vide');
+              fs.writeFileSync(cssFile, result.styles + '\n');
+              console.log('CSS minifié : ' + cssFile);
+            }
+          })().catch(error => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
+
+      - name: Vérifier la syntaxe JavaScript
+        run: |
+          for file in app.js features.js hsk-curriculum.js learning-hub.js zenora-upgrade.js service-worker.js; do
+            [ ! -f "$file" ] || node --check "$file"
+          done
+
+      - name: Publier les fichiers minifiés
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app.js features.js hsk-curriculum.js learning-hub.js zenora-upgrade.js service-worker.js style.css
+          if git diff --cached --quiet; then
+            echo "Aucun changement à publier."
+          else
+            git commit -m "Minify public site assets"
+            git push origin main
+          fi
