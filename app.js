@@ -21,6 +21,7 @@ const SUPABASE_URL="https://nlvqbkquceubldwogtha.supabase.co";const SUPABASE_KEY
   users.setAttribute("aria-label","Ouvrir tous les utilisateurs");
   users.addEventListener("click",showCreatorUsers);
   nav.appendChild(users);
+  nav.style.setProperty("grid-template-columns","repeat("+nav.children.length+", minmax(0,1fr))","important");
   $("application")?.classList.add("creator-mode");
 }
 function removeCreatorNavigation(){
