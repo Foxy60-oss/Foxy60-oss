@@ -46,17 +46,17 @@ if(nav&&!nav.querySelector('[data-mg-target="zenora-screen"]')){
 }
 const today=()=>new Date().toLocaleDateString("en-CA");
 const learned=()=>Array.isArray(data.learned)?data.learned.length:0;
-const daily=()=>{if(z.daily.day!==today())z.daily={day:today(),lessonDone:false,reviewDone:false,readingDone:false};return z.daily;};
+const daily=()=>{if(z.daily.day!==today())z.daily={day:today(),lessonDone:false,reviewDone:false,readingDone:false,studySeconds:0};return z.daily;};
 const save=()=>saveData();
 function metric(v,t,d){const a=document.createElement("article");a.className="zn-card";const n=document.createElement("div");n.className="zn-metric";n.textContent=v;const h=document.createElement("h3");h.textContent=t;const p=document.createElement("p");p.textContent=d;a.append(n,h,p);return a;}
 function render(){
- $("zn-name").textContent=data.name||"探索ur";
+ $("zn-name").textContent=data.name||"探索者";
  const root=$("zn-metrics");root.replaceChildren();
  const exams=Object.values(data.hskProgress||{}).filter(p=>p&&p.examPassed).length;
  root.append(metric(String(data.xp||0),"XP gagnés","Ton expérience cumulée"),metric(String(learned()),"Mots appris","Mots enregistrés dans ton parcours"),metric(String(data.lessons?.length||0),"Étapes terminées","Leçons validées"),metric(exams+"/6","Examens HSK","Examens blancs actuellement validés"),metric(String(Math.floor((z.stats.studySeconds||0)/60)),"Minutes suivies","Temps actif avec l’application ouverte"),metric(String(data.badges?.length||0),"Badges","Réussites débloquées"));
  const d=daily(),tasks=[["lessonDone","Terminer une leçon","Valide une étape de ton parcours."],["reviewDone","Faire une révision","Revois au moins une carte de vocabulaire."],["readingDone","Lire un mini-texte","Termine la lecture guidée."]];
  $("zn-daily-tasks").replaceChildren();tasks.forEach(t=>{const row=document.createElement("div");row.className="zn-task";const c=document.createElement("input");c.type="checkbox";c.checked=!!d[t[0]];c.disabled=true;const label=document.createElement("label");label.textContent=t[1];const sm=document.createElement("small");sm.textContent=t[2];label.append(sm);row.append(c,label);$("zn-daily-tasks").append(row);});
- const done=tasks.filter(t=>d[t[0]]).length,pct=Math.round(done/3*100);$("zn-daily-percent").textContent=pct+"%";$("zn-daily-bar").style.width=pct+"%";$("zn-daily-summary").textContent=done===3?"Objectif du jour accompli !":done+"/3 activités terminées aujourd’hui.";
+ const done=tasks.filter(t=>d[t[0]]).length,mins=Math.floor((d.studySeconds||0)/60),goal=z.settings.dailyGoal||15,pct=Math.min(100,Math.round(mins/goal*100));$("zn-daily-percent").textContent=pct+"%";$("zn-daily-bar").style.width=pct+"%";$("zn-daily-summary").textContent=mins+"/"+goal+" minutes aujourd’hui · "+done+"/3 activités terminées.";
  $("zn-online").textContent=navigator.onLine?"● Connecté · sauvegarde cloud à l’enregistrement":"○ Hors ligne · données conservées sur cet appareil";
  applySettings();
 }
@@ -88,10 +88,11 @@ $("zn-accent").addEventListener("input",e=>{z.settings.accent=e.target.value;app
 $("zn-font").addEventListener("input",e=>$("zn-font-label").textContent=e.target.value+"%");
 $("zn-pinyin").addEventListener("change",e=>{z.settings.showPinyin=e.target.checked;applySettings();});
 $("zn-save-settings").addEventListener("click",()=>{z.settings.mode=$("zn-mode").value;z.settings.accent=$("zn-accent").value;z.settings.fontScale=Number($("zn-font").value);z.settings.showPinyin=$("zn-pinyin").checked;z.settings.dailyGoal=Number($("zn-goal").value);save();applySettings();$("zn-settings-status").textContent="Préférences enregistrées.";});
-let last=Date.now();setInterval(()=>{const now=Date.now(),delta=Math.max(0,Math.min(60,Math.round((now-last)/1000)));last=now;if(!document.hidden&&!$("application").classList.contains("hidden")){z.stats.studySeconds=(z.stats.studySeconds||0)+delta;if(delta>=15)save();}},30000);
+let last=Date.now();setInterval(()=>{const now=Date.now(),delta=Math.max(0,Math.min(60,Math.round((now-last)/1000)));last=now;if(!document.hidden&&!$("application").classList.contains("hidden")){z.stats.studySeconds=(z.stats.studySeconds||0)+delta;daily().studySeconds=(daily().studySeconds||0)+delta;if(delta>=15)save();}},30000);
 document.addEventListener("visibilitychange",()=>{last=Date.now();if(!document.hidden)render();});
 window.addEventListener("online",render);window.addEventListener("offline",render);
 if(typeof showScreen==="function"){const old=showScreen;showScreen=function(id){old(id);if(id==="result-screen"&&$("result-title")?.textContent.includes("Étape validée")){daily().lessonDone=true;save();}if($("zenora-screen").classList.contains("active"))render();};}
+document.addEventListener("click",e=>{const t=e.target;if(t&&["Je connais","À revoir"].includes((t.textContent||"").trim())){daily().reviewDone=true;save();render();}});
 window.addEventListener("focus",()=>{if($("zenora-screen").classList.contains("active"))render();});
 clearCanvas();render();
 })();
