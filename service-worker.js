@@ -1,4 +1,4 @@
-const CACHE_NAME = "mandarin-go-v15";
+const CACHE_NAME = "mandarin-go-v16";
 
 const FILES = [
   "./",
@@ -7,6 +7,7 @@ const FILES = [
   "./app.js",
   "./features.js",
   "./learning-hub.js",
+  "./zenora-upgrade.js",
   "./hsk-curriculum.js",
   "./manifest.json",
   "./icon.svg"
