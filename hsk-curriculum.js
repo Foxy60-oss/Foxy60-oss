@@ -1,4 +1,4 @@
-/* MANDARIN GO — Parcours structuré HSK 1 à 6
+/* ZENORA — Parcours structuré HSK 1 à 6
    Couche pédagogique progressive : compétences validées séparément.
    Les contenus HSK 2–6 sont structurés et restent verrouillés tant que le niveau précédent n'est pas validé.
 */
@@ -120,7 +120,7 @@
     grid.style.display="block";grid.style.maxWidth="900px";grid.style.margin="0 auto";
     const wrap=document.createElement("div");wrap.className="hsk-wrap";
     const intro=document.createElement("section");intro.className="hsk-intro";
-    intro.innerHTML='<span class="hsk-pill">PARCOURS DE CHINOIS · HSK</span><h1>Ton parcours HSK 1 à 6 🐼</h1><p>Progresse par niveau et valide séparément les six domaines : écouter, parler, lire, écrire, vocabulaire et grammaire. Chaque niveau se termine par un examen blanc.</p><p class="hsk-note">Les unités HSK 1 sont reliées aux leçons déjà présentes dans MANDARIN GO. Les niveaux suivants affichent leur programme et se débloquent après validation du niveau précédent.</p>';
+    intro.innerHTML='<span class="hsk-pill">PARCOURS DE CHINOIS · HSK</span><h1>Ton parcours HSK 1 à 6 🐼</h1><p>Progresse par niveau et valide séparément les six domaines : écouter, parler, lire, écrire, vocabulaire et grammaire. Chaque niveau se termine par un examen blanc.</p><p class="hsk-note">Les unités HSK 1 sont reliées aux leçons déjà présentes dans ZENORA. Les niveaux suivants affichent leur programme et se débloquent après validation du niveau précédent.</p>';
     wrap.appendChild(intro);
     const heading=document.createElement("div");heading.className="section-heading compact";heading.innerHTML='<div><span class="eyebrow">LES SIX NIVEAUX</span><h2>Choisis ton objectif</h2></div>';
     wrap.appendChild(heading);
