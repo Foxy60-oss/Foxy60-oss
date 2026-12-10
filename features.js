@@ -1,4 +1,4 @@
-/* MANDARIN GO — fonctionnalités pédagogiques complémentaires */
+/* ZENORA — fonctionnalités pédagogiques complémentaires */
 (()=>{
 const css=document.createElement("style");css.textContent=".pathway{max-width:740px;margin:15px auto;padding:20px;border:1px solid #315579;border-radius:20px;background:#102541}.pathway-step{display:grid;grid-template-columns:42px 1fr;gap:12px;margin:12px 0}.pathway-step button{text-align:left;padding:14px;border:1px solid #315579;border-radius:14px;background:#173554;color:#eaf2ff}.pathway-step button:disabled{opacity:.45}.pathway-step button.current{border-color:#69baff;box-shadow:0 0 20px #398bfa33}.pathway-step b,.pathway-step small{display:block}.pathway-step small,.feature-hint{color:#9db7d4;font-size:12px;margin-top:5px}.feature-panel{padding:18px;margin:16px 0;border:1px solid #294969;border-radius:18px;background:#102541}.feature-panel input,.feature-panel textarea,.feature-panel select{box-sizing:border-box;width:100%;margin:7px 0;padding:11px;border:1px solid #365577;border-radius:10px;background:#091b30;color:white;font:inherit}.feature-panel textarea{min-height:70px}.feature-panel button{padding:10px 14px;margin:4px;border:0;border-radius:9px;background:#398bfa;color:white;font-weight:900}.feature-row{padding:10px 0;border-bottom:1px solid #294666}.feature-alert{padding:12px;background:#382d28;border:1px solid #85643e;border-radius:12px;color:#ffe0a6}.feature-chat{padding:10px;margin:7px 0;background:#183452;border:1px solid #315579;border-radius:12px}.feature-chat.mine{margin-left:12%;border-color:#398bfa}.ai-fab{position:fixed;right:16px;bottom:95px;z-index:90;width:55px;height:55px;border:0;border-radius:50%;background:#398bfa;color:white;font-size:22px}.ai-window{display:none;position:fixed;right:16px;bottom:160px;z-index:90;width:min(350px,calc(100vw - 32px));padding:15px;background:#102541;border:1px solid #4779a8;border-radius:16px;box-shadow:0 15px 40px #0008}.ai-window.open{display:block}.ai-window input{width:100%;box-sizing:border-box;padding:10px;margin:8px 0;background:#091b30;color:white;border:1px solid #365577;border-radius:9px}";
 document.head.appendChild(css);
@@ -13,7 +13,7 @@ const suggestionPanel=document.createElement("section");
 suggestionPanel.className="feature-panel mg-suggestion-panel";
 suggestionPanel.innerHTML=`
   <h3>💡 Proposer une amélioration</h3>
-  <p class="feature-hint">Une idée pour améliorer MANDARIN GO ? Envoie-la directement au créateur. Tes suggestions apparaîtront dans son espace Messages.</p>
+  <p class="feature-hint">Une idée pour améliorer ZENORA ? Envoie-la directement au créateur. Tes suggestions apparaîtront dans son espace Messages.</p>
   <label for="mg-suggestion-category">Catégorie</label>
   <select id="mg-suggestion-category">
     <option value="Interface">Interface et design</option>
@@ -604,7 +604,7 @@ signOut=async()=>{
 
 
 /* =========================================================
-   MANDARIN GO — Prononciation, clavier chinois et récompenses
+   ZENORA — Prononciation, clavier chinois et récompenses
    ========================================================= */
 (function(){
   let pronIndex=0,pronScore=0,recognition=null,manualMode=false;
@@ -804,7 +804,7 @@ signOut=async()=>{
 })();
 
 
-/* MANDARIN GO — entraînement écrit, série quotidienne et accès Accueil */
+/* ZENORA — entraînement écrit, série quotidienne et accès Accueil */
 (function(){
   /* La flamme ne progresse qu'après la validation complète d'une leçon. */
   const previousShowScreenForStreak=showScreen;
@@ -1002,7 +1002,7 @@ signOut=async()=>{
 
 
 /* =========================================================
-   MANDARIN GO — Tableau de bord futuriste et statistiques
+   ZENORA — Tableau de bord futuriste et statistiques
    Les statistiques sont calculées depuis les activités réelles
    enregistrées dans la progression du compte.
    ========================================================= */
@@ -1159,7 +1159,7 @@ signOut=async()=>{
   const oldUpdateUI=updateUI;
   updateUI=function(){oldUpdateUI.apply(this,arguments);renderLearningDashboard();};
   renderLearningDashboard();
-/* MANDARIN GO — profil d'apprentissage et test de positionnement initial */
+/* ZENORA — profil d'apprentissage et test de positionnement initial */
 (function addLearningOnboarding(){
   const style=document.createElement("style");
   style.textContent=`
@@ -1196,7 +1196,7 @@ signOut=async()=>{
     const card=document.createElement("div");card.className="mg-onboard-card";overlay.append(card);document.body.append(overlay);
     function renderProfile(){
       card.innerHTML=`
-        <span class="mg-onboard-kicker">MANDARIN GO · TON PARCOURS</span><h2 id="mg-onboard-title">Préparons ton apprentissage 🐼</h2>
+        <span class="mg-onboard-kicker">ZENORA · TON PARCOURS</span><h2 id="mg-onboard-title">Préparons ton apprentissage 🐼</h2>
         <p>Quelques informations nous aideront à adapter tes séances. Tu pourras modifier tes objectifs plus tard.</p>
         <label class="mg-onboard-field"><span>Quelle langue parles-tu principalement ?</span><select id="mg-ob-native"><option>Français</option><option>Anglais</option><option>Espagnol</option><option>Autre</option></select></label>
         <label class="mg-onboard-field"><span>Quelle langue souhaites-tu apprendre ?</span><select id="mg-ob-target"><option>Chinois mandarin</option></select></label>
@@ -1240,7 +1240,7 @@ signOut=async()=>{
       data.learningProfile.completedAt=new Date().toISOString();data.learningProfile.estimatedLevel=level;saveData();
       card.innerHTML=`<span class="mg-onboard-kicker">TEST TERMINÉ · TON POINT DE DÉPART</span><h2 id="mg-onboard-title">Ton niveau estimé : ${level}</h2>
         <div class="mg-onboard-result"><strong>${score}/${questions.length} bonnes réponses</strong><p>${explanation}</p></div>
-        <p>Cette évaluation est indicative et porte sur les premières notions de MANDARIN GO. Elle ne constitue pas une certification officielle.</p>
+        <p>Cette évaluation est indicative et porte sur les premières notions de ZENORA. Elle ne constitue pas une certification officielle.</p>
         <div class="mg-onboard-actions"><button id="mg-ob-finish">Accéder à mon tableau de bord →</button></div>`;
       $("mg-ob-finish").addEventListener("click",()=>{overlay.remove();updateUI();showHome();toast("Ton parcours d'apprentissage est prêt ! 🐼");});
     }
@@ -1256,7 +1256,7 @@ signOut=async()=>{
 })();
 
 
-/* MANDARIN GO — répétition espacée des mots */
+/* ZENORA — répétition espacée des mots */
 (function addSpacedRepetition(){
   const DAY=24*60*60*1000;
   const words=themes.flatMap(theme=>theme.words.map(w=>({han:w[0],pinyin:w[1],meaning:w[2],note:w[3],theme:theme.title})));
@@ -1383,7 +1383,7 @@ signOut=async()=>{
 })();
 
 
-/* MANDARIN GO — atelier d'exercices variés avec corrections */
+/* ZENORA — atelier d'exercices variés avec corrections */
 (function addPracticeWorkshop(){
   const bank=themes.flatMap(theme=>theme.words.map(w=>({han:w[0],pinyin:w[1],meaning:w[2],note:w[3],theme:theme.title})));
   const phrases=[
@@ -1456,7 +1456,7 @@ signOut=async()=>{
 })();
 
 
-/* MANDARIN GO — suivi des erreurs fréquentes et révisions ciblées */
+/* ZENORA — suivi des erreurs fréquentes et révisions ciblées */
 (function addMistakeTracking(){
   const allWords=new Map(themes.flatMap(theme=>theme.words.map(w=>[w[0],{han:w[0],pinyin:w[1],meaning:w[2],note:w[3],theme:theme.title}])));
   function errors(){
@@ -1509,7 +1509,7 @@ signOut=async()=>{
 })();
 
 
-/* MANDARIN GO — atelier dédié à la compréhension orale */
+/* ZENORA — atelier dédié à la compréhension orale */
 (function addListeningWorkshop(){
   if(document.getElementById("mg-listening-panel"))return;
   const panel=document.createElement("section");
@@ -1596,7 +1596,7 @@ signOut=async()=>{
 })();
 
 
-/* MANDARIN GO — dictée de caractères chinois */
+/* ZENORA — dictée de caractères chinois */
 (function addChineseDictation(){
   if(document.getElementById("mg-dictation-panel"))return;
   const panel=document.createElement("section");
@@ -1652,7 +1652,7 @@ signOut=async()=>{
 })();
 
 
-/* MANDARIN GO — dialogues guidés en situations quotidiennes */
+/* ZENORA — dialogues guidés en situations quotidiennes */
 (function addGuidedDialogues(){
   if(document.getElementById("mg-dialogue-panel"))return;
   const panel=document.createElement("section");panel.id="mg-dialogue-panel";panel.className="feature-panel";
