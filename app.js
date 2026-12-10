@@ -918,8 +918,9 @@ async function loadCreatorDashboard(){
 
   const failure=classesResult.error||profilesResult.error||progressResult.error||accountsResult.error||accountsResult.data?.error;
   if(failure){
-    classesTarget.textContent="Erreur de chargement : "+failure.message;
-    usersTarget.textContent="Vérifie les autorisations SQL du rôle Créateur.";
+    const failureMessage=failure?.message||String(failure)||"Erreur inconnue";
+    classesTarget.textContent="Erreur de chargement : "+failureMessage;
+    usersTarget.textContent="Impossible de charger les comptes. Vérifie la connexion et les droits du compte Directeur.";
     return;
   }
 
