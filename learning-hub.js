@@ -1,4 +1,4 @@
-/* MANDARIN GO — Hub d'apprentissage v1
+/* ZENORA — Hub d'apprentissage v1
    Modules locaux : navigation, dictionnaire, favoris, révisions espacées,
    pratique des tons, culture et préférences. Aucun secret ni webhook ajouté. */
 (()=>{
@@ -60,7 +60,7 @@ function go(id){
 function makeScreen(id,title,subtitle){
  let s=$(id);if(s)return s;
  s=document.createElement("section");s.id=id;s.className="screen";
- s.innerHTML='<div class="page-heading"><span class="eyebrow">MANDARIN GO</span><h1>'+title+'</h1><p class="subtitle">'+subtitle+'</p></div><div class="mg-hub-content"></div>';
+ s.innerHTML='<div class="page-heading"><span class="eyebrow">ZENORA</span><h1>'+title+'</h1><p class="subtitle">'+subtitle+'</p></div><div class="mg-hub-content"></div>';
  $("application").querySelector("main").append(s);return s;
 }
 const learn=makeScreen("mg-learn-screen","Apprendre 📘","Parcours, vocabulaire et découverte de la langue.");
