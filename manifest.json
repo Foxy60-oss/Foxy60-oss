@@ -1,4 +1,3 @@
-
 {
   "name": "ZENORA - Apprendre le chinois",
   "short_name": "ZENORA",
@@ -8,8 +7,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#071326",
-  "theme_color": "#398bfa",
+  "background_color": "#06172b",
+  "theme_color": "#06172b",
   "icons": [
     {
       "src": "./icon.svg",
