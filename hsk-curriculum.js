@@ -18,7 +18,8 @@
     {level:3,title:"Intermédiaire",tag:"Raconter et expliquer",goal:"Tenir une conversation simple et raconter des événements passés ou futurs.",topics:["Voyages et expériences","Santé et activités","Études et travail","Projets et événements","Opinions et préférences"],grammar:["Compléments de résultat","Compléments de durée","Compléments directionnels","Cause et conséquence","Repères du passé et du futur"],units:["Raconter une expérience","Parler de ses projets","Voyager et se déplacer","Expliquer un problème","Révision et examen blanc"]},
     {level:4,title:"Intermédiaire avancé",tag:"Exprimer ses idées",goal:"Comprendre des conversations courantes et expliquer clairement ses idées.",topics:["Émotions et relations","Société et culture","Environnement","Actualités du quotidien","Vie collective"],grammar:["Hypothèse et condition","Opposition et concession","Phrases complexes","Discours rapporté","Connecteurs logiques"],units:["Exprimer un avis","Comparer des points de vue","Parler de société","Développer une explication","Révision et examen blanc"]},
     {level:5,title:"Avancé",tag:"Lire et débattre",goal:"Lire des textes relativement longs et discuter de sujets abstraits.",topics:["Presse et médias","Littérature adaptée","Économie","Technologie","Éducation et recherche"],grammar:["Expressions idiomatiques","Nuances de registre","Structures argumentatives","Connecteurs avancés","Reformulation"],units:["Comprendre la presse","Lire un texte littéraire","Débattre d'une question","Présenter un argument","Révision et examen blanc"]},
-    {level:6,title:"Maîtrise",tag:"Précision et fluidité",goal:"Comprendre des contenus authentiques et s'exprimer avec précision et fluidité.",topics:["Textes spécialisés","Débats et actualité","Littérature","Sciences et société","Communication formelle"],grammar:["Synonymes et nuances","Registres de langue","Idiomes et expressions","Rédaction structurée","Argumentation nuancée"],units:["Analyser des documents","Comprendre les nuances","Participer à un débat","Rédiger avec précision","Révision et examen blanc"]}
+    {level:6,title:"Maîtrise",tag:"Précision et fluidité",goal:"Comprendre des contenus authentiques et s'exprimer avec précision et fluidité.",topics:["Textes spécialisés","Débats et actualité","Littérature","Sciences et société","Communication formelle"],grammar:["Synonymes et nuances","Registres de langue","Idiomes et expressions","Rédaction structurée","Argumentation nuancée"],units:["Analyser des documents","Comprendre les nuances","Participer à un débat","Rédiger avec précision","Révision et examen blanc"]},
+    {level:7,title:"Avancé supérieur · HSK 7–9",tag:"Parcours avancé regroupé",goal:"Comprendre des contenus complexes, analyser des textes spécialisés, argumenter et traduire avec précision.",topics:["Presse et documents spécialisés","Sciences, société et économie","Littérature et culture","Débats et argumentation","Traduction et interprétation"],grammar:["Nuances lexicales et stylistiques","Structures syntaxiques complexes","Idiomes et expressions soutenues","Cohésion et progression du discours","Reformulation et traduction"],units:["Analyser des textes complexes","Comprendre les registres","Défendre un point de vue","Traduire et reformuler","Préparation à l’épreuve HSK 7–9"]}
   ];
 
   const EXAMPLES = {
@@ -120,7 +121,7 @@
     grid.style.display="block";grid.style.maxWidth="900px";grid.style.margin="0 auto";
     const wrap=document.createElement("div");wrap.className="hsk-wrap";
     const intro=document.createElement("section");intro.className="hsk-intro";
-    intro.innerHTML='<span class="hsk-pill">PARCOURS DE CHINOIS · HSK</span><h1>Ton parcours HSK 1 à 6 🐼</h1><p>Progresse par niveau et valide séparément les six domaines : écouter, parler, lire, écrire, vocabulaire et grammaire. Chaque niveau se termine par un examen blanc.</p><p class="hsk-note">Les unités HSK 1 sont reliées aux leçons déjà présentes dans ZENORA. Les niveaux suivants affichent leur programme et se débloquent après validation du niveau précédent.</p>';
+    intro.innerHTML='<span class="hsk-pill">PARCOURS DE CHINOIS · HSK</span><h1>Ton parcours HSK 1 à 6 · 7–9 🐼</h1><p>Progresse par niveau et valide séparément les six domaines : écouter, parler, lire, écrire, vocabulaire et grammaire. Chaque niveau se termine par un examen blanc.</p><p class="hsk-note">Les unités HSK 1 sont reliées aux leçons déjà présentes dans ZENORA. Les niveaux sont organisés progressivement. Le HSK 3.0 adopte trois étapes et neuf niveaux ; l’épreuve avancée regroupe les niveaux 7 à 9.</p>';
     wrap.appendChild(intro);
     const heading=document.createElement("div");heading.className="section-heading compact";heading.innerHTML='<div><span class="eyebrow">LES SIX NIVEAUX</span><h2>Choisis ton objectif</h2></div>';
     wrap.appendChild(heading);
@@ -131,7 +132,8 @@
       const done=HSK_SKILLS.filter(s=>p.skills[s.id]).length+(p.examPassed?1:0);
       const total=7;
       const card=document.createElement("button");card.className="hsk-level-card";card.disabled=!unlocked;
-      card.innerHTML='<div class="hsk-level-top"><span class="hsk-level-number">HSK '+level.level+'</span><span class="hsk-pill">'+(levelPassed(level.level)?"VALIDÉ":unlocked?"DISPONIBLE":"🔒 VERROUILLÉ")+'</span></div><h3>'+escapeHTML(level.title)+' · '+escapeHTML(level.tag)+'</h3><p>'+escapeHTML(level.goal)+'</p><div class="hsk-track"><span style="width:'+(done/total*100)+'%"></span></div><div class="hsk-progress-line"><small class="hsk-muted">'+done+'/'+total+' validations</small><small class="hsk-muted">'+(unlocked?"Ouvrir le niveau →":"Valide le niveau précédent")+'</small></div>';
+      const levelLabel=level.level===7?"HSK 7–9":"HSK "+level.level;
+      card.innerHTML='<div class="hsk-level-top"><span class="hsk-level-number">'+levelLabel+'</span><span class="hsk-pill">'+(levelPassed(level.level)?"VALIDÉ":unlocked?"DISPONIBLE":"🔒 VERROUILLÉ")+'</span></div><h3>'+escapeHTML(level.title)+' · '+escapeHTML(level.tag)+'</h3><p>'+escapeHTML(level.goal)+'</p><div class="hsk-track"><span style="width:'+(done/total*100)+'%"></span></div><div class="hsk-progress-line"><small class="hsk-muted">'+done+'/'+total+' validations</small><small class="hsk-muted">'+(unlocked?"Ouvrir le niveau →":"Valide le niveau précédent")+'</small></div>';
       card.addEventListener("click",()=>openHskLevel(level.level));
       cards.appendChild(card);
     });
@@ -148,7 +150,7 @@
     const wrap=document.createElement("div");wrap.className="hsk-wrap";
     const back=document.createElement("button");back.className="hsk-back";back.textContent="← Retour aux niveaux";back.addEventListener("click",()=>{showScreen("home-screen");renderHskDashboard();});wrap.appendChild(back);
     const hero=document.createElement("section");hero.className="hsk-intro";
-    hero.innerHTML='<span class="hsk-pill">PARCOURS HSK '+level.level+'</span><h1>HSK '+level.level+' · '+escapeHTML(level.title)+'</h1><p>'+escapeHTML(level.goal)+'</p><p><strong>Thèmes :</strong> '+level.topics.map(escapeHTML).join(" · ")+'</p>';
+    hero.innerHTML='<span class="hsk-pill">PARCOURS '+(level.level===7?"HSK 7–9":"HSK "+level.level)+'</span><h1>HSK '+level.level+' · '+escapeHTML(level.title)+'</h1><p>'+escapeHTML(level.goal)+'</p><p><strong>Thèmes :</strong> '+level.topics.map(escapeHTML).join(" · ")+'</p>';
     wrap.appendChild(hero);
     const skillsPanel=document.createElement("section");skillsPanel.className="hsk-panel";
     skillsPanel.innerHTML='<div class="hsk-progress-line"><div><span class="eyebrow">VALIDATION DES COMPÉTENCES</span><h2>Six compétences à maîtriser</h2></div><span class="hsk-pill">'+HSK_SKILLS.filter(s=>p.skills[s.id]).length+'/6 validées</span></div>';
@@ -172,7 +174,7 @@
     const grammar=document.createElement("p");grammar.className="hsk-note";grammar.innerHTML="<strong>Grammaire ciblée :</strong> "+level.grammar.map(escapeHTML).join(" · ");
     unitPanel.appendChild(grammar);wrap.appendChild(unitPanel);
     const exam=document.createElement("section");exam.className="hsk-panel";
-    exam.innerHTML='<div class="hsk-progress-line"><div><span class="eyebrow">ÉPREUVE DE FIN DE NIVEAU</span><h2>Examen blanc HSK '+level.level+'</h2><p class="hsk-note">L’examen vérifie les acquis des six domaines. Il faut obtenir au moins 80 %.</p></div><span class="hsk-pill">'+(p.examPassed?"VALIDÉ · "+p.examBest+"%":"À PASSER")+'</span></div>';
+    exam.innerHTML='<div class="hsk-progress-line"><div><span class="eyebrow">ÉPREUVE DE FIN DE NIVEAU</span><h2>Examen blanc '+(level.level===7?"HSK 7–9":"HSK "+level.level)+'</h2><p class="hsk-note">L’examen vérifie les acquis des six domaines. Il faut obtenir au moins 80 %.</p></div><span class="hsk-pill">'+(p.examPassed?"VALIDÉ · "+p.examBest+"%":"À PASSER")+'</span></div>';
     const examButton=document.createElement("button");examButton.className="hsk-action";examButton.textContent=p.examPassed?"Repasser l'examen blanc":"Commencer l'examen blanc";examButton.addEventListener("click",()=>startHskExam(levelNumber));exam.appendChild(examButton);wrap.appendChild(exam);
     target.appendChild(wrap);showScreen("theme-screen");
   }
