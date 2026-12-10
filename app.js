@@ -1,5 +1,5 @@
 /* =========================================================
-   MANDARIN GO — Application + Supabase
+   ZENORA — Application + Supabase
    ========================================================= */
 
 const SUPABASE_URL = "https://nlvqbkquceubldwogtha.supabase.co";
@@ -21,7 +21,7 @@ function escapeHTML(value){
 }
 
 /* -------------------- PROTECTION DE NAVIGATION -------------------- */
-// MANDARIN GO est une application monopage : ses écrans internes ne sont
+// ZENORA est une application monopage : ses écrans internes ne sont
 // pas des fichiers HTML séparés. Refuser son affichage dans une iframe externe.
 (function protectFraming(){
   if (window.self === window.top) return;
@@ -31,7 +31,7 @@ function escapeHTML(value){
     document.documentElement.innerHTML =
       '<head><meta charset="utf-8"><title>Accès refusé</title></head>' +
       '<body style="margin:0;background:#081426;color:#eef5ff;font:16px sans-serif;display:grid;place-items:center;min-height:100vh;text-align:center;padding:24px">' +
-      '<main><h1>MANDARIN GO</h1><p>Cette application ne peut pas être intégrée dans une page externe.</p>' +
+      '<main><h1>ZENORA</h1><p>Cette application ne peut pas être intégrée dans une page externe.</p>' +
       '<a href="https://foxy60-oss.github.io/mandarin-go/" style="color:#75b7ff">Ouvrir le site officiel</a></main></body>';
   }
 })();
@@ -283,13 +283,13 @@ function createAuthInterface(){
   gate.innerHTML=`
     <div class="auth-box">
       <div class="auth-logo">🐼</div>
-      <h2>Bienvenue sur MANDARIN GO</h2>
+      <h2>Bienvenue sur ZENORA</h2>
       <p class="auth-sub">Connecte-toi pour retrouver ta progression.</p>
       <section id="auth-entry" class="auth-entry">
         <p class="auth-note">Accède à ton espace d’apprentissage avec ton adresse e-mail.</p>
         <button id="auth-entry-email" class="auth-submit" type="button">✉️ Continuer avec une adresse e-mail</button>
         <button id="auth-entry-identifier" class="auth-switch" type="button">J’utilise un pseudo ou un compte Directeur</button>
-        <p class="auth-note">Nouveau sur MANDARIN GO ? Tu pourras créer ton compte à l’étape suivante.</p>
+        <p class="auth-note">Nouveau sur ZENORA ? Tu pourras créer ton compte à l’étape suivante.</p>
       </section>
       <div id="auth-flow" class="auth-hidden">
       <button id="auth-entry-back" class="auth-switch" type="button">← Retour</button>
@@ -459,7 +459,7 @@ function createAuthInterface(){
       if(error) throw error;
       if(recoveryData?.error) throw new Error(recoveryData.error);
       errorBox.className="auth-success";
-      errorBox.textContent=(recoveryData?.message || "Si un compte MANDARIN GO correspond à ces informations, un e-mail de réinitialisation a été envoyé.")+" Vérifie aussi tes courriers indésirables.";
+      errorBox.textContent=(recoveryData?.message || "Si un compte ZENORA correspond à ces informations, un e-mail de réinitialisation a été envoyé.")+" Vérifie aussi tes courriers indésirables.";
     }catch(error){
       errorBox.className="auth-error";
       errorBox.textContent=translateAuthError(error.message);
@@ -621,7 +621,7 @@ function translateAuthError(message){
   const m=(message||"").toLowerCase();
   if(m.includes("signup_disabled")||m.includes("signups not allowed")) return "La création de comptes est désactivée dans Supabase. L'administrateur doit activer « Allow new users » dans Authentication > Providers > Email.";
   if(m.includes("too many colons in address")||m.includes("smtp")||m.includes("mail server")) return "L'envoi des e-mails est mal configuré dans Supabase. Vérifie le serveur SMTP dans les paramètres d'authentification.";
-  if(m.includes("rate limit")||m.includes("too many requests")||m.includes("429")) return "Trop de demandes d'e-mails ont été envoyées. Attends avant de réessayer. Pour recevoir les e-mails de tous les utilisateurs, MANDARIN GO doit aussi utiliser un service SMTP personnalisé.";
+  if(m.includes("rate limit")||m.includes("too many requests")||m.includes("429")) return "Trop de demandes d'e-mails ont été envoyées. Attends avant de réessayer. Pour recevoir les e-mails de tous les utilisateurs, ZENORA doit aussi utiliser un service SMTP personnalisé.";
   if(m.includes("invalid login")) return "Adresse e-mail ou mot de passe incorrect.";
   if(m.includes("already registered")) return "Cette adresse e-mail possède déjà un compte.";
   if(m.includes("password") && (m.includes("least") || m.includes("10"))) return "Choisis un mot de passe d'au moins 10 caractères.";
@@ -649,7 +649,7 @@ function showWelcomeForNewAccount(createdAt){
   const copy=currentRole==="teacher"
     ? {
         icon:"🎓",
-        title:"Bienvenue dans MANDARIN GO, professeur !",
+        title:"Bienvenue dans ZENORA, professeur !",
         message:"Ton espace est prêt pour accompagner tes élèves dans leur découverte du chinois.",
         tips:[
           "Crée ta première classe depuis l’espace Professeur.",
@@ -662,7 +662,7 @@ function showWelcomeForNewAccount(createdAt){
     ? {
         icon:"👑",
         title:"Bienvenue dans ton espace Créateur !",
-        message:"Tu peux maintenant piloter MANDARIN GO et accompagner le développement de la plateforme.",
+        message:"Tu peux maintenant piloter ZENORA et accompagner le développement de la plateforme.",
         tips:[
           "Consulte les comptes et les espaces de classe.",
           "Utilise les outils de gestion avec attention.",
@@ -672,7 +672,7 @@ function showWelcomeForNewAccount(createdAt){
       }
     : {
         icon:"🐼",
-        title:"Bienvenue dans MANDARIN GO !",
+        title:"Bienvenue dans ZENORA !",
         message:"Prêt à découvrir le chinois pas à pas ? Ton aventure commence ici.",
         tips:[
           "Commence par le parcours des salutations, puis avance étape par étape.",
@@ -824,7 +824,7 @@ function ensureCreatorScreen(){
     <div class="page-heading">
       <span class="eyebrow">ADMINISTRATION GÉNÉRALE</span>
       <h1>Centre de contrôle 👑</h1>
-      <p class="subtitle">Gère les comptes, les classes et le suivi global de MANDARIN GO.</p>
+      <p class="subtitle">Gère les comptes, les classes et le suivi global de ZENORA.</p>
     </div>
     <div class="creator-stats" id="creator-stats">
       <div class="teacher-panel"><strong id="creator-students-count">—</strong><p>Comptes</p></div>
@@ -2047,14 +2047,14 @@ async function startApp(){
         );
         await registration.update();
       }catch(error){
-        console.warn("Mise à jour de MANDARIN GO :",error);
+        console.warn("Mise à jour de ZENORA :",error);
       }
     });
   }
 }
 
 /* =========================================================
-   MANDARIN GO — évolutions pédagogiques et profil
+   ZENORA — évolutions pédagogiques et profil
    ========================================================= */
 defaultData.examResults = {};
 defaultData.bio = "";
@@ -2196,7 +2196,7 @@ enterApplication = async function(user){
 
 
 /* =========================================================
-   MANDARIN GO — outils de classe, messages et notifications
+   ZENORA — outils de classe, messages et notifications
    ========================================================= */
 function addStudentNavigation(){
   if($("student-class-nav")) return;
