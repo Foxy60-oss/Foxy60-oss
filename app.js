@@ -843,14 +843,20 @@ function ensureCreatorScreen(){
     </div>
     <div class="teacher-panel">
       <h3>Gestion des comptes</h3>
-      <p class="auth-note">Tu peux attribuer le rôle Professeur ou Élève. Le rôle Créateur ne peut être attribué que depuis Supabase.</p>
+      <p class="auth-note">Comptes chargés depuis Supabase Auth. Tu peux conserver un compte, le suspendre ou le réactiver. Une suspension bloque les nouvelles connexions et conserve les données. Le compte Directeur est protégé.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
-        <input id="creator-user-search" type="search" maxlength="80" placeholder="Rechercher un utilisateur..." aria-label="Rechercher un utilisateur" style="flex:1;min-width:190px">
+        <input id="creator-user-search" type="search" maxlength="80" placeholder="Rechercher un nom ou un e-mail..." aria-label="Rechercher un utilisateur" style="flex:1;min-width:190px">
         <select id="creator-user-role-filter" aria-label="Filtrer par rôle" style="min-width:145px;padding:10px;border-radius:10px;background:#091b30;color:white;border:1px solid #365577">
           <option value="all">Tous les rôles</option>
           <option value="student">Élèves</option>
           <option value="teacher">Professeurs</option>
           <option value="creator">Créateur</option>
+          <option value="unknown">Sans profil</option>
+        </select>
+        <select id="creator-user-status-filter" aria-label="Filtrer par statut" style="min-width:145px;padding:10px;border-radius:10px;background:#091b30;color:white;border:1px solid #365577">
+          <option value="all">Tous les statuts</option>
+          <option value="active">Comptes actifs</option>
+          <option value="suspended">Comptes suspendus</option>
         </select>
       </div>
       <p class="auth-note" id="creator-user-count" aria-live="polite"></p>
@@ -877,6 +883,25 @@ async function changeUserRole(userId, role){
   loadCreatorDashboard();
 }
 
+async function setCreatorUserAccess(userId, action, displayName){
+  if(currentRole!=="creator" || !["suspend","restore"].includes(action)) return;
+  const suspend=action==="suspend";
+  const prompt=suspend
+    ? `Suspendre le compte de ${displayName||"cet utilisateur"} ? Il ne pourra plus se connecter. Ses données et sa progression seront conservées et tu pourras le réactiver.`
+    : `Réactiver le compte de ${displayName||"cet utilisateur"} ? Il pourra de nouveau se connecter.`;
+  if(!confirm(prompt)) return;
+
+  const {data:result,error}=await db.functions.invoke("creator-account-manager",{
+    body:{action,user_id:userId}
+  });
+  if(error || result?.error){
+    showToast("Action impossible : "+(result?.error||error?.message||"erreur inconnue"));
+    return;
+  }
+  showToast(suspend?"Compte suspendu. Les données sont conservées.":"Compte réactivé.");
+  await loadCreatorDashboard();
+}
+
 async function loadCreatorDashboard(){
   const classesTarget=$("creator-classes");
   const usersTarget=$("creator-users");
@@ -884,13 +909,14 @@ async function loadCreatorDashboard(){
   classesTarget.textContent="Chargement...";
   usersTarget.textContent="Chargement...";
 
-  const [classesResult,profilesResult,progressResult]=await Promise.all([
+  const [classesResult,profilesResult,progressResult,accountsResult]=await Promise.all([
     db.from("classes").select("id,name,join_code,teacher_id,created_at").order("created_at",{ascending:false}),
     db.from("profiles").select("id,display_name,role,created_at").order("display_name"),
-    db.from("student_progress").select("student_id,data")
+    db.from("student_progress").select("student_id,data"),
+    db.functions.invoke("creator-account-manager",{body:{action:"list"}})
   ]);
 
-  const failure=classesResult.error||profilesResult.error||progressResult.error;
+  const failure=classesResult.error||profilesResult.error||progressResult.error||accountsResult.error||accountsResult.data?.error;
   if(failure){
     classesTarget.textContent="Erreur de chargement : "+failure.message;
     usersTarget.textContent="Vérifie les autorisations SQL du rôle Créateur.";
@@ -900,11 +926,11 @@ async function loadCreatorDashboard(){
   const classes=classesResult.data||[];
   const profiles=profilesResult.data||[];
   const progresses=progressResult.data||[];
-  const progressByUser=new Map(progresses.map(p=>[p.student_id,p.data||{}]));
+  const accounts=accountsResult.data?.users||[];
   const totalXP=progresses.reduce((sum,p)=>sum+Number(p.data?.xp||0),0);
   const teachers=profiles.filter(p=>p.role==="teacher");
 
-  $("creator-students-count").textContent=profiles.length;
+  $("creator-students-count").textContent=accounts.length;
   $("creator-teachers-count").textContent=teachers.length;
   $("creator-classes-count").textContent=classes.length;
   $("creator-xp-total").textContent=totalXP.toLocaleString("fr-FR");
@@ -936,48 +962,60 @@ async function loadCreatorDashboard(){
 
   const searchInput=$("creator-user-search");
   const roleFilter=$("creator-user-role-filter");
+  const statusFilter=$("creator-user-status-filter");
   const countLabel=$("creator-user-count");
 
   function renderCreatorUsers(){
     if(currentRole!=="creator") return;
     const search=(searchInput?.value||"").trim().toLocaleLowerCase("fr");
     const role=roleFilter?.value||"all";
-    const filtered=profiles.filter(profile=>{
-      const name=(profile.display_name||"Utilisateur").toLocaleLowerCase("fr");
-      return name.includes(search)&&(role==="all"||profile.role===role);
+    const status=statusFilter?.value||"all";
+    const filtered=accounts.filter(account=>{
+      const name=(account.display_name||"Utilisateur").toLocaleLowerCase("fr");
+      const email=(account.email||"").toLocaleLowerCase("fr");
+      const roleMatch=role==="all"||account.role===role;
+      const statusMatch=status==="all"||(status==="suspended"?account.suspended:!account.suspended);
+      return (name.includes(search)||email.includes(search))&&roleMatch&&statusMatch;
     });
 
     usersTarget.innerHTML="";
-    if(countLabel) countLabel.textContent=`${filtered.length} utilisateur(s) affiché(s) sur ${profiles.length} compte(s).`;
+    if(countLabel) countLabel.textContent=`${filtered.length} compte(s) affiché(s) sur ${accounts.length} · ${accounts.filter(a=>a.suspended).length} suspendu(s).`;
     if(!filtered.length){
-      usersTarget.textContent="Aucun utilisateur ne correspond à cette recherche.";
+      usersTarget.textContent="Aucun compte ne correspond à cette recherche.";
       return;
     }
 
-    filtered.forEach(profile=>{
+    filtered.forEach(account=>{
       const row=document.createElement("div");
       row.className="teacher-student";
       row.style.gap="12px";
+      row.style.alignItems="center";
       const identity=document.createElement("div");
       identity.style.minWidth="0";
+      identity.style.flex="1";
       const name=document.createElement("strong");
-      name.textContent=profile.display_name||"Utilisateur";
+      name.textContent=account.display_name||"Utilisateur";
+      const email=document.createElement("small");
+      email.style.display="block";
+      email.style.color="#b9cbe0";
+      email.textContent=account.email||"Adresse e-mail indisponible";
       const meta=document.createElement("small");
       meta.style.display="block";
-      meta.style.color="#9db2cb";
-      const roleLabel=profile.role==="creator"?"Créateur":profile.role==="teacher"?"Professeur":"Élève";
-      const xp=Number(progressByUser.get(profile.id)?.xp||0);
-      const joined=profile.created_at?new Date(profile.created_at).toLocaleDateString("fr-FR"):"Date inconnue";
-      meta.textContent=`${roleLabel} · ${xp.toLocaleString("fr-FR")} XP · Inscription : ${joined}`;
-      identity.append(name,meta);
+      meta.style.color=account.suspended?"#ffb0a8":"#9db2cb";
+      const roleLabel=account.role==="creator"?"Créateur":account.role==="teacher"?"Professeur":account.role==="student"?"Élève":"Sans profil";
+      const joined=account.created_at?new Date(account.created_at).toLocaleDateString("fr-FR"):"Date inconnue";
+      const statusLabel=account.suspended?"Suspendu":"Actif";
+      meta.textContent=`${roleLabel} · ${Number(account.xp||0).toLocaleString("fr-FR")} XP · ${statusLabel} · Inscription : ${joined}`;
+      identity.append(name,email,meta);
 
       const actions=document.createElement("div");
       actions.style.display="flex";
       actions.style.alignItems="center";
+      actions.style.flexWrap="wrap";
       actions.style.gap="6px";
       const select=document.createElement("select");
-      select.setAttribute("aria-label",`Rôle de ${profile.display_name||"cet utilisateur"}`);
-      select.style.maxWidth="145px";
+      select.setAttribute("aria-label",`Rôle de ${account.display_name||"cet utilisateur"}`);
+      select.style.maxWidth="125px";
       select.style.padding="8px";
       select.style.borderRadius="9px";
       select.style.background="#091b30";
@@ -989,27 +1027,35 @@ async function loadCreatorDashboard(){
         option.textContent=label;
         select.appendChild(option);
       });
-      if(profile.role==="creator"){
+      if(account.role==="creator"||!["student","teacher"].includes(account.role)){
         select.disabled=true;
-        select.title="Le rôle Créateur est protégé.";
+        select.title=account.role==="creator"?"Le rôle Directeur est protégé.":"Aucun profil modifiable.";
       }else{
-        select.value=profile.role;
-        select.addEventListener("change",()=>changeUserRole(profile.id,select.value));
+        select.value=account.role;
+        select.addEventListener("change",()=>changeUserRole(account.id,select.value));
       }
-      actions.appendChild(select);
+      const accessButton=document.createElement("button");
+      accessButton.type="button";
+      accessButton.textContent=account.role==="creator"?"Directeur protégé":account.suspended?"Réactiver":"Expulser";
+      accessButton.disabled=account.role==="creator";
+      accessButton.style.padding="9px 11px";
+      accessButton.style.borderRadius="9px";
+      accessButton.style.border="1px solid "+(account.suspended?"#398bfa":"#b95d63");
+      accessButton.style.background=account.suspended?"#1762a5":"#6f2934";
+      accessButton.style.color="#fff";
+      accessButton.style.fontWeight="800";
+      accessButton.addEventListener("click",()=>setCreatorUserAccess(
+        account.id,account.suspended?"restore":"suspend",account.display_name
+      ));
+      actions.append(select,accessButton);
       row.append(identity,actions);
       usersTarget.appendChild(row);
     });
   }
 
-  if(searchInput && !searchInput.dataset.bound){
-    searchInput.addEventListener("input",renderCreatorUsers);
-    searchInput.dataset.bound="true";
-  }
-  if(roleFilter && !roleFilter.dataset.bound){
-    roleFilter.addEventListener("change",renderCreatorUsers);
-    roleFilter.dataset.bound="true";
-  }
+  if(searchInput) searchInput.oninput=renderCreatorUsers;
+  if(roleFilter) roleFilter.onchange=renderCreatorUsers;
+  if(statusFilter) statusFilter.onchange=renderCreatorUsers;
   renderCreatorUsers();
 }
 
